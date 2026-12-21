@@ -29,7 +29,7 @@ import styles from "./CartDrawer.module.css";
  *
  * PRICES COME FROM MEDUSA. `l.unitPrice` and `l.lineTotal` are the numbers the
  * backend will charge, already quantity-break aware; this component does no
- * arithmetic. It used to call `lineUnitPrice(l)` / `lineTotal(l)` from
+ * arithmetic. It used to call `lineTotal(l)` and a unit-price helper from
  * lib/pricing.ts, which recomputed the price client-side from tier data copied
  * onto the line — a second source of truth, and the reason a basket could be
  * quoted at one price here and charged at another at checkout.

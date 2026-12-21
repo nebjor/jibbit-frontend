@@ -10,7 +10,6 @@
 
 import type { CartActionResult, CheckoutAddress } from "@/lib/cart/types";
 import {
-  completeCart,
   ensureShippingMethod,
   placeOrder,
   saveContactAndAddress,
@@ -40,15 +39,6 @@ export async function ensureShippingAction(): Promise<CartActionResult> {
 
 export async function placeOrderAction(): Promise<PlaceOrderResult> {
   return placeOrder();
-}
-
-/**
- * ⚠️ FOR THE PAYMENT STRAND: the return route a PSP sends the customer back to
- * calls this and nothing else. Kept separate from `placeOrderAction` so the
- * payment session is not initialised a second time on the way back.
- */
-export async function completeCartAction(): Promise<PlaceOrderResult> {
-  return completeCart();
 }
 
 /**

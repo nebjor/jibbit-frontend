@@ -105,11 +105,6 @@ export function lineTotal(line: CartLine): number {
   return round2(unit * line.quantity);
 }
 
-/** Unit price of a single line, tier-aware. */
-export function lineUnitPrice(line: CartLine): number {
-  return unitPriceFor(line.tiers ?? [], line.quantity, line.price);
-}
-
 /**
  * Which variant should be selected when the page opens?
  *

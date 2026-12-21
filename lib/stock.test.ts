@@ -3,7 +3,6 @@ import {
   availableQuantityOf,
   clampToStock,
   exceedsStock,
-  isSoldOut,
   isTierDisabled,
   lineStockHint,
   stockNote,
@@ -45,13 +44,6 @@ describe("availableQuantityOf", () => {
 });
 
 describe("Bestand und Menge", () => {
-  it("isSoldOut gilt nur für 0", () => {
-    expect(isSoldOut(0)).toBe(true);
-    expect(isSoldOut(3)).toBe(false);
-    expect(isSoldOut(null)).toBe(false);
-    expect(isSoldOut(undefined)).toBe(false);
-  });
-
   it("clampToStock kappt auf den Bestand, unbegrenzt bleibt unberührt", () => {
     expect(clampToStock(50, 7)).toBe(7);
     expect(clampToStock(5, 7)).toBe(5);

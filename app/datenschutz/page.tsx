@@ -15,7 +15,7 @@ export default function DatenschutzPage() {
     <Prose
       title="Datenschutzerklärung"
       intro="Diese Erklärung beschreibt, welche Personendaten wir bearbeiten, zu welchem Zweck, und welche Rechte du hast. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG, in Kraft seit 1. September 2023)."
-      updated="5. Oktober 2026"
+      updated="21. Dezember 2026"
     >
       <h2>1. Verantwortliche Stelle</h2>
       <p>
@@ -107,10 +107,10 @@ export default function DatenschutzPage() {
           Zustellung erhält er Name und Lieferadresse.
         </li>
         <li>
-          <strong>Hosting und IT:</strong>{" "}
+          <strong>Hosting, IT und E-Mail:</strong>{" "}
           Infomaniak Network SA, Genf — Shop und Warenwirtschaft laufen auf
-                einem Server in der Schweiz{" "}
-          — für den technischen Betrieb.
+          einem Server in der Schweiz, und unsere E-Mails (etwa Bestell- und
+          Versandbestätigungen) verschicken wir über Infomaniak.
         </li>
         <li>
           <strong>Webanalyse:</strong> PostHog, Inc. (USA) — nur mit deiner
@@ -132,9 +132,9 @@ export default function DatenschutzPage() {
         Personendaten geben wir nur dann ins Ausland bekannt, wenn der
         Zielstaat nach Einschätzung des Bundesrates einen angemessenen
         Datenschutz gewährleistet oder geeignete Garantien wie
-        Standardvertragsklauseln bestehen (Art. 16 f. DSG). Hosting
-        (Infomaniak, Genf) und Zahlungsabwicklung (zahls.ch, siebenberge gmbh,
-        Schweiz) liegen beide in der Schweiz. Eine Bekanntgabe ins Ausland
+        Standardvertragsklauseln bestehen (Art. 16 f. DSG). Hosting und
+        E-Mail-Versand (Infomaniak, Genf) sowie die Zahlungsabwicklung
+        (zahls.ch, siebenberge gmbh, Schweiz) liegen in der Schweiz. Eine Bekanntgabe ins Ausland
         findet nur bei der Webanalyse und bei Google Kundenrezensionen statt
         — und nur, wenn du eingewilligt hast: Die Analyse-Daten werden von
         PostHog auf Servern in der Europäischen Union verarbeitet. Die

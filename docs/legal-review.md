@@ -112,7 +112,11 @@ vor Livegang beheben · **mittel** = Rechtsrisiko oder Unklarheit ·
 
 ## B. Offene Punkte: Entscheid oder Umsetzung durch Joris
 
-### B1 — Keine Bestellbestätigung per E-Mail — **hoch**
+### B1 — Keine Bestellbestätigung per E-Mail — **hoch** · erledigt
+> **Erledigt (21.12.2026):** Das Backend schickt bei `order.placed` die
+> Bestellbestätigung an die Kundin (`backend/src/subscribers/order-placed.ts`).
+> AGB Ziffer 4 stimmt damit.
+
 - **Ort:** AGB Ziffer 4 («Den Eingang deiner Bestellung bestätigen wir dir
   unverzüglich per E-Mail»); Backend `medusa-ecom`
 - **Problem:** Im Backend (Stand `origin/main`, 21.09.2026) gibt es keinen
@@ -144,7 +148,12 @@ vor Livegang beheben · **mittel** = Rechtsrisiko oder Unklarheit ·
   anfragen. Je nach Antwort eine Altersprüfung bei der Zustellung einführen
   (z. B. Post-Zusatzleistung) oder im Checkout (ID-Prüfung).
 
-### B3 — Datenschutz: E-Mail-Versand nicht unter den Empfängern — **mittel**
+### B3 — Datenschutz: E-Mail-Versand nicht unter den Empfängern — **mittel** · erledigt
+> **Erledigt (21.12.2026):** Ziffer 5 nennt Infomaniak Network SA, Genf, jetzt
+> unter «Hosting, IT und E-Mail», Ziffer 6 den E-Mail-Versand in der Schweiz.
+> Der SMTP-Versand läuft über Infomaniak (SPF erlaubt nur
+> `spf.infomaniak.ch`).
+
 - **Ort:** Datenschutz Ziffer 5
 - **Problem:** Der Shop verschickt E-Mails über einen SMTP-Dienst (Passwort,
   künftig Bestellbestätigung). Der Anbieter dieses SMTP-Servers steht nicht in

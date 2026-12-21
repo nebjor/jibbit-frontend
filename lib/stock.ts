@@ -28,10 +28,6 @@ export function availableQuantityOf(v: StockFields): number | null {
   return typeof q === "number" && Number.isFinite(q) ? Math.max(0, Math.floor(q)) : 0;
 }
 
-export function isSoldOut(available: number | null | undefined): boolean {
-  return typeof available === "number" && available <= 0;
-}
-
 /** Menge auf den Bestand begrenzen (unbegrenzt -> unverändert). */
 export function clampToStock(
   quantity: number,
