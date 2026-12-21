@@ -29,7 +29,6 @@ import {
   getCategories,
   getProduct,
   getProducts,
-  getStaticProductHandles,
   getAktionen,
 } from "./data";
 import { MOCK_PRODUCTS } from "./mock-catalog";
@@ -46,7 +45,6 @@ describe("catalog with the backend down", () => {
     vi.stubEnv("NODE_ENV", "development");
     expect((await getProducts()).length).toBeGreaterThan(0);
     expect(await getProduct(MOCK_PRODUCTS[0].handle)).toBeDefined();
-    expect(getStaticProductHandles().length).toBeGreaterThan(0);
   });
 
   it("production: never the mock — products fail loudly, the nav degrades to empty", async () => {
@@ -56,7 +54,6 @@ describe("catalog with the backend down", () => {
       CatalogUnavailableError,
     );
     expect(await getCategories()).toEqual([]);
-    expect(getStaticProductHandles()).toEqual([]);
   });
 
   it("retries the region lookup instead of caching the failure", async () => {

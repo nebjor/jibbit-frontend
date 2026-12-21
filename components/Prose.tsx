@@ -24,13 +24,3 @@ export function Prose({
     </article>
   );
 }
-
-/**
- * A field the operator still has to supply. Rendered visibly so nobody ships
- * the site with invented company data.
- */
-export function Platzhalter({ children }: { children: ReactNode }) {
-  return (
-    <mark className={styles.placeholder}>[[PLATZHALTER: {children}]]</mark>
-  );
-}

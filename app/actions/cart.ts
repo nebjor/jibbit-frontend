@@ -15,11 +15,10 @@
 import {
   addLineToCart,
   clearCart,
-  readCartState,
   removeCartLine,
   setLineQuantity,
 } from "@/lib/cart/server";
-import type { CartActionResult, CartState } from "@/lib/cart/types";
+import type { CartActionResult } from "@/lib/cart/types";
 
 export async function addLineAction(
   variantId: string,
@@ -43,9 +42,4 @@ export async function removeLineAction(
 
 export async function clearCartAction(): Promise<CartActionResult> {
   return clearCart();
-}
-
-/** Re-read the cart, e.g. after returning from a payment provider. */
-export async function refreshCartAction(): Promise<CartState> {
-  return readCartState();
 }
