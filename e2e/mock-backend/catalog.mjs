@@ -140,7 +140,7 @@ export function buildProducts(backendUrl) {
       variants: [variant("var_ocb_kss", "Heftchen", 2.2)],
     },
     {
-      id: "prod_purize_xtra",
+      id: "prod_purizextra",
       handle: "purize-xtra-slim-6mm",
       title: "PURIZE XTRA Slim Aktivkohlefilter 6 mm",
       subtitle: "Aktivkohlefilter, 50er Pack",
@@ -157,7 +157,7 @@ export function buildProducts(backendUrl) {
       metadata: { brand: "PURIZE" },
       // Bestandsführung an, 0 Stück: ausverkauft (e2e/bestand.spec.ts).
       variants: [
-        variant("var_purize_xtra", "50er Pack", 4.5, undefined, {
+        variant("variant_purizextra", "50er Pack", 4.5, undefined, {
           manage_inventory: true,
           inventory_quantity: 0,
         }),
@@ -238,7 +238,7 @@ export const TIERS = {
     { min_quantity: 10, max_quantity: 23, amount: 1.95 },
     { min_quantity: 24, max_quantity: null, amount: 1.6, original_amount: 2.2 },
   ],
-  var_purize_xtra: [
+  variant_purizextra: [
     { min_quantity: 1, max_quantity: 4, amount: 4.5 },
     { min_quantity: 5, max_quantity: null, amount: 3.9 },
   ],

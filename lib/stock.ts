@@ -77,3 +77,13 @@ export function lineStockHint(available: number): string {
     ? "Nicht mehr verfügbar – bitte entfernen"
     : `Nur noch ${available} verfügbar – Menge anpassen`;
 }
+
+/**
+ * Sind ALLE Varianten ausverkauft? Dann zeigt die Produktseite statt der
+ * ausgegrauten Auswahl «Nachbestellung anfragen» (components/AusverkauftAnfrage.tsx).
+ * Ist nur ein Teil ausverkauft, bleibt die normale Kaufbox. Ohne Varianten
+ * gibt es nichts anzufragen.
+ */
+export function alleAusverkauft(variants: ReadonlyArray<{ inStock: boolean }>): boolean {
+  return variants.length > 0 && variants.every((v) => !v.inStock);
+}

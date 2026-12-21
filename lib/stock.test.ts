@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  alleAusverkauft,
   availableQuantityOf,
   clampToStock,
   exceedsStock,
@@ -97,5 +98,21 @@ describe("stockNote", () => {
     expect(stockNote(500, chips)).toBeNull();
     expect(stockNote(null, chips)).toBeNull();
     expect(stockNote(0, chips)).toBeNull();
+  });
+});
+
+describe("alleAusverkauft", () => {
+  it("ist wahr, wenn jede Variante ausverkauft ist", () => {
+    expect(alleAusverkauft([{ inStock: false }])).toBe(true);
+    expect(alleAusverkauft([{ inStock: false }, { inStock: false }, { inStock: false }])).toBe(true);
+  });
+
+  it("ist falsch, sobald eine Variante vorrätig ist — dann bleibt die Kaufbox", () => {
+    expect(alleAusverkauft([{ inStock: true }])).toBe(false);
+    expect(alleAusverkauft([{ inStock: false }, { inStock: true }])).toBe(false);
+  });
+
+  it("ist falsch ohne Varianten (nichts anzufragen)", () => {
+    expect(alleAusverkauft([])).toBe(false);
   });
 });
