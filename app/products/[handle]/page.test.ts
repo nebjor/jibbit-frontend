@@ -24,6 +24,12 @@ vi.mock("next/navigation", () => ({
 
 const mocks = vi.hoisted(() => ({
   getProduct: vi.fn(),
+  getCurrentCustomer: vi.fn().mockResolvedValue(null),
+}));
+
+// Sitzung: nur gelesen, wenn alles ausverkauft ist.
+vi.mock("@/lib/auth/customer", () => ({
+  getCurrentCustomer: mocks.getCurrentCustomer,
 }));
 
 vi.mock("@/lib/data", () => ({
@@ -54,6 +60,8 @@ const { VariantSelectionProvider } = await import(
 );
 const { ProductImage } = await import("@/components/ProductImage");
 const { JsonLd } = await import("@/components/JsonLd");
+const { AddToCart } = await import("@/components/AddToCart");
+const { AusverkauftAnfrage } = await import("@/components/AusverkauftAnfrage");
 
 const BOX = "https://cdn.example/box.jpg";
 const HEFT = "https://cdn.example/heft.jpg";
@@ -255,6 +263,41 @@ describe("Produktseite — Bild folgt der Variante", () => {
     );
     expect(heroImg).toBeDefined();
     expect(heroImg?.props.src).toBeUndefined();
+  });
+});
+
+describe("Produktseite — alles ausverkauft", () => {
+  const aus = (id: string, extra: Partial<ProductVariantView> = {}) =>
+    variant(id, { inStock: false, availableQuantity: 0, ...extra });
+
+  it("alle Varianten ausverkauft: «Nachbestellung anfragen» statt Kaufbox", async () => {
+    mocks.getCurrentCustomer.mockClear();
+    const el = await renderPage(
+      product({ variants: [aus("v_heft"), aus("v_display", { packType: "display" })] }),
+    );
+    expect(findAll(el, AddToCart)).toHaveLength(0);
+    const [anfrage] = findAll(el, AusverkauftAnfrage);
+    expect(anfrage).toBeDefined();
+    expect(anfrage.props.angemeldet).toBe(false);
+    expect(anfrage.props.product.id).toBe("p1");
+    expect(mocks.getCurrentCustomer).toHaveBeenCalledTimes(1);
+  });
+
+  it("angemeldet: das Formular erfährt es (kein E-Mail-Feld)", async () => {
+    mocks.getCurrentCustomer.mockResolvedValueOnce({ id: "cus_1" });
+    const el = await renderPage(product({ variants: [aus("v_only")] }));
+    const [anfrage] = findAll(el, AusverkauftAnfrage);
+    expect(anfrage.props.angemeldet).toBe(true);
+  });
+
+  it("nur ein Teil ausverkauft: Kaufbox wie bisher, Sitzung wird nicht gelesen", async () => {
+    mocks.getCurrentCustomer.mockClear();
+    const el = await renderPage(
+      product({ variants: [variant("v_heft"), aus("v_display", { packType: "display" })] }),
+    );
+    expect(findAll(el, AddToCart)).toHaveLength(1);
+    expect(findAll(el, AusverkauftAnfrage)).toHaveLength(0);
+    expect(mocks.getCurrentCustomer).not.toHaveBeenCalled();
   });
 });
 
