@@ -35,6 +35,7 @@ import {
   type CheckoutStartedInput,
   type OrderCompletedInput,
 } from "./events";
+import { SESSION_RECORDING_PRIVACY } from "./replay-privacy";
 import type { ProductVariantView, ProductView } from "@/lib/types";
 
 let gate: AnalyticsGate | null = null;
@@ -108,17 +109,9 @@ export function setupAnalytics({
         // (lib/consent/state.ts). Nichts läuft über die Basis-Domain.
         cross_subdomain_cookie: false,
 
-        session_recording: {
-          /**
-           * DIE STRENGSTE STUFE: SÄMTLICHE Eingabefelder werden maskiert,
-           * nicht nur die als sensibel erkannten. Auf dieser Seite werden
-           * Adressen, E-Mail-Adressen und Telefonnummern eingetippt — die
-           * Aufzeichnung zeigt dann Sternchen statt Tastatureingaben.
-           * (Die Zahlung selbst passiert auf der zahls.ch-Bezahlseite und
-           * wird gar nicht erst aufgezeichnet.)
-           */
-          maskAllInputs: true,
-        },
+        // Alle Eingabefelder maskiert; Kasse, Bestellbestätigung und Konto
+        // gar nicht aufgezeichnet. Begründung in ./replay-privacy.ts.
+        session_recording: { ...SESSION_RECORDING_PRIVACY },
       });
 
       /**

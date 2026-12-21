@@ -186,7 +186,9 @@ export default function DatenschutzPage() {
         der Sitzung, also des Bildschirminhalts während deines Besuchs. Dabei
         sind sämtliche Eingabefelder maskiert: Was du in Formulare eintippst —
         etwa Adresse, E-Mail-Adresse oder Telefonnummer — wird nicht
-        aufgezeichnet. Die Analyse-Ereignisse enthalten weder Name, E-Mail,
+        aufgezeichnet. Die Kasse, die Bestellbestätigung und dein Kundenkonto,
+        wo wir dir diese Angaben anzeigen, sind von der Aufzeichnung ganz
+        ausgenommen. Die Analyse-Ereignisse enthalten weder Name, E-Mail,
         Adresse noch Telefonnummer; deine IP-Adresse wird nicht am Ereignis
         gespeichert, aus ihr wird lediglich der ungefähre Standort (Land,
         Stadt) abgeleitet, bevor sie verworfen wird.
