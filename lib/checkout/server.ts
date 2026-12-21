@@ -28,6 +28,16 @@ import type { HttpTypes } from "@medusajs/types";
 import { toCartState } from "@/lib/cart/adapter";
 import { refreshAktionIfNeeded } from "@/lib/cart/aktion-refresh";
 import {
+  MELDUNG_CODE_ANMELDEN,
+  MELDUNG_CODE_ENTFALLEN,
+  MELDUNG_CODE_FEHLT,
+  MELDUNG_CODE_NICHT_EINLOESBAR,
+  MELDUNG_CODE_UNBEKANNT,
+  MELDUNG_TOTAL_GEAENDERT,
+  eingeloesteCodes,
+  normalisiereCode,
+} from "@/lib/cart/rabattcode";
+import {
   describeInsufficientInventory,
   isInsufficientInventory,
 } from "@/lib/cart/stock-error";
@@ -85,7 +95,8 @@ export type PlaceOrderResult =
   | { kind: "order"; orderId: string }
   /** The payment provider wants the customer on its own page first. */
   | { kind: "redirect"; url: string }
-  | { kind: "error"; message: string };
+  /** `cart`: gesetzt, wenn sich der Warenkorb dabei geändert hat — diesen zeigen. */
+  | { kind: "error"; message: string; cart?: CartState };
 
 interface LiveCart {
   cart: HttpTypes.StoreCart;
@@ -303,6 +314,112 @@ async function applyShippingMethod(
 }
 
 // ---------------------------------------------------------------------------
+// Rabattcode
+// ---------------------------------------------------------------------------
+
+/**
+ * Warenkorb von Medusa neu rechnen lassen (Update ohne fachliche Wirkung, wie
+ * lib/cart/aktion-refresh.ts). Medusa rechnet dabei ZUERST den Versand und
+ * DANACH die Rabatte. Nach einem neuen oder entfallenen Rabatt braucht es
+ * deshalb diesen Aufruf, damit die Gratisversand-Grenze zum neuen Betrag passt.
+ */
+async function neuRechnen(sdk: Medusa, cartId: string): Promise<HttpTypes.StoreCart> {
+  const { cart } = await sdk.store.cart.update(
+    cartId,
+    { metadata: { rabatt_geprueft_am: new Date().toISOString() } },
+    { fields: CART_FIELDS },
+  );
+  return cart;
+}
+
+/**
+ * Code einlösen. «Einmal pro Konto» setzt Medusa durch: das Budget der Kampagne
+ * zählt pro `customer_id`. Der Warenkorb muss deshalb VORHER dem Konto gehören.
+ */
+export async function loeseCodeEin(eingabe: unknown): Promise<CartActionResult> {
+  const live = await loadCart();
+  if (!live) return { ok: false, message: NO_CART, cart: EMPTY_CART };
+  const vorher = toCartState(live.cart);
+
+  if (typeof eingabe !== "string" || !eingabe.trim()) {
+    return { ok: false, message: MELDUNG_CODE_FEHLT, cart: vorher };
+  }
+  const code = normalisiereCode(eingabe);
+  if (!code) return { ok: false, message: MELDUNG_CODE_UNBEKANNT, cart: vorher };
+
+  const token = await readSessionToken();
+  if (!token) return { ok: false, message: MELDUNG_CODE_ANMELDEN, cart: vorher };
+  await attachCartToCustomer(live.sdk, live.cart, token);
+
+  try {
+    const { cart } = await live.sdk.client.fetch<{ cart: HttpTypes.StoreCart }>(
+      `/store/carts/${live.cart.id}/promotions`,
+      { method: "POST", body: { promo_codes: [code] }, query: { fields: CART_FIELDS } },
+    );
+    // Schon benutzt oder abgelaufen: Medusa antwortet mit 200 und lässt den
+    // Code einfach weg. Massgebend ist, ob er auf dem Warenkorb liegt.
+    if (!eingeloesteCodes(cart).includes(code)) {
+      return { ok: false, message: MELDUNG_CODE_NICHT_EINLOESBAR, cart: toCartState(cart) };
+    }
+    return { ok: true, cart: toCartState(await neuRechnen(live.sdk, live.cart.id)) };
+  } catch (error) {
+    const status = (error as { status?: unknown })?.status;
+    const text = error instanceof Error ? error.message : "";
+    if (status === 400 && /promotion code .* is invalid/i.test(text)) {
+      return { ok: false, message: MELDUNG_CODE_UNBEKANNT, cart: vorher };
+    }
+    logCartError("checkout:code", error);
+    return { ok: false, message: describeCartFailure(error), cart: vorher };
+  }
+}
+
+export async function entferneCode(eingabe: unknown): Promise<CartActionResult> {
+  const live = await loadCart();
+  if (!live) return { ok: false, message: NO_CART, cart: EMPTY_CART };
+  const code = normalisiereCode(eingabe);
+  if (!code) return { ok: true, cart: toCartState(live.cart) };
+
+  try {
+    await live.sdk.client.fetch(`/store/carts/${live.cart.id}/promotions`, {
+      method: "DELETE",
+      body: { promo_codes: [code] },
+      query: { fields: "id" },
+    });
+    return { ok: true, cart: toCartState(await neuRechnen(live.sdk, live.cart.id)) };
+  } catch (error) {
+    logCartError("checkout:code-entfernen", error);
+    return { ok: false, message: describeCartFailure(error), cart: toCartState(live.cart) };
+  }
+}
+
+/**
+ * Vor der Zahlung: gilt der Code noch? Er kann seit dem Einlösen mit einem
+ * zweiten Warenkorb (anderes Gerät) benutzt worden oder abgelaufen sein. Medusa
+ * lehnte die Bestellung dann erst NACH der Bezahlung ab — also vorher prüfen.
+ * Null: alles wie angezeigt, weiter zur Zahlung.
+ */
+async function codePruefen(live: LiveCart): Promise<PlaceOrderResult | null> {
+  const vorher = eingeloesteCodes(live.cart);
+  if (!vorher.length) return null;
+
+  try {
+    let cart = await neuRechnen(live.sdk, live.cart.id);
+    const jetzt = eingeloesteCodes(cart);
+    if (vorher.some((c) => !jetzt.includes(c))) {
+      cart = await neuRechnen(live.sdk, live.cart.id);
+      return { kind: "error", message: MELDUNG_CODE_ENTFALLEN, cart: toCartState(cart) };
+    }
+    if (cart.total !== live.cart.total) {
+      return { kind: "error", message: MELDUNG_TOTAL_GEAENDERT, cart: toCartState(cart) };
+    }
+    return null;
+  } catch (error) {
+    logCartError("checkout:code-pruefen", error);
+    return { kind: "error", message: describeCartFailure(error) };
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Steps 2 + 3 — payment, then place the order
 // ---------------------------------------------------------------------------
 
@@ -324,6 +441,9 @@ export async function placeOrder(): Promise<PlaceOrderResult> {
   if (!cart.shipping_methods?.length) {
     return { kind: "error", message: "Bitte Kontakt und Lieferung nochmals bestätigen." };
   }
+
+  const codeProblem = await codePruefen(live);
+  if (codeProblem) return codeProblem;
 
   let handoff;
   try {

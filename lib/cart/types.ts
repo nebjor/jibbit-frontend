@@ -74,6 +74,8 @@ export interface CartState {
    * in `subtotal`/`total` abgezogen; nur zur Anzeige («davon Aktionsrabatt»).
    */
   discount?: number;
+  /** Von Hand eingelöste Rabattcodes (lib/cart/rabattcode.ts); ohne automatische Aktionen. */
+  codes?: readonly string[];
   /** True once a shipping method sits on the cart, i.e. `shipping` is binding. */
   hasShippingMethod: boolean;
   /**

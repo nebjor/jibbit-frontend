@@ -29,6 +29,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
+import { RabattCode } from "@/components/checkout/RabattCode";
+import { rabattLabel } from "@/lib/cart/rabattcode";
 import { FreeShippingMeter } from "@/components/FreeShippingMeter";
 import {
   ensureShippingAction,
@@ -221,6 +223,8 @@ export function CheckoutFlow({
       }
 
       if (result.kind === "error") {
+        // Rabattcode entfallen: die Übersicht muss das neue Total zeigen.
+        if (result.cart?.id) cart.applyCart(result.cart);
         setFormError(result.message);
         return;
       }
@@ -636,6 +640,8 @@ export function CheckoutFlow({
 
           <FreeShippingMeter />
 
+          <RabattCode gesperrt={busy} />
+
           <dl className={styles.totals}>
             <div>
               <dt>Zwischensumme</dt>
@@ -643,7 +649,7 @@ export function CheckoutFlow({
             </div>
             {cart.discount > 0 && (
               <div className={styles.discount}>
-                <dt>Aktionsrabatt (bereits abgezogen)</dt>
+                <dt>{rabattLabel(cart.codes)}</dt>
                 <dd className="tnum">&minus;{formatPrice(cart.discount)}</dd>
               </div>
             )}

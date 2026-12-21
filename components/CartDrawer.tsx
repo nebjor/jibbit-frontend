@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
+import { rabattLabel } from "@/lib/cart/rabattcode";
 import { FreeShippingMeter } from "./FreeShippingMeter";
 import { Price } from "./Price";
 import { usePresence } from "./usePresence";
@@ -43,6 +44,7 @@ export function CartDrawer() {
     lines,
     subtotal,
     discount,
+    codes,
     shipping,
     shippingIsEstimate,
     pickup,
@@ -242,7 +244,7 @@ export function CartDrawer() {
                 </div>
                 {discount > 0 && (
                   <div className={styles.discount}>
-                    <dt>Aktionsrabatt (bereits abgezogen)</dt>
+                    <dt>{rabattLabel(codes)}</dt>
                     <dd className="tnum">&minus;{formatPrice(discount)}</dd>
                   </div>
                 )}

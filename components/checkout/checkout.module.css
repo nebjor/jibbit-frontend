@@ -491,3 +491,69 @@
 .totals > .discount {
   color: var(--c-save);
 }
+
+/* ── Rabattcode in der Übersicht ─────────────────────────────────────── */
+.code {
+  margin-block: var(--s-4);
+}
+
+.codeLabel {
+  display: block;
+  margin-bottom: var(--s-1);
+  font-size: 14px;
+}
+
+.codeZeile {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.codeZeile > .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.codeKnopf {
+  min-height: 48px;
+  padding-inline: var(--s-4);
+  border: var(--border-w) solid var(--c-ink);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--c-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.codeKnopf:disabled {
+  border-color: var(--c-line);
+  color: var(--c-muted);
+  cursor: not-allowed;
+}
+
+.codeAktiv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin: 0;
+  font-size: 14px;
+}
+
+.codeEntfernen {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.code > .fieldError {
+  margin: var(--s-1) 0 0;
+}
+
+.code > .fieldError:empty {
+  display: none;
+}

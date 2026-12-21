@@ -95,6 +95,8 @@ interface CartContextValue {
   taxTotal: number;
   /** Aktionsrabatt (brutto), bereits in `subtotal`/`total` abgezogen; 0 ohne Rabatt. */
   discount: number;
+  /** Von Hand eingelöste Rabattcodes; leer ohne Code. */
+  codes: readonly string[];
   /** True once a delivery method is on the cart, i.e. `shipping` is binding. */
   hasShippingMethod: boolean;
   /**
@@ -217,6 +219,7 @@ export function CartProvider({
       shippingIsEstimate,
       taxTotal: cart.taxTotal ?? 0,
       discount: cart.discount ?? 0,
+      codes: cart.codes ?? [],
       hasShippingMethod: cart.hasShippingMethod,
       pickup: cart.pickup,
       total,

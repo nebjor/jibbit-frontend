@@ -153,6 +153,17 @@ function aktionNachziehen(cart, body) {
   }
 }
 
+// Rabattcode JIBBIT20: 20 %, einmal pro Konto. Wie Medusa: gezählt wird erst
+// beim Abschluss, und ein schon benutzter Code fällt bei jedem Neurechnen still weg.
+const CODE = "JIBBIT20";
+const codeBenutzt = new Set();
+
+function codeNachziehen(cart) {
+  if (codeBenutzt.has(cart.customer_id)) {
+    cart.promotions = cart.promotions.filter((p) => p.code !== CODE);
+  }
+}
+
 function priceCart(cart) {
   for (const item of cart.items) {
     const known = VARIANTS.get(item.variant_id);
@@ -408,6 +419,7 @@ const routes = [
         cart.metadata = body.metadata === null ? null : { ...(cart.metadata ?? {}), ...body.metadata };
       }
       aktionNachziehen(cart, body);
+      codeNachziehen(cart);
       return { cart: priceCart(cart) };
     },
   ],
@@ -419,6 +431,31 @@ const routes = [
       const cart = carts.get(id);
       if (!cart) return notFound("Cart");
       cart.customer_id = customerOf(request)?.id ?? null;
+      return { cart: priceCart(cart) };
+    },
+  ],
+
+  [
+    "POST",
+    /^\/store\/carts\/([^/]+)\/promotions$/,
+    ([id], { body }) => {
+      const cart = carts.get(id);
+      if (!cart) return notFound("Cart");
+      const unbekannt = body.promo_codes.find((c) => c !== CODE);
+      if (unbekannt) return error(400, `The promotion code ${unbekannt} is invalid`);
+      if (!cart.customer_id) return error(400, 'Attribute value for "customer_id" is required');
+      cart.promotions = [{ code: CODE, is_automatic: false }];
+      codeNachziehen(cart);
+      return { cart: priceCart(cart) };
+    },
+  ],
+  [
+    "DELETE",
+    /^\/store\/carts\/([^/]+)\/promotions$/,
+    ([id], { body }) => {
+      const cart = carts.get(id);
+      if (!cart) return notFound("Cart");
+      cart.promotions = cart.promotions.filter((p) => !body.promo_codes.includes(p.code));
       return { cart: priceCart(cart) };
     },
   ],
@@ -555,6 +592,7 @@ const routes = [
       if (!cart) return notFound("Cart");
       priceCart(cart);
       cart.completed_at = new Date().toISOString();
+      if (cart.promotions.some((p) => p.code === CODE)) codeBenutzt.add(cart.customer_id);
       const order = {
         id: `order_${randomUUID()}`,
         display_id: orders.size + 1,
