@@ -40,8 +40,8 @@ const BRANDS = [
 ];
 
 /**
- * Warenart, Reihenfolge entscheidend — dieselbe Falle wie in
- * backend/src/scripts/import-catalog.ts: „OCB Premium KSS Papers mit Filter"
+ * Warenart, Reihenfolge entscheidend — dieselbe Falle wie im früheren
+ * Katalog-Import des Backends: „OCB Premium KSS Papers mit Filter"
  * enthält beide Stichwörter und ist ein Blättchen. Deshalb greifen die
  * Papers-Begriffe vor den Filter-Begriffen. „Aktivkohlefilter" steht ganz
  * oben, weil es sonst von der Filter-Regel zu „Filter" verkürzt würde und die

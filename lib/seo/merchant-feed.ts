@@ -153,10 +153,10 @@ export function feedShipping(unitPrice: number, currency: string): string {
  * Google-Produktkategorie (Taxonomie-ID) und Richtlinien-Erwartung je
  * Shop-Kategorie, geschlüsselt über das Kategorie-Handle aus Medusa.
  *
- * Die Handles entstehen im Backend aus den Kategorienamen des Katalog-Imports
- * (medusa-ecom backend/src/scripts/import-catalog.ts `categoryFor`: Papers,
- * Filter, Aschenbecher, Zubehör) — `zubehör` normalisiert lib/adapters.ts zu
- * `zubehoer`. Was nicht in dieser Tabelle steht, bekommt KEINE
+ * Die Handles stammen aus den Kategorienamen des früheren Katalog-Imports im
+ * Backend (im September 2026 entfernt): Papers, Filter, Aschenbecher, Zubehör.
+ * `zubehör` normalisiert lib/adapters.ts zu `zubehoer`. Was nicht in dieser
+ * Tabelle steht, bekommt KEINE
  * Google-Kategorie: «Zubehör» ist ein Sammelkorb (Dosen, Grinder, …), für
  * den es keine eine ehrliche Zuordnung gibt. Google ordnet dann selbst zu.
  *
