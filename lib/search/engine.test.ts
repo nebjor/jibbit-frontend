@@ -1,8 +1,8 @@
 /**
  * Engine tests against the REAL catalogue: all 26 product names come verbatim
- * from `data/catalog.json` in the medusa-ecom repository. The typo queries are
- * the ones the search must survive in production — do not swap these for
- * invented names.
+ * from the backend's former `data/catalog.json` (removed in September 2026).
+ * The typo queries are the ones the search must survive in production — do
+ * not swap these for invented names.
  */
 
 import { describe, expect, it } from "vitest";
@@ -37,7 +37,7 @@ const PAPERS = "Papers";
 const FILTER = "Filter";
 const ZUBEHOER = "Zubehör & Glas";
 
-/** The 26 real names from medusa-ecom data/catalog.json. */
+/** The 26 real names from the backend's former data/catalog.json. */
 const CATALOG: SearchDoc[] = [
   doc("Angel Slim Filters 6mm 120stk", "Angel", FILTER),
   doc("dubi Aktivkohlefilter ø7mm", "dubi", FILTER),

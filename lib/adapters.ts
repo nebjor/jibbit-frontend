@@ -73,11 +73,11 @@ function toCategoryHandle(raw: string | null | undefined): CategoryHandle {
 /**
  * Die GTIN einer Variante aus Medusas drei nativen Feldern.
  *
- * Der Katalog-Import legt jede GTIN — gleich welcher Länge — in `ean` ab
- * (backend/src/scripts/gtin.ts). `upc` und `barcode` werden trotzdem gelesen,
- * falls dort im Admin von Hand ein Code gepflegt wurde. Es gewinnt der erste
- * Wert, der die Prüfung besteht — nicht der erste, der da ist: `barcode` darf
- * im Admin auch ein hauseigener Lagercode sein.
+ * Der frühere Katalog-Import des Backends (im September 2026 entfernt) hat
+ * jede GTIN — gleich welcher Länge — in `ean` abgelegt. `upc` und `barcode`
+ * werden trotzdem gelesen, falls dort im Admin von Hand ein Code gepflegt
+ * wurde. Es gewinnt der erste Wert, der die Prüfung besteht — nicht der erste,
+ * der da ist: `barcode` darf im Admin auch ein hauseigener Lagercode sein.
  */
 function toGtin(
   v: Pick<StoreProductVariant, "ean" | "upc" | "barcode">,

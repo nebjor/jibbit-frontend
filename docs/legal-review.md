@@ -127,8 +127,7 @@ vor Livegang beheben · **mittel** = Rechtsrisiko oder Unklarheit ·
   Bestätigungsseite im Shop allein genügt, ist umstritten. Üblich und sicher
   ist die E-Mail.
 - **Grundlage:** UWG Art. 3 Abs. 1 lit. s Ziff. 4; UWG Art. 3 Abs. 1 lit. b
-- **Vorschlag:** Bestellbestätigung per E-Mail im Backend umsetzen (es gibt
-  einen Worktree `_wt-medusa-notify`, prüfen ob der das abdeckt). Bis dahin
+- **Vorschlag:** Bestellbestätigung per E-Mail im Backend umsetzen. Bis dahin
   in AGB Ziffer 4: «Den Eingang deiner Bestellung bestätigen wir dir
   unverzüglich auf der Bestätigungsseite und per E-Mail.» Erst ändern, wenn
   die E-Mail tatsächlich verschickt wird.
