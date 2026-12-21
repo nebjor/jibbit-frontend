@@ -43,6 +43,7 @@ const identities = new Map();
 const customers = new Map();
 const orders = new Map();
 const wuensche = [];
+const anfragen = [];
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -243,6 +244,25 @@ const routes = [
     },
   ],
   ["GET", /^\/e2e\/produktwunsch$/, () => ({ wuensche })],
+
+  /**
+   * Nachbestell-Anfrage eines ausverkauften Artikels. Wie die echte Route:
+   * 204, und ohne Anmeldung (Bearer) ist die E-Mail-Adresse Pflicht (400).
+   * Der Test liest die Anfragen über GET /e2e/ausverkauft-anfrage zurück.
+   */
+  [
+    "POST",
+    /^\/store\/ausverkauft-anfrage$/,
+    (_params, { body, request }) => {
+      const angemeldet = Boolean(customerOf(request));
+      if (!angemeldet && !body.email) {
+        return { __status: 400, body: { message: "Bitte gib deine E-Mail-Adresse an." } };
+      }
+      anfragen.push({ ...body, angemeldet });
+      return { __status: 204 };
+    },
+  ],
+  ["GET", /^\/e2e\/ausverkauft-anfrage$/, () => ({ anfragen })],
 
   /**
    * Google Places API (New), Place Details — nachgespielt für die
