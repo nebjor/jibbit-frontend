@@ -10,7 +10,7 @@
  * ab und gibt je Treffer Place-ID, Name, Adresse, Bewertung und Anzahl
  * Rezensionen aus. Die Place-ID des richtigen Treffers kommt als
  * GOOGLE_PLACE_ID in die Umgebung des Storefronts (docs/google-kundenrezensionen.md,
- * Abschnitt 10). Nur Node 20+ (fetch), keine Abhängigkeiten, nur lesend.
+ * «Zeile im Shop-Kopf»). Nur Node 20+ (fetch), keine Abhängigkeiten, nur lesend.
  *
  * Google Maps zeigt im Link nur die Knowledge-Graph-Kennung (/g/11p1f3mtw4) —
  * das ist KEINE Place-ID; darum dieses Script.
@@ -65,5 +65,5 @@ for (const p of places) {
   console.log(`    ${rating}\n`);
 }
 console.log(
-  "Die Place-ID des passenden Treffers als GOOGLE_PLACE_ID eintragen (Anleitung: docs/google-kundenrezensionen.md, Abschnitt 10).",
+  "Die Place-ID des passenden Treffers als GOOGLE_PLACE_ID eintragen (Anleitung: docs/google-kundenrezensionen.md, «Zeile im Shop-Kopf»).",
 );

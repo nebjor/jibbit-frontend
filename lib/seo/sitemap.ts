@@ -4,7 +4,7 @@
  * app/sitemap.ts holt die Daten und entscheidet über den Schalter
  * (SITE_INDEXABLE); was in der Datei steht, entscheidet sich hier und ist in
  * lib/seo/sitemap.test.ts geprüft. Recherche und Quellen:
- * docs/seo/sitemap-und-merchant-center.md.
+ * docs/seo/url-structure.md.
  *
  * WAS HINEINGEHÖRT
  * Nur kanonische, indexierbare Adressen: Startseite, Rechtliches und Service,

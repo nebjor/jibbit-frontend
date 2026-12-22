@@ -15,7 +15,7 @@
  * über das JSON-LD). Beide Wege müssen denselben Artikel unter derselben
  * Kennung beschreiben, sonst stehen Dubletten im Konto: `id` = `sku`,
  * `item_group_id` = `productGroupID`, `link` = `Offer.url`.
- * Recherche und Quellen: docs/seo/sitemap-und-merchant-center.md.
+ * Recherche und Quellen: docs/seo/merchant-feed.md.
  *
  * KONSISTENZ MIT DEM JSON-LD IST DER PUNKT
  * Google gleicht jede Feed-Zeile mit der Landingpage ab und aktualisiert
