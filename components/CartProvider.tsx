@@ -59,7 +59,6 @@ interface CartContextValue {
   /** Dann ist `shipping` 0, auch als Schätzung. */
   pickup: boolean;
   total: number;
-  currency: string;
   email: string | null;
   hasShippingAddress: boolean;
   remainingForFreeShipping: number;
@@ -160,7 +159,6 @@ export function CartProvider({
       hasShippingMethod: cart.hasShippingMethod,
       pickup: cart.pickup,
       total,
-      currency: cart.currency,
       email: cart.email,
       hasShippingAddress: cart.hasShippingAddress,
       remainingForFreeShipping: cart.pickup ? 0 : remainingForFreeShipping(cart.subtotal),

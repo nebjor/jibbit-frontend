@@ -30,7 +30,6 @@
     "Helvetica Neue Condensed", "Liberation Sans Narrow", Impact, sans-serif;
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 
   --tracking-display: -0.01em;
   --tracking-label: 0.08em; /* Kleine Überschriften in Grossbuchstaben */
