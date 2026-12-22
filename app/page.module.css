@@ -95,38 +95,6 @@
   }
 }
 
-/* Kategorie-Links über dem Raster: mobil drei schmale Kacheln in einer Reihe,
-   ab 640px Platz für mehr Text. Bewusst niedrig, damit die Ware im ersten
-   Bildschirm bleibt. */
-.cats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: var(--s-2);
-  margin-bottom: var(--s-3);
-}
-
-.cat {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: var(--s-1) var(--s-2);
-  border: var(--border-w) solid var(--c-ink);
-  border-radius: var(--radius);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 1.2;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-}
-
-.cat:hover {
-  background: var(--c-ink);
-  color: var(--c-ground);
-}
-
 /* Text unter dem Raster. */
 .about {
   margin-top: var(--s-8);

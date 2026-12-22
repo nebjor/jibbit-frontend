@@ -47,8 +47,13 @@ for (const pfad of ["/", "/kategorie/papers", "/suche?q=papers"]) {
     await expect(b.getByRole("button", { name: "Schreib uns" })).toHaveAttribute("aria-expanded", "false");
     await expect(b.getByLabel("Nachricht")).toBeHidden();
     expect(await vorDenProdukten(page)).toBe(true);
-    // Eine Zeile: schiebt die Produkte auch auf dem Handy kaum nach unten.
-    expect((await b.boundingBox())!.height).toBeLessThanOrEqual(48);
+    // Mittig, und niedrig genug, dass die Produkte im ersten Bildschirm bleiben.
+    const knopf = (await b.getByRole("button", { name: "Schreib uns" }).boundingBox())!;
+    const titel = (await b.getByRole("heading").boundingBox())!;
+    const links = Math.min(knopf.x, titel.x);
+    const rechts = Math.max(knopf.x + knopf.width, titel.x + titel.width);
+    expect(Math.abs((links + rechts) / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(8);
+    expect((await b.boundingBox())!.height).toBeLessThanOrEqual(100);
   });
 }
 
