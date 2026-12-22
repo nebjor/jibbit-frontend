@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # startet «Referenzbilder erneuern» nach seinem Commit
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -68,6 +69,18 @@ jobs:
         with:
           name: playwright-report-${{ matrix.teil }}
           path: playwright-report/
+          retention-days: 7
+
+      - name: Vergleichsbilder hochladen
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bildvergleich-${{ matrix.teil }}
+          path: |
+            test-results/**/*-expected.png
+            test-results/**/*-actual.png
+            test-results/**/*-diff.png
+          if-no-files-found: ignore
           retention-days: 7
 
   # Baut das Docker-Image, das auf dem Server läuft. Bei Pull Requests nur zur

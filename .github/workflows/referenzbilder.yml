@@ -1,0 +1,44 @@
+name: Referenzbilder erneuern
+
+# Von Hand starten: Actions → «Referenzbilder erneuern» → Run workflow → den
+# Branch des Pull Requests wählen. Siehe docs/bildvergleich.md
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  erneuern:
+    name: Referenzbilder erneuern
+    runs-on: ubuntu-24.04 # dieselbe Umgebung wie «End-to-End» in ci.yml
+    timeout-minutes: 10
+    steps:
+      - name: Nicht direkt auf main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "::error::Bitte den Branch des Pull Requests wählen, nicht main."
+          exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup
+      - run: npm run build
+      - run: npx playwright install chromium
+      - name: Bilder neu aufnehmen
+        run: npm run test:e2e -- bildvergleich --update-snapshots
+      - name: Geänderte Bilder einchecken
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add e2e/referenzbilder
+          if git diff --cached --quiet; then
+            echo "Alle Referenzbilder sind noch aktuell." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --name-only >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Referenzbilder erneuert"
+          git push
+          # Ein Push mit diesem Token startet die CI nicht von selbst.
+          gh workflow run ci.yml --ref "$GITHUB_REF_NAME"
