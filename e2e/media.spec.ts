@@ -104,6 +104,25 @@ test.describe("Bildproxy: Dateinamen mit Leerzeichen und Klammern", () => {
     });
   }
 
+  /**
+   * Fehlt im Standalone-Bundle die native Bibliothek von `sharp`, liefert Next
+   * das Original aus — mit Status 200 und `image/png`, der Test oben bliebe
+   * grün. WebP gibt es nur, wenn wirklich umgerechnet wurde.
+   */
+  test("Der Bildoptimizer rechnet wirklich um (WebP statt Original)", async ({ request }) => {
+    test.skip(
+      process.platform === "win32",
+      "Unter Windows fehlen die libvips-DLLs im Standalone-Bundle.",
+    );
+    const response = await request.get(
+      `/_next/image?url=${encodeURIComponent(BRACKETS.path)}&w=96&q=75`,
+      { headers: { accept: "image/webp,*/*" } },
+    );
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/webp");
+  });
+
   test("Startseite, Sitemap und Feed nennen die Backend-Adresse nicht", async ({
     request,
   }) => {
