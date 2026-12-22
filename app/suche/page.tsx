@@ -75,10 +75,13 @@ export default async function SuchePage({
       </form>
 
       {q.length < MIN_QUERY ? (
-        <p className={styles.hint}>
-          Gib mindestens zwei Zeichen ein — Tippfehler sind okay, wir suchen
-          unscharf.
-        </p>
+        <>
+          <p className={styles.hint}>
+            Gib mindestens zwei Zeichen ein — Tippfehler sind okay, wir suchen
+            unscharf.
+          </p>
+          <ProduktWunsch />
+        </>
       ) : (
         <>
           <p className={styles.count} aria-live="polite">
@@ -86,29 +89,32 @@ export default async function SuchePage({
           </p>
 
           {results.length === 0 ? (
-            <div className={styles.empty}>
-              <h2 className={styles.emptyTitle}>Keine Treffer</h2>
-              <p>
-                Auch mit unscharfer Suche haben wir zu «{q}» nichts gefunden.
-                Vielleicht führen wir den Artikel nicht — oder er heisst bei
-                uns anders.
-              </p>
-              <Link href="/" className={styles.emptyCta}>
-                Ganzes Sortiment ansehen
-              </Link>
-            </div>
+            <>
+              <div className={styles.empty}>
+                <h2 className={styles.emptyTitle}>Keine Treffer</h2>
+                <p>
+                  Auch mit unscharfer Suche haben wir zu «{q}» nichts gefunden.
+                  Vielleicht führen wir den Artikel nicht — oder er heisst bei
+                  uns anders.
+                </p>
+                <Link href="/" className={styles.emptyCta}>
+                  Ganzes Sortiment ansehen
+                </Link>
+              </div>
+              <ProduktWunsch suche={q} />
+            </>
           ) : (
-            <div className={styles.grid}>
-              {results.map((p, i) => (
-                <ProductCard key={p.id} product={p} priority={i < 2} />
-              ))}
-            </div>
+            <>
+              <ProduktWunsch suche={q} />
+              <div className={styles.grid}>
+                {results.map((p, i) => (
+                  <ProductCard key={p.id} product={p} priority={i < 2} />
+                ))}
+              </div>
+            </>
           )}
         </>
       )}
-
-      {/* Am Ende der Liste, auch ohne Treffer. */}
-      <ProduktWunsch suche={q.length >= MIN_QUERY ? q : undefined} />
     </div>
   );
 }

@@ -38,7 +38,8 @@ import styles from "./page.module.css";
  * falls eine Anfrage am Proxy vorbeikommt (z. B. in Tests).
  *
  * Für die innere Verlinkung steht über dem Raster eine Reihe mit den
- * Kategorien (Linktext sagt, was dahinter liegt: «Papers kaufen») und unter
+ * Kategorien (Linktext sagt, was dahinter liegt: «Papers kaufen»), darunter
+ * eine Zeile «Fehlt etwas, was du suchst?» (`ProduktWunsch`), und unter
  * dem Raster ein kurzer Text mit Links auf Kategorien und beliebte Produkte.
  * Die Kategorienavigation im Header (`CategoryNav`) bleibt die Hauptnavigation.
  */
@@ -138,6 +139,8 @@ async function Catalog() {
 
         <CategoryLinks categories={categories} />
 
+        <ProduktWunsch />
+
         {products.length === 0 ? (
           // Leer heisst: das Backend liefert gar nichts.
           <div className={styles.empty}>
@@ -156,8 +159,6 @@ async function Catalog() {
         )}
 
         <HomeText categories={categories} products={products} />
-
-        <ProduktWunsch />
       </div>
     </>
   );

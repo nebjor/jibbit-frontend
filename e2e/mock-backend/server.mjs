@@ -239,7 +239,7 @@ const routes = [
   ["GET", /^\/health$/, () => ({ status: "ok" })],
 
   /**
-   * Produktwunsch (Formular «Nicht gefunden, was du suchst?»): nimmt den
+   * Produktwunsch (Formular «Fehlt etwas, was du suchst?»): nimmt den
    * Wunsch an wie die echte Route (204, 400 bei leerem Wunsch) und merkt ihn
    * sich; der Test liest ihn über GET /e2e/produktwunsch zurück.
    */

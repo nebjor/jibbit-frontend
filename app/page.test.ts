@@ -44,6 +44,7 @@ const { AktionsHero } = await import("@/components/AktionsHero");
 const { HomeIntro } = await import("@/components/intro/HomeIntro");
 const { default: NextLink } = await import("next/link");
 const { CategoryLinks, HomeText } = await import("@/components/HomeLinks");
+const { ProduktWunsch } = await import("@/components/ProduktWunsch");
 
 const PAPERS: CategoryView = {
   id: "c2",
@@ -73,6 +74,14 @@ function findAll(el: any, type: unknown): any[] {
   if (Array.isArray(el)) return el.flatMap((c) => findAll(c, type));
   const self = el.type === type ? [el] : [];
   return [...self, ...findAll(el.props?.children, type)];
+}
+
+/** Reihenfolge der gesuchten Bausteine im Baum, als Typen. */
+function reihenfolge(el: any, types: unknown[]): unknown[] {
+  if (el == null || typeof el !== "object") return [];
+  if (Array.isArray(el)) return el.flatMap((c) => reihenfolge(c, types));
+  const self = types.includes(el.type) ? [el.type] : [];
+  return [...self, ...reihenfolge(el.props?.children, types)];
 }
 
 /** Die beiden Link-Blöcke der Startseite, einmal ausgewertet. */
@@ -137,6 +146,16 @@ describe("Startseite — der Katalog liegt auf «/»", () => {
     expect(
       links.filter((l) => String(l.props.href).startsWith("/shop")),
     ).toHaveLength(0);
+  });
+
+  it("«Fehlt etwas, was du suchst?» steht einmal, zwischen Kategorie-Links und Raster", async () => {
+    const el = await render([PRODUKT]);
+    expect(reihenfolge(el, [CategoryLinks, ProduktWunsch, ProductCard, HomeText])).toEqual([
+      CategoryLinks,
+      ProduktWunsch,
+      ProductCard,
+      HomeText,
+    ]);
   });
 
   it("bei leerem Sortiment der nüchterne Block", async () => {

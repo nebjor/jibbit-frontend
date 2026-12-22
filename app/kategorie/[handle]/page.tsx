@@ -145,19 +145,22 @@ async function CategoryListing({
         </header>
 
         {comingSoon ? (
-          <CategoryComingSoon categoryName={category.name} />
+          <>
+            <CategoryComingSoon categoryName={category.name} />
+            <ProduktWunsch kategorie={category.name} />
+          </>
         ) : (
-          <div id="sortiment" className={pageStyles.grid}>
-            {products.map((p, i) => (
-              <ProductCard key={p.id} product={p} priority={i < 4} />
-            ))}
-          </div>
+          <>
+            <ProduktWunsch kategorie={category.name} />
+            <div id="sortiment" className={pageStyles.grid}>
+              {products.map((p, i) => (
+                <ProductCard key={p.id} product={p} priority={i < 4} />
+              ))}
+            </div>
+          </>
         )}
 
         <CategoryText content={content} others={others} />
-
-        {/* Am Ende jeder Liste, auch bei leerer Kategorie. */}
-        <ProduktWunsch kategorie={category.name} />
       </div>
     </>
   );

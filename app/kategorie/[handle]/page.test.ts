@@ -31,6 +31,7 @@ const { CategoryComingSoon } = await import("@/app/CategoryComingSoon");
 const { ProductCard } = await import("@/components/ProductCard");
 const { CategoryText } = await import("@/components/CategoryText");
 const { JsonLd } = await import("@/components/JsonLd");
+const { ProduktWunsch } = await import("@/components/ProduktWunsch");
 const { default: NextLink } = await import("next/link");
 
 const PAPERS: CategoryView = { id: "c1", handle: "papers", name: "Papers", description: "" };
@@ -59,6 +60,14 @@ function textOf(el: any): string {
   return textOf(el.props?.children);
 }
 
+/** Reihenfolge der gesuchten Bausteine im Baum, als Typen. */
+function reihenfolge(el: any, types: unknown[]): unknown[] {
+  if (el == null || typeof el !== "object") return [];
+  if (Array.isArray(el)) return el.flatMap((c) => reihenfolge(c, types));
+  const self = types.includes(el.type) ? [el.type] : [];
+  return [...self, ...reihenfolge(el.props?.children, types)];
+}
+
 /** Rendert Seite -> Suspense -> Inhalt und gibt den Elementbaum zurück. */
 async function render(handle: string, products: ProductView[]) {
   mocks.getCategories.mockResolvedValue([PAPERS, FILTER, KRAEUTER]);
@@ -82,6 +91,16 @@ describe("Kategorieseite — Inhalt", () => {
     const el = await render("papers", [PRODUKT]);
     expect(mocks.getProducts).toHaveBeenCalledWith({ category: "papers" });
     expect(findAll(el, ProductCard)).toHaveLength(1);
+  });
+
+  it("«Fehlt etwas, was du suchst?» steht einmal, direkt vor dem Raster, mit der Kategorie als Kontext", async () => {
+    const el = await render("papers", [PRODUKT]);
+    expect(reihenfolge(el, [ProduktWunsch, ProductCard, CategoryText])).toEqual([
+      ProduktWunsch,
+      ProductCard,
+      CategoryText,
+    ]);
+    expect(findAll(el, ProduktWunsch)[0].props.kategorie).toBe("Papers");
   });
 
   it("hat eine H1 und einen Kurztext mit dem Suchbegriff", async () => {
@@ -157,6 +176,7 @@ describe("Kategorieseite — leer und unbekannt", () => {
     expect(hints[0].props.categoryName).toBe("Kräutermischungen");
     expect(findAll(el, ProductCard)).toHaveLength(0);
     expect(textOf(el)).not.toContain("0 Produkte");
+    expect(reihenfolge(el, [CategoryComingSoon, ProduktWunsch])).toEqual([CategoryComingSoon, ProduktWunsch]);
   });
 
   it("unbekanntes Handle ist ein 404", async () => {
