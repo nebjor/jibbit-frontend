@@ -256,20 +256,12 @@ const routes = [
   ],
   ["GET", /^\/e2e\/produktwunsch$/, () => ({ wuensche })],
 
-  /**
-   * Nachbestell-Anfrage eines ausverkauften Artikels. Wie die echte Route:
-   * 204, und ohne Anmeldung (Bearer) ist die E-Mail-Adresse Pflicht (400).
-   * Der Test liest die Anfragen über GET /e2e/ausverkauft-anfrage zurück.
-   */
+  // Interesse an einem ausverkauften Artikel; der Test liest es über GET /e2e/ausverkauft-anfrage zurück.
   [
     "POST",
     /^\/store\/ausverkauft-anfrage$/,
-    (_params, { body, request }) => {
-      const angemeldet = Boolean(customerOf(request));
-      if (!angemeldet && !body.email) {
-        return { __status: 400, body: { message: "Bitte gib deine E-Mail-Adresse an." } };
-      }
-      anfragen.push({ ...body, angemeldet });
+    (_params, { body }) => {
+      anfragen.push(body);
       return { __status: 204 };
     },
   ],

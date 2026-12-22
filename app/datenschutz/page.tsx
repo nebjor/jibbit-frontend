@@ -77,13 +77,11 @@ export default function DatenschutzPage() {
       </p>
       <h3>Anfrage für ausverkaufte Artikel</h3>
       <p>
-        Ist ein Artikel ausverkauft, kannst du über «Nachbestellung anfragen»
-        unverbindlich melden, wie viel du davon möchtest. Wir erhalten dann
-        eine E-Mail mit Artikel, Menge und deiner E-Mail-Adresse — bist du
-        angemeldet, die deines Kontos — und verwenden die Adresse nur, um dir
-        zu dieser Anfrage zu antworten. Um Missbrauch zu begrenzen, wird
-        deine IP-Adresse dabei höchstens 24 Stunden im Arbeitsspeicher des
-        Servers vorgehalten, aber nicht dauerhaft gespeichert.
+        Ist ein Artikel ausverkauft, kannst du uns mit einem Klick sagen, dass
+        du ihn wieder möchtest. Wir erhalten dann eine E-Mail mit dem Artikel,
+        ohne Angaben zu dir. Um Missbrauch zu begrenzen, wird deine IP-Adresse
+        dabei höchstens 24 Stunden im Arbeitsspeicher des Servers vorgehalten,
+        aber nicht dauerhaft gespeichert.
       </p>
 
       <h2>4. Zweck der Bearbeitung</h2>

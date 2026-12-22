@@ -1,20 +1,11 @@
-/* «Nachbestellung anfragen» statt der Kaufbox, wenn alles ausverkauft ist.
-   Steht direkt auf der Seite, ohne Kästen. Nur Tokens; Knöpfe wie in der Kaufbox. */
-
 .box {
   display: grid;
   gap: var(--s-3);
 }
 
-.text {
-  margin: 0;
-  color: var(--c-muted);
-  max-width: 52ch;
-}
-
 .cta {
   min-height: 52px;
-  padding: 0 var(--s-5);
+  padding: var(--s-3) var(--s-5);
   background: var(--c-accent);
   color: var(--c-on-accent);
   border: 0;
@@ -28,128 +19,20 @@
   touch-action: manipulation;
 }
 
-.form {
-  display: grid;
-  gap: var(--s-4);
-}
-
-.hinweis {
-  margin: 0;
-  color: var(--c-muted);
-  max-width: 52ch;
-}
-
-.field {
-  display: grid;
-  gap: var(--s-1);
-}
-
-.label {
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
-
-.input {
-  width: 100%;
-  min-height: 44px;
-  padding: var(--s-2) var(--s-3);
-  background: var(--c-surface);
-  border: var(--border-w) solid var(--c-line);
-  border-radius: var(--radius);
-  color: var(--c-ink);
-  font: inherit;
-  font-size: 16px;
-}
-
-.menge {
-  max-width: 8ch;
-}
-
-.input:hover,
-.input:focus {
-  border-color: var(--c-ink);
-}
-
-.input[aria-invalid="true"] {
-  border-color: var(--c-accent);
-}
-
-.fieldHint {
-  font-size: 13px;
-  color: var(--c-muted);
-  margin: 0;
-}
-
-.fieldError {
-  font-size: 13px;
-  color: var(--c-accent);
-  margin: 0;
-}
-
-/* Honigtopf: aus dem Blickfeld, aber im DOM (Bots füllen ihn). */
-.honig {
-  position: absolute;
-  left: -10000px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
-.actions {
-  display: flex;
-}
-
-.submit {
-  flex: 1;
-  min-height: 52px;
-  padding: 0 var(--s-5);
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  border: 0;
-  border-radius: var(--radius);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.submit:disabled {
+.cta:disabled {
   background: var(--c-muted);
-  cursor: not-allowed;
+  cursor: default;
 }
 
-.submit[aria-busy="true"] {
+.cta[aria-busy="true"] {
   cursor: progress;
 }
 
-.status:empty {
-  display: none;
-}
-
-.message {
+.fehler {
   margin: 0;
-}
-
-.message:focus {
-  outline: none;
-}
-
-.message:focus-visible {
-  outline: 2px solid var(--c-ink);
-  outline-offset: 2px;
-}
-
-.messageOk {
-  font-weight: 700;
-}
-
-.messageError {
   color: var(--c-accent);
+}
+
+.fehler:empty {
+  display: none;
 }

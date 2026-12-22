@@ -21,7 +21,6 @@ import { formatPrice } from "@/lib/format";
 import { VARIANT_PARAM, preselectedVariant } from "@/lib/pricing";
 import { heroGallery } from "@/lib/variant-image";
 import { getTenantContext } from "@/lib/tenant/context";
-import { getCurrentCustomer } from "@/lib/auth/customer";
 import { alleAusverkauft } from "@/lib/stock";
 import { categoryPath } from "@/lib/seo/category-url";
 import {
@@ -150,18 +149,12 @@ async function ProductDetails({
    */
   const preselected = preselectedVariant(product.variants, query[VARIANT_PARAM]);
   const inStock = product.variants.some((v) => v.inStock);
-  /**
-   * Alles ausverkauft: statt ausgegrauter Auswahl «Nachbestellung anfragen».
-   * Nur dann wird die Sitzung gelesen — angemeldet braucht das Formular kein
-   * E-Mail-Feld. Ist nur ein Teil ausverkauft, bleibt die Kaufbox.
-   */
   const ausverkauft = alleAusverkauft(product.variants);
 
-  const [related, category, tenant, angemeldet] = await Promise.all([
+  const [related, category, tenant] = await Promise.all([
     getRelatedProducts(product),
     getCategory(product.categoryHandle),
     getTenantContext(),
-    ausverkauft ? getCurrentCustomer().then(Boolean) : Promise.resolve(false),
   ]);
 
   /**
@@ -365,7 +358,7 @@ async function ProductDetails({
             {deliveryLine(styles.delivery, "delivery-line")}
 
             {ausverkauft ? (
-              <AusverkauftAnfrage product={product} angemeldet={angemeldet} />
+              <AusverkauftAnfrage produktId={product.id} />
             ) : (
               <AddToCart product={product} />
             )}
