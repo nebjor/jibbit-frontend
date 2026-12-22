@@ -2,6 +2,27 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /**
+   * Dieselben Werte setzt heute auch der nginx auf dem Server; doppelt gesendet
+   * gelten sie unverändert. Hier stehen sie, damit die CI sie prüfen kann
+   * (tools/smoke.mjs). HSTS bleibt beim nginx, der macht das TLS.
+   */
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        {
+          key: "Content-Security-Policy",
+          value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+        },
+      ],
+    },
+  ],
+
+  /**
    * Container deployment: emit `.next/standalone` — a self-contained server
    * with only the modules it actually imports, instead of the whole
    * node_modules tree. That is what lets the runtime image skip `npm install`

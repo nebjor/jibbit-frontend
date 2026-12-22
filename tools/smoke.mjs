@@ -14,6 +14,9 @@
  * Exit code 0 when everything passed, 1 otherwise. A WARN never fails the run.
  *
  * Options:
+ *   --backend-url=https://api.jibbit.ch
+ *                          also check the API's security headers and that the
+ *                          admin routes are locked
  *   --require-sitemap      an empty sitemap fails the run (indexable deployment)
  *   --skip-target-pages    check every Odoo redirect, but do not request the
  *                          product page behind it — for a stack whose catalogue
@@ -62,6 +65,21 @@ const MISSING_PATH = "/products/dieses-produkt-gibt-es-nicht-smoke";
  */
 const LEGACY_DATA = new URL("../lib/seo/legacy-redirects.data.json", import.meta.url);
 
+/** Security headers, and what each value must contain. */
+const SHOP_HEADERS = {
+  "x-content-type-options": ["nosniff"],
+  "x-frame-options": ["SAMEORIGIN"],
+  "referrer-policy": ["strict-origin-when-cross-origin"],
+  "permissions-policy": ["camera=()", "microphone=()", "geolocation=()"],
+  "content-security-policy": ["frame-ancestors 'self'", "base-uri 'self'", "object-src 'none'"],
+};
+const BACKEND_HEADERS = {
+  "x-content-type-options": ["nosniff"],
+  "x-frame-options": ["DENY"],
+  "referrer-policy": ["same-origin"],
+  "content-security-policy": ["frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'"],
+};
+
 const FEED_PATH = "/merchant-feed.tsv";
 /** Attributes Merchant Center refuses to work without. */
 const FEED_REQUIRED = ["id", "title", "link", "image_link", "availability", "price"];
@@ -70,12 +88,14 @@ function parseArgs(argv) {
   const options = {
     ...DEFAULTS,
     baseUrl: null,
+    backendUrl: null,
     requireSitemap: false,
     skipTargetPages: false,
   };
   for (const arg of argv) {
     const [key, value] = arg.startsWith("--") ? arg.slice(2).split("=") : [null, null];
     if (key === "base-url") options.baseUrl = value;
+    else if (key === "backend-url") options.backendUrl = value.replace(/\/+$/, "");
     else if (key === "require-sitemap") options.requireSitemap = true;
     else if (key === "skip-target-pages") options.skipTargetPages = true;
     else if (key === "timeout") options.timeout = Number(value);
@@ -131,12 +151,29 @@ function row(status, check, detail) {
   return { status, check, detail };
 }
 
-async function checkStatus(options, path, expected) {
-  const { response, error, ms } = await request(options.baseUrl + path, options);
+async function checkStatus(options, path, expected, baseUrl = options.baseUrl) {
+  const { response, error, ms } = await request(baseUrl + path, options);
   if (error) return row("FAIL", path, `nicht erreichbar: ${error.message}`);
   return response.status === expected
     ? row("PASS", path, `${response.status} · ${ms} ms`)
     : row("FAIL", path, `${response.status}, erwartet ${expected}`);
+}
+
+async function checkHeaders(options, url, expected) {
+  const { response, error } = await request(url, options);
+  if (error) return row("FAIL", `Header ${url}`, `nicht erreichbar: ${error.message}`);
+  // HSTS gibt es nur dort, wo TLS davor sitzt.
+  const all = url.startsWith("https:")
+    ? { ...expected, "strict-transport-security": ["max-age="] }
+    : expected;
+  const missing = Object.entries(all).flatMap(([name, parts]) =>
+    parts
+      .filter((part) => !(response.headers.get(name) ?? "").includes(part))
+      .map((part) => `${name}: ${part}`),
+  );
+  return missing.length
+    ? row("FAIL", `Header ${url}`, `fehlt: ${missing.join(", ")}`)
+    : row("PASS", `Header ${url}`, `${Object.keys(all).length} gesetzt`);
 }
 
 async function checkRedirect(options, { from, to }) {
@@ -418,6 +455,18 @@ async function main() {
       checkStatus(options, path, 200),
     )),
   );
+
+  for (const path of ["/", "/checkout", "/robots.txt", MISSING_PATH]) {
+    rows.push(await checkHeaders(options, options.baseUrl + path, SHOP_HEADERS));
+  }
+  if (options.backendUrl) {
+    for (const path of ["/app", "/health"]) {
+      rows.push(await checkHeaders(options, options.backendUrl + path, BACKEND_HEADERS));
+    }
+    for (const path of ["/admin/orders", "/admin/customers", "/admin/buchhaltung/umsatz"]) {
+      rows.push(await checkStatus(options, path, 401, options.backendUrl));
+    }
+  }
 
   const sitemap = await readSitemap(options);
   rows.push(...sitemap.rows);
