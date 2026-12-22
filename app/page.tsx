@@ -11,7 +11,7 @@ import { ProduktWunsch } from "@/components/ProduktWunsch";
 import { HomeIntro } from "@/components/intro/HomeIntro";
 import { JsonLd } from "@/components/JsonLd";
 import { FEATURES, PRICE_CLAIM, SHIPPING } from "@/lib/config";
-import { CategoryLinks, HomeText } from "@/components/HomeLinks";
+import { HomeText } from "@/components/HomeLinks";
 import { formatPrice } from "@/lib/format";
 import { categoryPath } from "@/lib/seo/category-url";
 import { RENAMED_CATEGORIES } from "@/lib/seo/legacy-redirects";
@@ -37,11 +37,10 @@ import styles from "./page.module.css";
  * mit 301 dorthin um (proxy.ts); die Weiterleitung unten fängt dasselbe ab,
  * falls eine Anfrage am Proxy vorbeikommt (z. B. in Tests).
  *
- * Für die innere Verlinkung steht über dem Raster eine Reihe mit den
- * Kategorien (Linktext sagt, was dahinter liegt: «Papers kaufen»), darunter
- * eine Zeile «Fehlt etwas, was du suchst?» (`ProduktWunsch`), und unter
- * dem Raster ein kurzer Text mit Links auf Kategorien und beliebte Produkte.
- * Die Kategorienavigation im Header (`CategoryNav`) bleibt die Hauptnavigation.
+ * Über dem Raster steht nur «Fehlt etwas, was du suchst?» (`ProduktWunsch`).
+ * Zu den Kategorien führt die Navigation im Header (`CategoryNav`); für die
+ * innere Verlinkung stehen sie zusätzlich im Text unter dem Raster, mit
+ * beschreibendem Linktext («Papers kaufen»).
  */
 
 type PageProps = {
@@ -136,8 +135,6 @@ async function Catalog() {
               Fakten — Texte in lib/trust.ts, Zahl aus lib/google-profil.ts. */}
           <ShopTrust />
         </header>
-
-        <CategoryLinks categories={categories} />
 
         <ProduktWunsch />
 

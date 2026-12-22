@@ -13,25 +13,6 @@ function bestProducts(products: ProductView[], max = 6): ProductView[] {
 }
 
 /**
- * Kategorien als grosse, gut tippbare Links über dem Raster. Der Linktext
- * nennt, was man dort kauft («Papers kaufen») — das ist das Signal für die
- * Suche nach genau diesen Begriffen. Mobil drei schmale Kacheln in einer
- * Reihe, damit das Raster nicht aus dem ersten Bildschirm rutscht.
- */
-export function CategoryLinks({ categories }: { categories: CategoryView[] }) {
-  if (categories.length === 0) return null;
-  return (
-    <section className={styles.cats} aria-label="Beliebte Kategorien">
-      {categories.map((c) => (
-        <Link key={c.id} href={categoryPath(c.handle)} className={styles.cat}>
-          {categoryAnchor(c)}
-        </Link>
-      ))}
-    </section>
-  );
-}
-
-/**
  * Kurzer Text unter dem Raster mit Links auf Kategorien und beliebte
  * Produkte. Die Linktexte sind die Namen der Kategorien bzw. Produkte —
  * beschreibend, kein «hier klicken».

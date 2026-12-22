@@ -43,7 +43,7 @@ const { ProductCard } = await import("@/components/ProductCard");
 const { AktionsHero } = await import("@/components/AktionsHero");
 const { HomeIntro } = await import("@/components/intro/HomeIntro");
 const { default: NextLink } = await import("next/link");
-const { CategoryLinks, HomeText } = await import("@/components/HomeLinks");
+const { HomeText } = await import("@/components/HomeLinks");
 const { ProduktWunsch } = await import("@/components/ProduktWunsch");
 
 const PAPERS: CategoryView = {
@@ -84,12 +84,9 @@ function reihenfolge(el: any, types: unknown[]): unknown[] {
   return [...self, ...reihenfolge(el.props?.children, types)];
 }
 
-/** Die beiden Link-Blöcke der Startseite, einmal ausgewertet. */
+/** Der Link-Block der Startseite, einmal ausgewertet. */
 function linkBlocks(el: any) {
-  return [
-    ...findAll(el, CategoryLinks).map((c) => CategoryLinks(c.props)),
-    ...findAll(el, HomeText).map((c) => HomeText(c.props)),
-  ];
+  return findAll(el, HomeText).map((c) => HomeText(c.props));
 }
 
 /** Der gesamte sichtbare Text des Baums, für Wortlaut-Prüfungen. */
@@ -148,10 +145,9 @@ describe("Startseite — der Katalog liegt auf «/»", () => {
     ).toHaveLength(0);
   });
 
-  it("«Fehlt etwas, was du suchst?» steht einmal, zwischen Kategorie-Links und Raster", async () => {
+  it("«Fehlt etwas, was du suchst?» steht einmal, direkt vor dem Raster", async () => {
     const el = await render([PRODUKT]);
-    expect(reihenfolge(el, [CategoryLinks, ProduktWunsch, ProductCard, HomeText])).toEqual([
-      CategoryLinks,
+    expect(reihenfolge(el, [ProduktWunsch, ProductCard, HomeText])).toEqual([
       ProduktWunsch,
       ProductCard,
       HomeText,

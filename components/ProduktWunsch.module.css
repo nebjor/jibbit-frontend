@@ -2,29 +2,32 @@
    Kein Kasten: Zeile und Formular stehen direkt auf der Seite. Nur Tokens. */
 
 .wunsch {
-  margin-bottom: var(--s-3);
+  margin-block: var(--s-5);
 }
 
+/* Mittig: auf dem Handy untereinander, sonst nebeneinander. */
 .zeile {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2);
+  justify-content: center;
+  gap: var(--s-3);
+  text-align: center;
 }
 
 .title {
-  font-size: clamp(16px, 2vw, 20px);
+  font-size: clamp(20px, 2.4vw, 26px);
   margin: 0;
 }
 
-/* Umriss wie die Kategorie-Links darüber; gefüllt ist nur «Absenden». */
+/* Rot gefüllt, damit die Zeile auffällt; offen («Schliessen») nur Umriss. */
 .toggle {
   flex: none;
   min-height: 44px;
-  padding: 0 var(--s-3);
-  background: none;
-  color: var(--c-ink);
-  border: var(--border-w) solid var(--c-ink);
+  padding: 0 var(--s-5);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  border: var(--border-w) solid var(--c-accent);
   border-radius: var(--radius);
   cursor: pointer;
   font-family: var(--font-display);
@@ -34,10 +37,17 @@
   text-transform: uppercase;
 }
 
+.toggle[aria-expanded="true"] {
+  background: none;
+  color: var(--c-ink);
+  border-color: var(--c-ink);
+}
+
 @media (hover: hover) {
   .toggle:hover {
     background: var(--c-ink);
     color: var(--c-ground);
+    border-color: var(--c-ink);
   }
 }
 
@@ -51,7 +61,8 @@
   display: grid;
   gap: var(--s-4);
   max-width: 560px;
-  padding-block: var(--s-3) var(--s-4);
+  margin-inline: auto;
+  padding-block: var(--s-4);
   /* Wird beim Aufklappen ins Bild geholt; Platz für den klebenden Header. */
   scroll-margin-top: calc(var(--header-h) + var(--s-8));
 }
@@ -140,7 +151,8 @@ textarea.input {
 }
 
 .message {
-  margin: 0;
+  max-width: 560px;
+  margin: 0 auto;
   padding: var(--s-2) var(--s-3);
   border-left: 3px solid var(--c-line);
   font-size: 15px;
@@ -167,12 +179,8 @@ textarea.input {
 }
 
 @media (min-width: 640px) {
-  .wunsch {
-    margin-bottom: var(--s-4);
-  }
-
   .zeile {
-    justify-content: flex-start;
+    flex-direction: row;
     gap: var(--s-4);
   }
 }
