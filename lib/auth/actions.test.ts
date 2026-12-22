@@ -2,22 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TenantConfig } from "@/lib/tenant/types"
 
 /**
- * Der Test, der diesem Zweig seinen Zweck gibt.
- *
- * Medusa selbst verrät nichts: `/auth/customer/emailpass` antwortet bei
- * unbekannter Adresse und bei falschem Passwort wortgleich mit 401,
- * `/auth/.../reset-password` immer mit 201. Kaputt machen kann man das erst in
- * der Storefront — mit einem `catch`, das den Fehlerfall anders beantwortet als
- * den Erfolgsfall. Dann sagt die Seite zwar nirgends "dieses Konto gibt es",
- * aber wer beide Antworten vergleicht, weiss es trotzdem.
- *
- * Deshalb wird hier nicht geprüft, ob eine einzelne Antwort "richtig" ist,
- * sondern ob mehrere Zweige DIESELBE Antwort geben:
- *
- *   Konto vorhanden · Konto unbekannt · Backend 500 · Netzwerk tot
- *
- * Geprüft wird die echte Action durch den echten SDK-Client hindurch; nur
- * `fetch`, die Cookies und die Mandantenauflösung sind Attrappen.
+ * Vergleicht die Antworten MITEINANDER: Konto vorhanden, unbekannt, Backend 500, Netz
+ * weg. Unterscheiden sie sich, verrät der Shop, wer Kunde ist.
+ * Es läuft die echte Action mit dem echten SDK, nur `fetch`, Cookies und Mandant sind
+ * ersetzt.
  */
 
 const FAKE_TENANT: TenantConfig = {
@@ -45,7 +33,7 @@ vi.mock("next/headers", () => ({
   }),
 }))
 
-/** `redirect` wirft im Original — hier eine erkennbare Ausnahme statt dessen. */
+/** `redirect` wirft auch im Original. */
 class RedirectSignal extends Error {
   constructor(public readonly to: string) {
     super(`redirect:${to}`)
@@ -75,7 +63,7 @@ function form(entries: Record<string, string>): FormData {
   return fd
 }
 
-/** Antwort im Format, das der SDK-Client erwartet (er wirft ab Status 300). */
+/** Der SDK-Client wirft ab Status 300. */
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -91,7 +79,7 @@ let logged: string[] = []
 beforeEach(() => {
   cookieJar.clear()
   logged = []
-  // Nichts aus diesen Abläufen darf im Log landen — weder Adresse noch Token.
+  // Weder Adresse noch Token im Log.
   consoleSpies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
     vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
       logged.push(args.map(String).join(" "))
@@ -104,13 +92,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-// ───────────────────────────────────────────────────────────────────────────
-
 describe("passwortResetAnfordern verrät nicht, ob es das Konto gibt", () => {
   const cases: Array<{ name: string; fetch: () => Promise<Response> }> = [
     {
-      // Medusa antwortet 201 mit leerem Body, unabhängig davon, ob es die
-      // Identität gibt (throwOnError: false im Route-Handler).
+      // Medusa antwortet immer mit 201 und leerem Body.
       name: "Konto vorhanden",
       fetch: async () => new Response("Created", { status: 201 }),
     },
@@ -185,8 +170,7 @@ describe("passwortResetAnfordern verrät nicht, ob es das Konto gibt", () => {
 
 describe("anmelden", () => {
   it("beantwortet unbekannte Adresse und falsches Passwort gleich", async () => {
-    // Medusas emailpass-Provider gibt in beiden Fällen wortgleich
-    // "Invalid email or password" mit Status 401 zurück.
+    // Medusa antwortet in beiden Fällen wortgleich mit 401.
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => json({ message: "Invalid email or password" }, 401)),
@@ -206,8 +190,7 @@ describe("anmelden", () => {
   })
 
   it("nennt den alten Shop in der Meldung, die alle bekommen", async () => {
-    // Bekämen den Hinweis nur importierte Konten, wäre die Meldung selbst die
-    // Auskunft "diese Adresse stammt aus Odoo".
+    // Nur für importierte Konten angezeigt, verriete der Hinweis sie.
     expect(ANMELDUNG_FEHLGESCHLAGEN).toContain("früheren Shop")
   })
 
@@ -227,9 +210,7 @@ describe("anmelden", () => {
   })
 
   it("nimmt aus dem Formular nur relative Weiterleitungsziele an", async () => {
-    // Ein `next` aus dem Formular ist Benutzereingabe. Ohne Prüfung liesse
-    // sich damit ein Phishing-Ziel hinter einem Link auf der echten
-    // Shop-Domain verstecken.
+    // Offene Weiterleitung: ein `next` aus dem Formular ist Benutzereingabe.
     const exp = Math.floor(Date.now() / 1000) + 3600
     const payload = Buffer.from(
       JSON.stringify({ actor_id: "cus_1", actor_type: "customer", exp }),
@@ -239,8 +220,7 @@ describe("anmelden", () => {
     for (const evil of [
       "https://boese.example",
       "//boese.example",
-      // Browser normalisieren den Rückschrägstrich zu `//` und landen auf
-      // einem fremden Host — obwohl der Pfad mit einem einzelnen `/` beginnt.
+      // Browser machen daraus `//boese.example`.
       "/\\boese.example",
       "javascript:x",
     ]) {
@@ -314,8 +294,7 @@ describe("passwortNeuSetzen", () => {
   })
 
   it("meldet den Erfolg nicht als Sitzung, sondern schickt zur Anmeldung", async () => {
-    // Ein Link aus einem E-Mail-Postfach soll nicht unmittelbar eine
-    // angemeldete Sitzung erzeugen.
+    // Ein Link aus einem Postfach darf keine Sitzung erzeugen.
     vi.stubGlobal("fetch", vi.fn(async () => json({ success: true })))
     const err = await passwortNeuSetzen(
       IDLE,
@@ -360,8 +339,7 @@ describe("registrieren", () => {
   })
 
   it("holt nach dem Anlegen ein Token mit actor_id — sonst wäre die Sitzung wertlos", async () => {
-    // Das Registrierungs-Token kennt die Kunden-ID noch nicht. Ohne den
-    // refresh-Schritt liefe jeder Aufruf von /store/customers/me auf 401.
+    // Ohne refresh fehlt die Kunden-ID im Token, und jeder Kontoaufruf endet mit 401.
     const exp = Math.floor(Date.now() / 1000) + 3600
     const withActor = `h.${Buffer.from(
       JSON.stringify({ actor_id: "cus_neu", actor_type: "customer", exp }),
@@ -474,12 +452,8 @@ describe("registrieren", () => {
 
 describe("Kontopflicht — Warenkorb überlebt den Umweg über die Anmeldung", () => {
   /**
-   * DER Fall, für den der Rückweg gebaut ist: volle Kasse, keine Sitzung,
-   * Umleitung zur Anmeldung, zurück zur Kasse. Der Warenkorb hängt am eigenen
-   * Cookie (`jibbit_cart_id`); Anmeldung und Registrierung dürfen es weder
-   * überschreiben noch löschen. Ein Kunde, der seinen vollen Warenkorb
-   * verliert, weil er sich anmelden musste, ist schlimmer als gar keine
-   * Kontopflicht.
+   * Von der Kasse zur Anmeldung und zurück: das Cookie des Warenkorbs darf dabei nicht
+   * verloren gehen.
    */
   function sessionToken(): string {
     const exp = Math.floor(Date.now() / 1000) + 3600
@@ -500,7 +474,6 @@ describe("Kontopflicht — Warenkorb überlebt den Umweg über die Anmeldung", (
 
     expect(err).toBeInstanceOf(RedirectSignal)
     expect((err as RedirectSignal).to).toBe("/checkout")
-    // Sitzung gesetzt UND der Warenkorb noch da — beides, nicht eines von beiden.
     expect(cookieJar.get("jb_session")).toBe(token)
     expect(cookieJar.get("jibbit_cart_id")).toBe("cart_voll_01")
   })

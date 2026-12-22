@@ -1,11 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
-/**
- * «Fehlt etwas, was du suchst?» über den Produkten jeder Liste.
- * Das Mock-Backend nimmt den Wunsch wie die echte Route an (204) und gibt ihn
- * über /e2e/produktwunsch zurück.
- */
+/** Das Mock-Backend gibt den Wunsch über /e2e/produktwunsch zurück. */
 
 const BACKEND = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT ?? 9100}`;
 
@@ -19,7 +15,6 @@ async function empfangen(request: APIRequestContext) {
 const box = (page: Page) =>
   page.getByRole("region", { name: "Fehlt etwas, was du suchst?" });
 
-/** Klappt das Formular auf und gibt den Block zurück. */
 async function oeffnen(page: Page) {
   const b = box(page);
   await b.getByRole("button", { name: "Schreib uns" }).click();
@@ -27,7 +22,6 @@ async function oeffnen(page: Page) {
   return b;
 }
 
-/** Steht der Block genau einmal da, vor der ersten Produktkachel? */
 const vorDenProdukten = (page: Page) =>
   page.evaluate(() => {
     const bloecke = document.querySelectorAll('section[aria-label="Fehlt etwas, was du suchst?"]');
@@ -47,7 +41,6 @@ for (const pfad of ["/", "/kategorie/papers", "/suche?q=papers"]) {
     await expect(b.getByRole("button", { name: "Schreib uns" })).toHaveAttribute("aria-expanded", "false");
     await expect(b.getByLabel("Nachricht")).toBeHidden();
     expect(await vorDenProdukten(page)).toBe(true);
-    // Mittig, und niedrig genug, dass die Produkte im ersten Bildschirm bleiben.
     const knopf = (await b.getByRole("button", { name: "Schreib uns" }).boundingBox())!;
     const titel = (await b.getByRole("heading").boundingBox())!;
     const links = Math.min(knopf.x, titel.x);
@@ -90,7 +83,6 @@ test("Wunsch senden: Erfolgsmeldung, Kontext kommt im Backend an", async ({ page
   await b.getByRole("button", { name: "Absenden" }).click();
 
   await expect(b.getByText("Danke! Wir melden uns, falls wir es aufnehmen.")).toBeVisible();
-  // Es bleibt nur der Dank: Formular, Titelzeile und Knopf sind weg.
   await expect(b.getByText("Danke! Wir melden uns, falls wir es aufnehmen.")).toBeFocused();
   await expect(b.getByRole("button")).toHaveCount(0);
   await expect(b.getByRole("textbox")).toHaveCount(0);
@@ -116,7 +108,7 @@ test("Wunsch aus der Suche trägt den Suchbegriff", async ({ page, request }) =>
 });
 
 test("Leerer Wunsch wird abgewiesen und nicht gesendet", async ({ page, request }) => {
-  // Eindeutige Adresse als Marke: die Projekte laufen parallel gegen dasselbe Mock-Backend.
+  // Eindeutig, weil die Projekte parallel gegen dasselbe Mock-Backend laufen.
   const marke = `leer-${Date.now()}@example.ch`;
   await page.goto("/kategorie/papers");
   const b = await oeffnen(page);
@@ -137,7 +129,7 @@ test("Zweiter Wunsch innerhalb einer Minute wird im Browser gebremst", async ({ 
   await b.getByRole("button", { name: "Absenden" }).click();
   await expect(b.getByText("Danke! Wir melden uns, falls wir es aufnehmen.")).toBeVisible();
 
-  // Auch nach dem Neuladen: der Zeitpunkt liegt in localStorage.
+  // Auch nach dem Neuladen (localStorage).
   await page.reload();
   await oeffnen(page);
   await b.getByLabel("Nachricht").fill("Zweiter Wunsch für die Bremse");

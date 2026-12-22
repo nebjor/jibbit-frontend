@@ -10,10 +10,6 @@ import {
   serializeConsent,
 } from "./state";
 
-// ---------------------------------------------------------------------------
-// Altersantwort: Cookie-Wert <-> Zustand
-// ---------------------------------------------------------------------------
-
 describe("parseAgeAnswer", () => {
   it("erster Besuch: kein Cookie => unbeantwortet", () => {
     expect(parseAgeAnswer(undefined)).toBeNull();
@@ -32,10 +28,6 @@ describe("parseAgeAnswer", () => {
     expect(parseAgeAnswer(serializeAgeAnswer("minor"))).toBe("minor");
   });
 });
-
-// ---------------------------------------------------------------------------
-// Einwilligung: Cookie-Wert <-> Entscheidung
-// ---------------------------------------------------------------------------
 
 describe("parseConsent", () => {
   const now = new Date("2026-09-04T12:00:00.000Z");
@@ -84,10 +76,6 @@ describe("parseConsent", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Die eine Frage, an der PostHog später andockt
-// ---------------------------------------------------------------------------
-
 describe("isAnalyticsAllowed", () => {
   const now = new Date();
 
@@ -108,10 +96,9 @@ describe("isAnalyticsAllowed", () => {
   });
 
   it("Widerruf: die neue Wahl überschreibt die alte", () => {
-    // Erteilt …
     let cookie = serializeConsent(true, now);
     expect(isAnalyticsAllowed(parseConsent(cookie))).toBe(true);
-    // … dann widerrufen (der Footer-Link schreibt denselben Cookie neu).
+    // Der Link im Footer schreibt dasselbe Cookie neu.
     cookie = serializeConsent(false, new Date(now.getTime() + 1000));
     expect(isAnalyticsAllowed(parseConsent(cookie))).toBe(false);
   });
@@ -124,10 +111,6 @@ describe("isAnalyticsAllowed", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Abfolge der Einblendungen: genau eine aufs Mal
-// ---------------------------------------------------------------------------
-
 describe("overlayStep", () => {
   const now = new Date();
   const granted = parseConsent(serializeConsent(true, now));
@@ -139,7 +122,7 @@ describe("overlayStep", () => {
 
   it("abgelehntes Alter: Sperrseite bleibt, kein Cookie-Hinweis obendrauf", () => {
     expect(overlayStep("minor", null)).toBe("age-gate");
-    // Selbst mit (altem) Einwilligungs-Cookie bleibt die Sperre vorne.
+    // Auch mit altem Einwilligungs-Cookie bleibt die Sperre vorne.
     expect(overlayStep("minor", granted)).toBe("age-gate");
   });
 
@@ -167,7 +150,7 @@ describe("Altersabfrage abschaltbar (shop.config.ts, features.ageGate)", () => {
     expect(overlayStep(null, null, true)).toBe("age-gate");
     expect(overlayStep("minor", consent, true)).toBe("age-gate");
     expect(effectiveAge(null, true)).toBeNull();
-    // Voreinstellung = Schalter des Shops, und der ist für jibbit an.
+    // Voreinstellung ist der Schalter des Shops, bei jibbit an.
     expect(overlayStep(null, null)).toBe("age-gate");
   });
 });

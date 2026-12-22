@@ -15,29 +15,9 @@ import { exceedsStock, lineStockHint } from "@/lib/stock";
 import styles from "./CartDrawer.module.css";
 
 /**
- * Slide-over cart. Opens automatically on add-to-cart so the customer stays on
- * the product page (never navigate away after adding).
- *
- * BEWEGUNG: Das Panel schiebt sich von rechts herein, der Scrim blendet auf
- * (CartDrawer.module.css, gesteuert über `data-state`). Beim Schliessen
- * bleibt die Schublade im DOM, bis die Transition hinaus durch ist
- * (`usePresence`) — sonst gäbe es keine Austritts-Animation. Während des
- * Austritts ist sie `inert`: nicht fokussierbar, nicht klickbar.
- *
- * SCROLL-SPERRE ohne Layout-Shift: `useScrollLock` gleicht die Breite der
- * verschwindenden Scrollleiste aus (lib/scroll-lock.ts) — vorher sprang der
- * Seiteninhalt bei jedem Öffnen und Schliessen um die halbe Leistenbreite.
- *
- * PRICES COME FROM MEDUSA. `l.unitPrice` and `l.lineTotal` are the numbers the
- * backend will charge, already quantity-break aware; this component does no
- * arithmetic. It used to call `lineTotal(l)` and a unit-price helper from
- * lib/pricing.ts, which recomputed the price client-side from tier data copied
- * onto the line — a second source of truth, and the reason a basket could be
- * quoted at one price here and charged at another at checkout.
- *
- * Quantity controls are disabled while a mutation is in flight: the operations
- * are network calls now, and a customer who taps "+" five times must not see
- * the count jump around as the responses land.
+ * Beim Schliessen bleibt die Schublade im DOM, bis die Transition durch ist
+ * (`usePresence`), und ist so lange `inert`.
+ * Preise kommen fertig von Medusa, hier wird nichts gerechnet.
  */
 export function CartDrawer() {
   const {
@@ -61,11 +41,8 @@ export function CartDrawer() {
   const panelRef = useRef<HTMLDivElement>(null);
   const presence = usePresence(isOpen, panelRef);
 
-  // Seitenwechsel («Zur Kasse», «Zum Shop»): die Schublade wird nicht erst nach
-  // ihrer Austritts-Animation ausgehängt, sondern mit der neuen Seite. Sonst
-  // stünde sie (inert, aber im DOM) noch neben der Bestellübersicht der Kasse.
-  // Der Klick schliesst sie weiterhin animiert; nur die Navigation beendet den
-  // Austritt, falls er noch läuft.
+  // Beim Seitenwechsel sofort aushängen, sonst stünde die Schublade noch neben der
+  // Bestellübersicht der Kasse im DOM.
   const pathname = usePathname();
   const finishRef = useRef(presence.finish);
   useEffect(() => {
@@ -75,18 +52,14 @@ export function CartDrawer() {
     finishRef.current();
   }, [pathname]);
 
-  // Bestand: eine Position über dem Bestand sperrt «Zur Kasse», bis die Menge
-  // angepasst ist (lib/stock.ts).
   const overStock = lines.some((l) => exceedsStock(l.quantity, l.availableQuantity));
 
-  // Gesperrt, solange die Schublade IM DOM ist — also auch während der
-  // Schliess-Animation. Käme die Scrollleiste schon bei isOpen=false zurück,
-  // spränge das hinausfahrende Panel um ihre Breite nach links (gemessen).
+  // Auch während der Schliess-Animation gesperrt: käme die Scrollleiste früher zurück,
+  // spränge das Panel um ihre Breite.
   useScrollLock(presence.mounted);
 
-  // Escape to close + focus the panel once it is in the DOM. `preventScroll`:
-  // the panel starts translated off-screen, and a scrolling focus would yank
-  // it into view before the transition can run.
+  // `preventScroll`: das Panel steht anfangs ausserhalb des Bildes, der Fokus würde es
+  // sonst vor der Transition hereinziehen.
   useEffect(() => {
     if (!isOpen || !presence.mounted) return;
     const onKey = (e: KeyboardEvent) => {
@@ -105,7 +78,6 @@ export function CartDrawer() {
     <div
       className={styles.overlay}
       data-state={presence.state}
-      // Während der Schliess-Animation weder klick- noch fokussierbar.
       inert={!isOpen || undefined}
     >
       <button
@@ -126,7 +98,6 @@ export function CartDrawer() {
         <header className={styles.head}>
           <h2 className={styles.title}>
             Warenkorb{" "}
-            {/* "Artikel" is invariant in the German plural. */}
             <span className={styles.count}>{count} Artikel</span>
           </h2>
           <button
@@ -196,8 +167,7 @@ export function CartDrawer() {
                   <div className={styles.lineActions}>
                     <div className={styles.qty}>
                       <button
-                        // Immer um 1; bei 1 gesperrt — Entfernen hat seinen
-                        // eigenen Knopf.
+                        // Bei 1 gesperrt, entfernt wird nur über den eigenen Knopf.
                         onClick={() =>
                           setQuantity(l.variantId, stepQuantity(l.quantity, -1))
                         }
@@ -268,7 +238,6 @@ export function CartDrawer() {
                   <dd className="tnum">{formatPrice(total)}</dd>
                 </div>
               </dl>
-              {/* Primary CTA — the one accent-coloured action in this view. */}
               {overStock ? (
                 <button type="button" className={styles.checkout} disabled>
                   Zur Kasse

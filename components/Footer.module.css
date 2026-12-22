@@ -116,7 +116,6 @@
 
 @media (min-width: 1000px) {
   .grid {
-    /* Marke/Kontakt, Kundenservice, Shop, Rechtliches. */
     grid-template-columns: 2fr 1fr 1fr 1fr;
     gap: var(--s-7);
   }

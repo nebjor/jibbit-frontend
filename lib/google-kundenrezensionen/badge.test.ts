@@ -66,7 +66,7 @@ describe("Googles Snippet (answer/7105655, 2026-10-05)", () => {
 
   it("steht unten LINKS — rechts liegen Warenkorb und Kaufleiste", () => {
     expect(MERCHANT_WIDGET_OPTIONS.position).toBe("LEFT_BOTTOM");
-    // Mobil über der fixen Kaufleiste der Produktseite.
+    // Über der klebenden Kaufleiste der Produktseite.
     expect(MERCHANT_WIDGET_OPTIONS.mobileBottomMargin).toBeGreaterThanOrEqual(80);
   });
 });

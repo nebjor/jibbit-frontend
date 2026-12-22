@@ -29,7 +29,7 @@
   flex: 1;
 }
 
-/* Two lines reserved, so every price in a grid row sits on the same line. */
+/* Immer zwei Zeilen, damit die Preise einer Reihe auf gleicher Höhe stehen. */
 .title {
   font-size: 14px;
   line-height: 1.2;
@@ -45,8 +45,8 @@
   overflow: hidden;
 }
 
-/* Reserved even when empty: tiles with and without tiers stay the same height.
-   Two lines in the 2-column grid, where the badge wraps under the text. */
+/* Auch leer reserviert, damit alle Kacheln gleich hoch sind. Zwei Zeilen im
+   zweispaltigen Raster, dort bricht das Abzeichen um. */
 .tier {
   min-height: 40px;
   font-size: 12px;

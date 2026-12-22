@@ -6,9 +6,7 @@ import styles from "../konto.module.css"
 
 export const metadata: Metadata = {
   title: "Neues Passwort setzen",
-  // Diese Seite trägt ein Token in der Adresse. Sie darf unter keinen
-  // Umständen in einen Suchindex geraten — `noindex, nofollow`, und die
-  // Formularseite selbst verlinkt auch nichts mit dem Token.
+  // Trägt ein Token in der Adresse: nie in einen Index, und keine Links mit dem Token.
   robots: { index: false, follow: false },
 }
 

@@ -2,22 +2,8 @@ import { test, expect, AGE_COOKIE, CONSENT_COOKIE, consentCookieValue } from "./
 import { GOOGLE_PROFIL } from "../lib/trust";
 
 /**
- * Vertrauenszeile im Shop-Kopf (components/ShopTrust.tsx) und Google Store
- * Widget (components/GoogleKundenrezensionenBadge.tsx).
- *
- * Die Zeile steht unter Titel/Beschreibung des Katalogs (Startseite,
- * Kategorien) und der Suche, fertig im HTML, ohne Client-JS. Die Google-Zahl
- * kommt in dieser Suite aus dem Mock-Backend (playwright.config.ts:
- * GOOGLE_PLACES_ENDPOINT → e2e/mock-backend, Fixture 4.8 / 27) — geprüft
- * wird also die echte Darstellung mit Sternen und Zahl, der Link aufs
- * öffentliche Profil, die drei Fakten daneben und dass der Promo-Streifen im
- * Header unverändert steht. Keine Google-Requests aus dem Browser: der
- * Abruf ist serverseitig.
- *
- * Das Store Widget ist standardmässig AUS (GOOGLE_KUNDENREZENSIONEN_BADGE in
- * playwright.config.ts nicht gesetzt) und bliebe auf dem Staging-Mandanten
- * test.jibbit.ch ohnehin aus (Domain-Sperre). Geprüft wird NEGATIV: kein
- * Request an gstatic.com, auch mit erteilter Einwilligung.
+ * Die Bewertung (4.8 / 27) kommt aus dem Mock-Backend. Das Store Widget ist hier aus;
+ * geprüft wird, dass auch mit Einwilligung nichts an gstatic.com geht.
  */
 
 const FIXTURE_TEXT = "4.8 bei Google · 27 Bewertungen";
@@ -34,7 +20,7 @@ test("Shop-Kopf: Sterne, Zahl und Link aufs Google-Profil — unter dem Titel", 
   await expect(google).toHaveAttribute("rel", "noopener");
   await expect(google).toHaveAttribute("aria-label", /4\.8 von 5 Sternen bei Google, 27 Bewertungen/);
 
-  // Fünf Umriss-Sterne, Füllschicht auf 96 % (4.8 / 5).
+  // Füllung 96 % (4.8 / 5).
   await expect(google.locator("svg")).toHaveCount(10);
   await expect(google.locator("span[style]")).toHaveAttribute("style", /width:\s*96%/);
   await expect(head.locator("[data-trust-source]")).toHaveAttribute("data-trust-source", "places");
@@ -64,7 +50,6 @@ test("auch auf Kategorieseite und Suche; Promo-Streifen im Header bleibt", async
   await page.goto("/suche?q=papers");
   await expect(page.locator("[data-trust='google']")).toHaveText(FIXTURE_TEXT);
 
-  // Der dunkle Promo-Streifen über der Kopfleiste steht wie auf main.
   await expect(page.getByText("Dauertiefpreise", { exact: false }).first()).toBeVisible();
   await expect(page.locator("body")).toContainText(/Gratisversand ab CHF\s69\.00/);
 });

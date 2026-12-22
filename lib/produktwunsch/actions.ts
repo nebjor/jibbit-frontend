@@ -12,14 +12,7 @@ import {
 } from "./validate"
 import type { WunschState } from "./types"
 
-/**
- * Server Action des Formulars «Fehlt etwas, was du suchst?».
- *
- * Prüft die Eingabe und reicht sie mit dem serverseitigen Medusa-Client
- * (Publishable Key) an `POST /store/produktwunsch` weiter. Die Backend-Adresse
- * und der Schlüssel bleiben auf dem Server. Wunsch und E-Mail-Adresse stehen
- * nie im Log: dieses Modul enthält deshalb kein `console.*`.
- */
+/** Wunsch und E-Mail-Adresse gehören nie ins Log, darum steht hier kein `console.*`. */
 
 function feld(formData: FormData, name: string): string {
   const v = formData.get(name)

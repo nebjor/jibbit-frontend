@@ -8,17 +8,8 @@ import { Field, FormMessage, SubmitButton } from "./FormParts"
 import styles from "./account.module.css"
 
 /**
- * Neues Passwort setzen.
- *
- * Das Token steht in einem versteckten Feld statt in der Action-Signatur.
- * Beides ginge; so bleibt es aber im Formular und wandert nicht durch eine
- * `bind`-Closure, die Next verschlüsselt an den Browser schickt.
- *
- * Es steht damit auch im gerenderten HTML — das ist es aber ohnehin schon,
- * weil es in der Adresszeile steht. Dass ein Reset-Token in der URL landet,
- * ist Medusas Ablauf und lässt sich nicht vermeiden: Browserverlauf und
- * Referrer sind der Preis dafür. Er ist mit 15 Minuten Gültigkeit vertretbar,
- * gehört aber benannt (siehe PR).
+ * Das Token steht im Formular statt in einer `bind`-Closure. Dass es in der Adresse
+ * landet, gibt Medusa vor; es gilt 15 Minuten.
  */
 export function PasswordResetForm({ token }: { token: string }) {
   const [state, formAction] = useActionState(passwortNeuSetzen, IDLE_FORM_STATE)

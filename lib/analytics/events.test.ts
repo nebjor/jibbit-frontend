@@ -9,16 +9,9 @@ import {
 import type { ProductView } from "@/lib/types";
 
 /**
- * DIE Personendaten-Zusage, als Test: Kein Handelsereignis trägt E-Mail,
- * Name, Adresse oder Telefonnummer — auch dann nicht, wenn die Quelle
- * (Cart, Bestellung) all das enthält. Die Fixtures sind deshalb absichtlich
- * VOLLGESTOPFT mit Personendaten; die Tests prüfen, dass nichts davon in
- * der Payload landet.
+ * Kein Ereignis trägt E-Mail, Name, Adresse oder Telefon. Die Testdaten sind darum
+ * absichtlich VOLL davon.
  */
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 const product: ProductView = {
   id: "prod_1",
@@ -54,7 +47,6 @@ const product: ProductView = {
   featured: false,
 };
 
-/** Personendaten, die NIRGENDS in einer Payload auftauchen dürfen. */
 const PII_VALUES = [
   "vreni.muster@example.ch",
   "Vreni",
@@ -65,7 +57,6 @@ const PII_VALUES = [
   "+41 79 123 45 67",
 ];
 
-/** Der volle CartState — inklusive allem, was NICHT mitwandern darf. */
 const cartWithPii = {
   id: "cart_1",
   lines: [
@@ -91,7 +82,6 @@ const cartWithPii = {
   },
 };
 
-/** Eine Bestellung, wie OrderView sie liefert — samt Personendaten. */
 const orderWithPii = {
   id: "order_01HXYZ",
   displayId: 7,
@@ -115,11 +105,7 @@ const orderWithPii = {
   },
 };
 
-/**
- * Property-NAMEN, die auf Personendaten hindeuten würden. `product_title`
- * u. Ä. enthalten "title", nicht "name" — die Liste ist bewusst eng genug,
- * um Katalogfelder nicht zu treffen, und weit genug für alles Persönliche.
- */
+/** Eng genug, um `product_title` nicht zu treffen. */
 const PII_KEY_PATTERN =
   /(email|phone|first_?name|last_?name|address|street|city|postal|zip|customer)/i;
 
@@ -132,10 +118,6 @@ function expectNoPii(event: AnalyticsEvent) {
     expect(key).not.toMatch(PII_KEY_PATTERN);
   }
 }
-
-// ---------------------------------------------------------------------------
-// product_viewed
-// ---------------------------------------------------------------------------
 
 describe("productViewedEvent", () => {
   it("trägt Katalogdaten, Preis und Verfügbarkeit", () => {
@@ -157,10 +139,6 @@ describe("productViewedEvent", () => {
     expect(event.properties.brand).toBeNull();
   });
 });
-
-// ---------------------------------------------------------------------------
-// product_added_to_cart
-// ---------------------------------------------------------------------------
 
 describe("addToCartEvent", () => {
   it("trägt Variante, Menge und rappengenauen Zeilenwert", () => {
@@ -186,10 +164,6 @@ describe("addToCartEvent", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// checkout_started — keine Personendaten
-// ---------------------------------------------------------------------------
-
 describe("checkoutStartedEvent", () => {
   it("trägt Warenwert, Stückzahl und Produkt-Handles", () => {
     const event = checkoutStartedEvent(cartWithPii);
@@ -203,14 +177,9 @@ describe("checkoutStartedEvent", () => {
   });
 
   it("lässt E-Mail, Adresse und Telefonnummer des Carts vollständig weg", () => {
-    // Der Cart ENTHÄLT all das — das Ereignis darf es trotzdem nicht.
     expectNoPii(checkoutStartedEvent(cartWithPii));
   });
 });
-
-// ---------------------------------------------------------------------------
-// order_completed — Wert und Währung ja, Personendaten nein
-// ---------------------------------------------------------------------------
 
 describe("orderCompletedEvent", () => {
   it("trägt Bestellnummer, Bestellwert und Währung für Trichter und Umsatz", () => {
@@ -229,7 +198,6 @@ describe("orderCompletedEvent", () => {
   });
 
   it("lässt E-Mail, Adresse und Telefonnummer der Bestellung vollständig weg", () => {
-    // Die Bestellung ENTHÄLT all das — das Ereignis darf es trotzdem nicht.
     expectNoPii(orderCompletedEvent(orderWithPii));
   });
 });

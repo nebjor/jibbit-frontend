@@ -1,97 +1,85 @@
-# Google-Merchant-Center-Feed — `/merchant-feed.tsv`
+# Google-Merchant-Center-Feed: `/merchant-feed.tsv`
 
-Stand: 2026-09-29 (Spalten ergänzt, Befund und Begründung in
-[`sitemap-und-merchant-center.md`](sitemap-und-merchant-center.md)). Umsetzung: `app/merchant-feed.tsv/route.ts` (Handler) und
-`lib/seo/merchant-feed.ts` (Zeilenlogik, Tests in `lib/seo/merchant-feed.test.ts`).
-Vorlage und Begründungen der Spaltenwahl: `medusa-ecom/export/merchant-center/README.md`
-(Stand Odoo-Shop, 2026-09-20).
+Umsetzung: `app/merchant-feed.tsv/route.ts` (Route) und `lib/seo/merchant-feed.ts`
+(Zeilen, Tests daneben). Eine Zeile je Variante, Tabulator-getrennt, live aus Medusa, eine
+Stunde zwischengespeichert. Ist das Backend weg, antwortet die Route mit **503**, nie mit
+einem leeren Feed. Auch auf Staging abrufbar.
 
-## URL
-
-    https://jibbit.ch/merchant-feed.tsv
-
-Tabulator-getrennt, UTF-8, `Content-Type: text/tab-separated-values; charset=utf-8`.
-Kopfzeile mit Googles englischen Attributnamen, danach **eine Zeile je Variante**
-(ein Produkt mit einer Packung = eine Zeile). Erzeugt wird live aus Medusa, serverseitig
-eine Stunde zwischengespeichert (je Mandant); bei Preis- oder Bestandsänderungen im Admin
-holt der nächste Abruf nach spätestens einer Stunde den neuen Stand.
-
-Ist das Backend nicht erreichbar, antwortet die Route mit **503** (nie mit einem leeren Feed):
-das Merchant Center behält dann den letzten erfolgreichen Abruf, statt alle Artikel zu löschen.
-
-Der Feed ist auch auf Staging abrufbar (`test.jibbit.ch/merchant-feed.tsv`): der
-Noindex-Header sperrt nur die Suche, `robots.txt` erlaubt in beiden Zuständen alles.
-Das Merchant Center respektiert `robots.txt` — dort darf der Pfad also nie blockiert werden.
+**Feed und JSON-LD müssen dasselbe sagen**, sonst lehnt Google ab. Beide nutzen dieselben
+Helfer aus `lib/seo/jsonld.ts`; ein Test vergleicht sie Zeile für Zeile.
 
 ## Spalten
 
-| Attribut | Quelle in Medusa / Regel |
+| Attribut | Quelle |
 |---|---|
-| `id` | `variant.sku`, ohne SKU die Medusa-Varianten-ID. Derselbe Wert wie `sku` im JSON-LD (`offerId` in `lib/seo/jsonld.ts`) |
-| `title` | `product.title`; bei mehreren Varianten `Titel – Variantentitel` (wie `name` im JSON-LD), ≤ 150 Zeichen |
-| `description` | `product.description`, sonst `subtitle`, sonst der Titel; bei mehreren Varianten mit Variantentitel davor, ≤ 5000 Zeichen |
-| `link` | eine Variante: `https://<domain>/products/<handle>` (kanonisch); mehrere: `…?variant=<id>` — dieselbe URL wie `Offer.url` im JSON-LD |
-| `canonical_link` | immer `https://<domain>/products/<handle>`, ohne Parameter |
-| `image_link` | erstes Bild der Variante über den eigenen Bildproxy (`/media/<host>/<key>`), identisch mit `image` im JSON-LD. Kein Bild → leer (Zeile bleibt, Google meldet «Bild fehlt») |
-| `availability` | `in_stock` / `out_of_stock` nach derselben Regel wie die Produktseite (`manage_inventory`, `allow_backorder`, `inventory_quantity`) |
-| `price` | Preis für Menge 1 (erste Preisstufe aus `/store/price-tiers`, sonst `calculated_price`), Endpreis, `12.34 CHF` |
-| `brand` | `product.metadata.brand`; nicht gepflegt: der Hersteller aus der Liste in `lib/placeholder.ts`, mit dem der Titel beginnt; sonst leer |
-| `gtin` | `variant.ean` (ersatzweise `upc`/`barcode`), nur mit gültiger Prüfziffer |
-| `identifier_exists` | `yes`, sobald Marke oder GTIN vorhanden; sonst leer. **Nie `no`** (Markenartikel haben eine GTIN, auch wenn sie noch nicht gepflegt ist) |
-| `condition` | `new` |
-| `item_group_id` | Handle des Produkts, nur bei mehreren Varianten. Derselbe Wert wie `productGroupID` im JSON-LD |
-| `size` | Titel der Variante («Einzeln», «Display (24 Stk.)»), nur bei mehreren Varianten |
-| `shipping` | `CH:4.50 CHF:1:3:1:3` (Land, Preis, Bearbeitung min/max, Transport min/max in Werktagen); kostet die Packung allein CHF 69 oder mehr, `CH:0.00 CHF:…`. Die Kopfzeile nennt die Unterattribute in Klammern |
+| `id` | `variant.sku`, ohne SKU die Medusa-Varianten-ID. Gleich `sku` im JSON-LD |
+| `title` | Produkttitel; bei mehreren Varianten `Titel – Variante`, ≤ 150 Zeichen |
+| `description` | Beschreibung, sonst Untertitel, sonst Titel, ≤ 5000 Zeichen |
+| `link` | Eine Variante: `/products/<handle>`. Mehrere: mit `?variant=<id>`, weil Google Preis und Bild der Zeile gegen genau diese Seite prüft |
+| `canonical_link` | immer `/products/<handle>` |
+| `image_link` | erstes Bild der Variante über den eigenen Bildproxy; ohne Bild leer |
+| `availability` | `in_stock` / `out_of_stock`, dieselbe Regel wie auf der Produktseite |
+| `price` | Preis für Menge 1, `12.34 CHF` |
+| `brand` | `metadata.brand`, sonst der Hersteller aus `lib/placeholder.ts`, mit dem der Titel **beginnt**, sonst leer. Google: «When in doubt don't provide a brand» |
+| `gtin` | `ean`, `upc` oder `barcode`, nur mit gültiger Prüfziffer |
+| `identifier_exists` | `yes` mit Marke oder GTIN, sonst leer. **Nie `no`**: Markenartikel haben eine GTIN, auch wenn sie noch fehlt |
+| `item_group_id`, `size` | Handle bzw. Variantentitel, nur bei mehreren Varianten |
+| `shipping` | `CH:4.50 CHF:1:3:1:3` (Land, Preis, Bearbeitung und Transport in Werktagen), ab CHF 69 je Packung `CH:0.00 CHF`. Die Kopfzeile nennt die Unterattribute |
 | `free_shipping_threshold` | `CH:69.00 CHF` |
-| `google_product_category` | nach Kategorie-Handle: `papers`, `filter`, `filter-tips` → 600 (Rauchzubehör); `aschenbecher` (oder «Aschenbecher» im Titel) → 4082; alles andere leer — Google ordnet dann selbst zu |
-| `product_type` | Name der Shop-Kategorie (`Papers`, `Filter`, `Aschenbecher`, `Zubehör`) |
-| `color` | Wert einer Produktoption, die im Admin «Farbe»/«Color» heisst; sonst leer |
-| `material` | `variant.material`, sonst `product.material`; sonst leer |
-| `custom_label_0` | erwartete Richtlinien-Einordnung: `tabakzubehoer-papers`, `tabakzubehoer-filter`, `zubehoer-unkritisch` (Aschenbecher); sonst leer |
-| `custom_label_1` | Packungsart aus `variant.metadata.pack_type`: `einzeln` / `display` / `box` |
+| `google_product_category` | Papers und Filter 600 (Rauchzubehör), Aschenbecher 4082, sonst leer |
+| `product_type` | Name der Shop-Kategorie |
+| `condition` | `new` |
+| `color`, `material` | aus Produktoption bzw. Materialfeld, sonst leer |
+| `custom_label_0` | erwartete Einordnung nach Googles Richtlinie: `tabakzubehoer-papers`, `tabakzubehoer-filter`, `zubehoer-unkritisch` |
+| `custom_label_1` | `einzeln` / `display` / `box` aus `metadata.pack_type` |
 
-Bewusst **nicht** im Feed: `shipping_label` (ein Versandpreis), `sale_price` (Streichpreise
-sind nicht im Sinn der Google-Regeln belegt), `multipack` (nur für vom Händler gebündelte
-Packungen; Display und Box sind Herstellergebinde mit eigener GTIN),
-`unit_pricing_measure`/`unit_pricing_base_measure` (Medusa kennt die Inhaltsmenge nicht).
+Absichtlich nicht dabei: `sale_price` (Streichpreise sind nach Googles Regeln nicht
+belegt), `multipack` (gilt nur für vom Händler gebündelte Packungen, Displays sind
+Hersteller-Gebinde mit eigener GTIN), Grundpreise (Medusa kennt die Inhaltsmenge nicht).
 
-Alle Produkte kommen in den Feed — auch die, die Google nach der Tabakzubehör-Richtlinie
-voraussichtlich ablehnt. Kategorisiert wird wahrheitsgemäss; `custom_label_0` erlaubt das
-Filtern im Merchant Center.
+**Richtlinie:** Blättchen und Filter gelten bei Google als Tabakzubehör und sind in
+Anzeigen und kostenlosen Einträgen nicht zugelassen ([Gefährliche Produkte][pol]).
+Aschenbecher sind nicht genannt. Alle Produkte stehen trotzdem wahrheitsgemäss im Feed;
+Ablehnungen dafür sind zu erwarten.
 
 ## Einrichtung im Merchant Center
 
-1. **Produkte → Datenquellen → Produktquelle hinzufügen** → «Datei über URL abrufen»
-   (geplanter Abruf). URL: `https://jibbit.ch/merchant-feed.tsv`, Abruf **täglich**
-   (Uhrzeit frei, z. B. 05:00 Europe/Zürich), keine Anmeldung nötig.
-2. Zielland **Schweiz (CH)**, Sprache **Deutsch (de)**, Feedlabel `CH`, Währung CHF.
-   Ziele: «Kostenlose Einträge» (und «Shopping-Anzeigen», falls später geworben wird).
-3. **Versand** (Versand und Rückgaben → Versandrichtlinie hinzufügen), Land Schweiz,
-   Währung CHF, Bearbeitungszeit 1–3 Werktage, Transport 1–3 Werktage:
+1. **Website** `jibbit.ch` bestätigen und beanspruchen.
+2. **Produkte → Datenquellen → Produktquelle hinzufügen → Datei über URL abrufen:**
+   `https://jibbit.ch/merchant-feed.tsv`, täglich, ohne Anmeldung, Land Schweiz, Sprache
+   Deutsch, Währung CHF.
+3. **Versand** im Konto gleich hinterlegen wie im Shop: CHF 4.50, gratis ab CHF 69,
+   Bearbeitung und Transport je 1–3 Werktage. Die Angabe im Feed schlägt die des Kontos.
+4. **Rückgabe:** «Keine Rückgabe», Adresse `https://jibbit.ch/service/rueckgabe`. Die
+   gesetzliche Gewährleistung ist keine Rückgabe im Sinn von Google.
+5. **Automatische Artikelaktualisierungen** für Preis und Verfügbarkeit eingeschaltet
+   lassen; Google liest dafür das JSON-LD der Produktseite.
+6. Nach dem ersten Abruf **Behebung erforderlich** ansehen, besonders die Spalte
+   `shipping`. Die Schreibweise mit benannten Unterattributen ist nicht gegen ein Konto
+   geprüft; Rückfall wäre `CH:::4.50 CHF` ohne Klammern in der Kopfzeile.
 
-   | Bedingung | Versandkosten |
-   |---|---|
-   | Bestellwert ab CHF 69.00 | gratis |
-   | sonst | CHF 4.50 |
+Findet Google Produkte zusätzlich selbst auf der Website, gewinnt bei gleicher Kennung die
+Datei. Produkte verfallen 30 Tage nach der letzten Aktualisierung.
 
-   Werte müssen mit `lib/config.ts` (`SHIPPING`) und dem Backend
-   (`swiss-shipping`-Provider) übereinstimmen. Der Feed führt dieselben Werte in
-   `shipping` und `free_shipping_threshold`; die Angabe im Feed schlägt die des Kontos.
-4. **Rückgabe**: Rückgaberichtlinie für die Schweiz mit «Keine Rückgabe / Rückgaben werden
-   nicht akzeptiert» und der URL `https://jibbit.ch/agb` (Rückgabe- und Mängelregelung;
-   menschenlesbar auch unter `/service/rueckgabe`). Die gesetzliche Sachgewährleistung ist
-   keine «Rückgabe» im Sinn von Google.
-5. Nach dem ersten Abruf **Produkte → Alle Produkte / Behebung erforderlich** prüfen.
-   Ablehnungen wegen der Richtlinie sind für Papers und Filter zu erwarten.
+## Datenpflege im Admin
 
-Website `jibbit.ch` muss im Merchant Center bestätigt und beansprucht sein; Impressum, AGB,
-Kontakt und Zahlungsarten sind im Shop verlinkt (`/impressum`, `/agb`, `/service/kontakt`,
-`/service/zahlungsarten`).
+- **Marke, Beschreibung und GTIN** pflegen; die Rückfälle im Feed sind ein Notbehelf.
+  `npm run smoke` zählt die leeren Felder und meldet Preise von 0.00.
+- Ein neuer Hersteller braucht `metadata.brand` oder einen Eintrag in `lib/placeholder.ts`.
+- Stand September 2026 aufgefallen und noch zu prüfen: `silikon-dose-22-mm` ohne Preis,
+  Artikelnummer und Kategorie; bei `raw-black-classic-king-size-slim` hat die Box
+  `pack_type` `single`.
 
-## Automatische Artikelaktualisierungen
+Quellen: [Produktdatenspezifikation][spec], [shipping][ship],
+[free_shipping_threshold][fst], [canonical_link][canon], [brand][brand],
+[Strukturierte Daten][sd], [Automatisch gefundene Produkte][auto], [Ablauf][exp].
 
-Im Merchant Center «Automatische Artikelaktualisierungen» (Preis, Verfügbarkeit) aktiviert
-lassen. Google liest dafür die strukturierten Daten der Landingpage — das JSON-LD aus
-`lib/seo/jsonld.ts` (`Offer.price`, `availability`, `image`, `sku`, `gtin`). Der Feed nutzt
-dieselben Helfer für Kennung, URL, Bild, Marke und Preis; weichen Seite und Feed ab, ist das ein Fehler in
-einem der beiden und nicht Absicht.
+[pol]: https://support.google.com/merchants/answer/6150004
+[spec]: https://support.google.com/merchants/answer/7052112
+[ship]: https://support.google.com/merchants/answer/6324484
+[fst]: https://support.google.com/merchants/answer/14768922
+[canon]: https://support.google.com/merchants/answer/9340054
+[brand]: https://support.google.com/merchants/answer/6324351
+[sd]: https://support.google.com/merchants/answer/7331077
+[auto]: https://support.google.com/merchants/answer/12158480
+[exp]: https://support.google.com/merchants/answer/6324499

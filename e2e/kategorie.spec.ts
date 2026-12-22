@@ -1,10 +1,6 @@
 import { test, expect, SHOP } from "./fixtures";
 
-/**
- * Kategorieseiten (PLP) unter /kategorie/<handle>: serverseitig gerendert,
- * mit eigenem Titel, Text, FAQ und strukturierten Daten. Geprüft wird das
- * AUSGELIEFERTE HTML (kein Browser-JavaScript) — das sieht auch ein Crawler.
- */
+/** Geprüft wird das AUSGELIEFERTE HTML, wie es ein Crawler sieht. */
 
 test.describe("Kategorieseite im ausgelieferten HTML", () => {
   test("enthält Titel, Canonical, H1, Produkte, Ratgebertext und FAQ", async ({ request }) => {
@@ -16,12 +12,9 @@ test.describe("Kategorieseite im ausgelieferten HTML", () => {
     expect(html).toMatch(/<meta name="description" content="Papers kaufen in der Schweiz/);
     expect(html).toMatch(/<link rel="canonical" href="https:\/\/[^"]+\/kategorie\/papers"/);
     expect(html).toContain("Papers kaufen in der Schweiz</h1>");
-    // Produkt im Raster, nicht erst nach JavaScript.
     expect(html).toContain(SHOP.papers.title);
-    // Ratgebertext und FAQ unter dem Raster.
     expect(html).toContain("Welches Papers-Format passt zu dir?");
     expect(html).toContain("Häufige Fragen");
-    // Innere Verlinkung mit beschreibendem Linktext.
     expect(html).toMatch(/href="\/kategorie\/filter-tips"[^>]*>Filter Tips kaufen</);
   });
 

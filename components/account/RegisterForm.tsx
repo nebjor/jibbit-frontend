@@ -8,12 +8,8 @@ import { Field, FormMessage, SubmitButton } from "./FormParts"
 import styles from "./account.module.css"
 
 /**
- * Registrierung.
- *
- * Erhoben wird nur, was der Shop wirklich braucht: Adresse, Passwort, und
- * optional der Name für die Anrede. Kein Geburtsdatum, keine Telefonnummer,
- * kein Newsletter-Häkchen — Datensparsamkeit nach DSG Art. 6 heisst, gar nicht
- * erst zu fragen. Die Lieferadresse entsteht bei der ersten Bestellung.
+ * Fragt absichtlich nur das Nötige (Datensparsamkeit, DSG Art. 6). Die Lieferadresse
+ * entsteht bei der ersten Bestellung.
  */
 export function RegisterForm({ next }: { next?: string }) {
   const [state, formAction] = useActionState(registrieren, IDLE_FORM_STATE)
@@ -22,8 +18,7 @@ export function RegisterForm({ next }: { next?: string }) {
     <form className={styles.form} action={formAction}>
       <FormMessage state={state} />
 
-      {/* Wohin nach der Registrierung — z. B. zurück in die Kasse. Die
-          Action nimmt nur relative Pfade an. */}
+      {/* Die Action nimmt nur relative Pfade an. */}
       {next ? <input type="hidden" name="next" value={next} /> : null}
 
       <div className={`${styles.row} ${styles.row2}`}>

@@ -4,15 +4,12 @@ import { STORE, BUSINESS } from "@/lib/config";
 import { robotsMetadata } from "@/lib/seo/indexing";
 
 /**
- * Funktion statt `metadata`-Konstante: ein `robots` auf Seitenebene ersetzt
- * das des Layouts, und das feste `index: true` hätte die Noindex-Sperre eines
- * Staging-Deployments für genau diese Seite wieder aufgehoben. Der Schalter
- * wird zur Laufzeit gelesen — lib/seo/indexing.ts.
+ * Funktion statt Konstante: ein `robots` der Seite ersetzt das des Layouts, ein festes
+ * `index: true` höbe die Sperre auf Staging auf (lib/seo/indexing.ts).
  */
 export function generateMetadata(): Metadata {
   return {
     title: "Impressum",
-    // Eine Adresse je Seite, ohne Parameter (relativ zu `metadataBase`).
     alternates: { canonical: "/impressum" },
     description: `Impressum und Anbieterkennzeichnung von ${STORE.domain}.`,
     robots: robotsMetadata({ index: true, follow: false }),

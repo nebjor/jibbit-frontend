@@ -10,8 +10,6 @@ import styles from "../konto.module.css"
 
 export const metadata: Metadata = {
   title: "Anmelden",
-  // Anmeldeseiten gehören nicht in den Index — sie haben keinen Inhalt, den
-  // jemand sucht, und tauchen sonst als Treffer für den Markennamen auf.
   robots: { index: false, follow: true },
 }
 
@@ -21,15 +19,11 @@ export default async function AnmeldenPage({
   searchParams: Promise<{ next?: string; gesetzt?: string }>
 }) {
   const params = await searchParams
-  // Nur relative Ziele weiterreichen — die Action prüft es noch einmal, aber
-  // ein absoluter Wert soll gar nicht erst im Formular stehen.
+  // Die Action prüft nochmals.
   const next = isSafeNextPath(params.next) ? params.next : undefined
 
-  // Wer schon angemeldet ist, soll hier nicht landen — und wer mit einem Ziel
-  // kam (etwa aus der Kasse), direkt dort weitermachen statt im Kontobereich.
   if (await readSessionToken()) redirect(next ?? "/konto")
 
-  // Aus der Kasse hergeschickt? Dann sag, warum — und dass nichts verloren geht.
   const ausDerKasse = next?.startsWith("/checkout") === true
 
   return (

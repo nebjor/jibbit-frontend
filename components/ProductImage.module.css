@@ -10,26 +10,18 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  /* Bezugsgroesse fuer die cqw-Einheiten unten: die Platzhalterschrift muss
-     sich nach der KACHEL richten, nicht nach dem Fenster. Dieselbe Kachel
-     erscheint als 150-px-Vorschau und als 620-px-Hauptbild; mit vw-Einheiten
-     waere die Schrift in der Vorschau riesig und im Hauptbild winzig. */
+  /* Bezug für die cqw-Einheiten unten: die Schrift richtet sich nach der Kachel, nicht
+     nach dem Fenster. */
   container-type: inline-size;
 }
 
-/* `fill` positioniert das Bild absolut ueber die ganze Kachel. `contain`
-   statt `cover`: Produktfotos sind Freisteller in wechselndem Seitenverhaeltnis
-   (381x600 bis 600x204) — beschnitten faellt bei den flachen die Haelfte des
-   Produkts weg. Der verbleibende Rand traegt die Flaechenfarbe der Kachel. */
+/* `contain`, weil die Fotos sehr verschiedene Seitenverhältnisse haben; `cover`
+   schnitte Produkte ab. */
 .img {
   object-fit: contain;
 }
 
-/* ─── Platzhalter fuer Produkte ohne Foto ─────────────────────────────
-   Ruhig gehalten und ohne jeden Hinweis auf ein fehlendes Bild: die Kachel
-   soll wie eine Gestaltungsentscheidung aussehen, nicht wie eine Luecke.
-   Alle Farben kommen aus app/tokens.css, ein Farbwechsel der Colorway zieht
-   also mit. */
+/* Platzhalter ohne Foto */
 .placeholder {
   position: absolute;
   inset: 0;
@@ -40,12 +32,8 @@
   gap: 4cqw;
   padding: 8cqw;
   text-align: center;
-  /* Sehr feines Diagonalraster als Textur — --c-line auf --c-surface, also
-     ein Kontrast von rund 1.15:1. Es soll die Kachel von einem Foto mit
-     weissem Hintergrund unterscheidbar machen, mehr nicht.
-     Fester Abstand in Pixeln, NICHT in cqw: eine mitwachsende Teilung ergaebe
-     auf der 150-px-Vorschau Linien von unter einem halben Pixel, die je nach
-     Geraet flimmern. */
+  /* Abstand in Pixeln statt cqw: in der Vorschau würden die Linien sonst dünner als
+     ein halber Pixel und flimmerten. */
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 9px,
@@ -61,8 +49,7 @@
   text-transform: uppercase;
   letter-spacing: var(--tracking-display);
   color: var(--c-ink);
-  /* Gedaempft, damit die Kachel neben einem echten Foto nicht lauter ist als
-     dieses. Der Kontrast zum Text darunter bleibt trotzdem deutlich. */
+  /* Nicht lauter als ein echtes Foto daneben. */
   opacity: 0.62;
   /* Die Textur soll nicht durch die Buchstaben laufen. */
   background: var(--c-surface);
@@ -88,10 +75,8 @@
   padding-inline: 2cqw;
 }
 
-/* ─── Ausverkauft ──────────────────────────────────────────────────────
-   Foto grau, darüber ein Schleier und der Schriftzug von oben links nach
-   unten rechts. Der Schleier trägt den Kontrast: Die meisten Fotos haben
-   einen weissen Hintergrund, weisse Schrift wäre dort sonst unsichtbar. */
+/* Der Schleier trägt den Kontrast: auf weissem Fotohintergrund wäre die weisse Schrift
+   sonst unsichtbar. */
 .ausverkauft .img,
 .ausverkauft .placeholder {
   filter: grayscale(1);

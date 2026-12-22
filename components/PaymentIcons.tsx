@@ -8,15 +8,7 @@ import {
   VisaLogo,
 } from "./PaymentLogos";
 
-/**
- * Was zahls.ch für jibbit abwickelt: TWINT, Visa, Mastercard, PostFinance,
- * Apple Pay und Google Pay — als echte Markenlogos (Quellen und Lizenzen in
- * PaymentLogos.tsx) auf gleich grossen, weissen Kacheln. Die Kachel bleibt
- * bewusst weiss (kein Token), damit die Markenfarben stimmen.
- *
- * Jedes Logo trägt role="img" + aria-label; die Liste selbst ist mit
- * «Zahlungsarten» beschriftet, damit Screenreader den Block einordnen.
- */
+/** Die Kacheln bleiben absichtlich weiss (kein Token), damit die Markenfarben stimmen. */
 
 const LOGOS = [
   { key: "twint", Logo: TwintLogo },
@@ -32,7 +24,7 @@ export function PaymentIcons() {
     <ul className={styles.list} aria-label="Zahlungsarten">
       {LOGOS.map(({ key, Logo }) => (
         <li key={key} className={styles.badge}>
-          {/* Nicht jede Marke hat eine eigene Klasse — `undefined` rausfiltern. */}
+          {/* Nicht jede Marke hat eine eigene Klasse. */}
           <Logo className={[styles.svg, styles[key]].filter(Boolean).join(" ")} />
         </li>
       ))}

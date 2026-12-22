@@ -2,12 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type Medusa from "@medusajs/js-sdk"
 import { attachCartToCustomer, saveAddressToAccount } from "./customer"
 
-/**
- * Die Verbindung Kasse ↔ Konto ist Komfort, nicht Voraussetzung. Der Kern
- * dieser Tests ist deshalb doppelt: dass die richtigen Backend-Aufrufe mit dem
- * richtigen Token passieren — und dass KEIN Fehler daraus je die Kasse anhält
- * oder Personendaten ins Log schreibt.
- */
+/** Kein Fehler hier darf die Kasse anhalten oder Personendaten ins Log schreiben. */
 
 function token(actorId: string): string {
   const payload = Buffer.from(
@@ -79,8 +74,8 @@ describe("attachCartToCustomer", () => {
   })
 
   it("versucht die Übertragung, wenn der Warenkorb einem ANDEREN Konto gehört", async () => {
-    // Geteilter Browser: A meldet sich ab, B an — das Cart-Cookie überlebt.
-    // Ob die Übertragung zulässig ist, entscheidet Medusa, nicht wir.
+    // Geteilter Browser: das Cookie des Warenkorbs überlebt einen Kontowechsel. Ob er
+    // übertragen wird, entscheidet Medusa.
     const sdk = fakeSdk()
     await attachCartToCustomer(
       asMedusa(sdk),

@@ -2,30 +2,15 @@ import { INTRO_SESSION_KEY } from "./timings";
 
 export type IntroDecision = "play" | "skip";
 
-/** Nur die zwei Methoden, die wir brauchen — so bleibt der Test trivial. */
 export type IntroStorage = Pick<Storage, "getItem" | "setItem">;
 
 /**
- * Entscheidung pro SEITENLADEKONTEXT gemerkt (Modul-Variable), aus zwei
- * Gründen:
- *
- * 1. Reacts Strict Mode (dev) mountet Effekte doppelt. Ohne Cache hätte der
- *    erste Mount den sessionStorage-Marker gesetzt und der zweite läse
- *    «schon gesehen» — das Intro liefe in der Entwicklung nie.
- * 2. Soft-Navigation zurück auf die Startseite mountet das Overlay erneut;
- *    nach einem beendeten Intro (markIntroDone) bleibt die Antwort «skip»,
- *    auch wenn ein privater Modus den sessionStorage wegwirft.
- *
- * WIRFT der Speicher (alte private Modi), gilt: lieber KEIN Intro als bei
- * jedem Aufruf eines — die Auflage «nur beim ersten Besuch» wiegt schwerer
- * als die Inszenierung. Nur das SCHREIBEN darf scheitern (Quota): dann
- * wissen wir sicher, dass es der erste Besuch ist, und spielen trotzdem.
- *
- * ⚠️ NEBENWIRKUNG: `decideIntro` SETZT beim ersten «play» den Marker.
- * Deshalb NIE aufrufen, solange die Altersabfrage noch offen ist — sonst
- * gälte das Intro als gesehen, ohne je gelaufen zu sein. Den richtigen
- * Zeitpunkt wählt der Startwächter (lib/intro/starter.ts): erst nach
- * bestätigtem «adult».
+ * Je Seitenaufruf gemerkt: im Strict Mode läse der zweite Mount sonst den Marker des
+ * ersten, und nach einer Navigation zurück liefe das Intro erneut.
+ * Wirft der Speicher beim Lesen, gibt es KEIN Intro. Beim Schreiben darf er scheitern,
+ * dann ist es sicher der erste Besuch.
+ * ⚠️ `decideIntro` setzt beim ersten «play» den Marker. Nie aufrufen, solange die
+ * Altersabfrage offen ist (lib/intro/starter.ts).
  */
 let cached: IntroDecision | null = null;
 
@@ -35,7 +20,7 @@ export function decideIntro(env: {
 }): IntroDecision {
   if (cached !== null) return cached;
 
-  // Auflage: prefers-reduced-motion heisst GAR KEIN Intro, nicht abgeschwächt.
+  // Bei prefers-reduced-motion gar kein Intro, auch kein abgeschwächtes.
   if (env.prefersReducedMotion) return (cached = "skip");
   if (env.storage === null) return (cached = "skip");
 
@@ -50,17 +35,16 @@ export function decideIntro(env: {
   try {
     env.storage.setItem(INTRO_SESSION_KEY, "1");
   } catch {
-    // Merken unmöglich, Besuch aber nachweislich der erste: trotzdem spielen.
+    // Merken geht nicht, aber es ist sicher der erste Besuch.
   }
   return (cached = "play");
 }
 
-/** Nach Durchlauf ODER Abbruch: diese Seitenansicht spielt nie wieder. */
+/** Auch nach einem Abbruch. */
 export function markIntroDone() {
   cached = "skip";
 }
 
-/** Nur für Tests — Produktion setzt den Cache nie zurück. */
 export function resetIntroDecisionForTests() {
   cached = null;
 }

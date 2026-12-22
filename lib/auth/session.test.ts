@@ -1,14 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-/**
- * Die Cookie-Attribute sind hier der eigentliche Prüfgegenstand.
- *
- * Sie sind unsichtbar: ein Cookie ohne `httpOnly` funktioniert genauso gut,
- * ein Cookie mit `domain=.jibbit.app` auch — bis jemand per XSS das Token
- * ausliest oder ein Mandant die Sitzungen eines anderen mitgeschickt bekommt.
- * Kein Klicktest der Welt findet das; ein Test über die gesetzten Optionen
- * schon.
- */
+/** Falsche Cookie-Attribute fallen beim Klicken nie auf, darum dieser Test. */
 
 interface SetCall {
   name: string
@@ -76,9 +68,7 @@ describe("writeSessionToken", () => {
   })
 
   it("setzt KEIN domain-Attribut", async () => {
-    // Mit `domain=.jibbit.app` bekäme jeder Mandant die Sitzungscookies aller
-    // anderen mitgeschickt. Host-only ist die Trennung, auf der die ganze
-    // Mandantenfähigkeit aufsetzt (siehe lib/medusa.ts, proxy.ts).
+    // Mit `domain` bekäme jeder Mandant die Sitzungen aller anderen.
     await writeSessionToken(sessionToken())
     expect(setCalls.at(-1)!.options).not.toHaveProperty("domain")
   })
@@ -89,8 +79,7 @@ describe("writeSessionToken", () => {
   })
 
   it("lässt maxAge weg, wenn das Token kein exp hat", async () => {
-    // Dann ist es ein Sitzungscookie und verschwindet mit dem Browser —
-    // besser als eine erfundene Laufzeit.
+    // Dann ein Sitzungscookie statt einer erfundenen Laufzeit.
     await writeSessionToken(makeToken({ actor_id: "cus_01" }))
     expect(setCalls.at(-1)!.options).not.toHaveProperty("maxAge")
   })

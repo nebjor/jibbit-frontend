@@ -7,10 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/**
- * Landeplatz, wenn der Kunde die Zahlung auf der zahls.ch-Bezahlseite
- * abbricht. Kein Fehler, nichts belastet, Warenkorb unverändert.
- */
+/** Nach einem Abbruch auf der Bezahlseite von zahls.ch. */
 export default function CheckoutCancelPage() {
   return (
     <div className={styles.confirmation}>

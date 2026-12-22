@@ -35,8 +35,7 @@
   line-height: 1.65;
 }
 
-/* Ankerziele (z. B. /service/faq#bewertungen aus der Vertrauensleiste) dürfen
-   nicht unter der klebenden Kopfleiste (Logo-Zeile + Kategorien) landen. */
+/* Ankerziele nicht unter dem klebenden Header. */
 .body section[id] {
   scroll-margin-top: calc(var(--header-h) + var(--s-8));
 }

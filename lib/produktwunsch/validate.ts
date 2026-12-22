@@ -1,10 +1,4 @@
-/**
- * Produktwunsch: Eingaben prüfen und für das Backend aufbereiten.
- *
- * Reine Funktionen ohne Next- und Browserbezug, damit sie sich einzeln
- * testen lassen. Dieselben Grenzen gelten im Backend (`POST /store/produktwunsch`);
- * dort zählen sie, hier sparen sie nur den Umweg.
- */
+/** Dieselben Grenzen gelten im Backend, dort sind sie verbindlich. */
 
 export const WUNSCH_MAX = 500
 export const EMAIL_MAX = 254
@@ -12,7 +6,7 @@ export const KATEGORIE_MAX = 120
 export const SUCHE_MAX = 200
 export const URL_MAX = 500
 
-/** Mindestabstand zwischen zwei Wünschen im selben Browser. */
+/** Zwischen zwei Wünschen im selben Browser. */
 export const SENDE_ABSTAND_MS = 60_000
 
 export const MELDUNG_ERFOLG = "Danke! Wir melden uns, falls wir es aufnehmen."
@@ -33,7 +27,7 @@ export interface ProduktwunschPayload {
 
 export type ProduktwunschPruefung =
   | { art: "ok"; payload: ProduktwunschPayload }
-  /** Honeypot gefüllt: so tun, als wäre alles gut, und nichts senden. */
+  /** Unsichtbares Feld ausgefüllt: so tun, als wäre alles gut, und nichts senden. */
   | { art: "spam" }
   | { art: "ungueltig"; fieldErrors: Record<string, string> }
 
@@ -43,17 +37,15 @@ export interface ProduktwunschRoh {
   kategorie?: unknown
   suche?: unknown
   url?: unknown
-  /** Honeypot-Feld; Menschen sehen es nicht und lassen es leer. */
+  /** Für Menschen unsichtbar, bleibt also leer. */
   website?: unknown
 }
 
 function text(value: unknown, max: number): string {
-  // Steuerzeichen (ausser Zeilenumbruch im Wunsch) tragen nichts bei.
   const s = typeof value === "string" ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ") : ""
   return s.trim().slice(0, max)
 }
 
-/** Nur http(s)-Adressen als Kontext; alles andere fällt weg. */
 function kontextUrl(value: unknown): string | undefined {
   const s = text(value, URL_MAX)
   if (!s) return undefined
@@ -100,7 +92,7 @@ export function pruefeProduktwunsch(roh: ProduktwunschRoh): ProduktwunschPruefun
   }
 }
 
-/** Darf jetzt gesendet werden? `letzter` ist der Zeitstempel des letzten Versands. */
+/** `letzter` ist der Zeitstempel des letzten Versands. */
 export function darfSenden(letzter: number | null, jetzt: number): boolean {
   if (letzter === null || !Number.isFinite(letzter)) return true
   // Eine Uhr, die rückwärts springt, sperrt nicht länger als eine Minute.
@@ -108,13 +100,15 @@ export function darfSenden(letzter: number | null, jetzt: number): boolean {
   return jetzt - letzter >= SENDE_ABSTAND_MS
 }
 
-/** Backend-Status -> Meldung für Besucher. */
 export function meldungFuerStatus(status: number | undefined): string {
   if (status === 429) return MELDUNG_ZU_VIELE
   return MELDUNG_FEHLER
 }
 
-/** Adresse des Besuchers aus den Proxy-Headern (letzter Eintrag: vom nächsten Proxy angehängt). */
+/**
+ * Letzter Eintrag, weil ihn der nächste Proxy anhängt; frühere kann der Besucher
+ * fälschen.
+ */
 export function besucherAdresse(realIp: string | null, forwardedFor: string | null): string | undefined {
   const kandidaten = [realIp?.trim(), forwardedFor?.split(",").pop()?.trim()]
   return kandidaten.find((k): k is string => Boolean(k) && /^[0-9a-fA-F:.]{3,45}$/.test(k as string))

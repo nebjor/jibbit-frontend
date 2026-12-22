@@ -4,10 +4,7 @@ Alles, was an **einem** Shop hängt, steht in **einer Datei**: [`shop.config.ts`
 im Repo-Wurzelverzeichnis. Der Typ ist `ShopConfig` in
 [`lib/shop-config.ts`](../lib/shop-config.ts). Gelesen wird sie über
 [`lib/config.ts`](../lib/config.ts) (`STORE`, `SHIPPING`, `BUSINESS`, `PICKUP`,
-`FEATURES` …) — die Importe im Code haben sich dadurch nicht geändert.
-
-Stand Schritt 1: **jibbit.ch verhält sich unverändert**; die Werte in
-`shop.config.ts` sind genau die bisherigen.
+`FEATURES` …), nie direkt aus Komponenten.
 
 ## Abgrenzung: Shop-Konfiguration und Mandant
 
@@ -26,7 +23,7 @@ den lokalen Entwicklungs-Mandanten).
 
 1. `shop.config.ts` anpassen (oder pro Shop-Deployment eine eigene Fassung der
    Datei verwenden; eine Auswahl per Umgebungsvariable gibt es noch nicht, siehe
-   «Offen»).
+   «Mechanik» unten).
 2. Mandant eintragen: `STATIC_TENANTS` bzw. Control Plane mit `host`,
    `backendUrl`, `publishableKey`, `theme.storeName`, `theme.domain`.
 3. Funktionen ein-/ausschalten (`features`), siehe unten.
@@ -86,15 +83,16 @@ theme: { tokens: { "--c-accent": "#2f7d32", "--c-ground": "#eef5ee", "--radius":
 - Schriften: eigene `@font-face` und `--font-*` setzen (Schriftdateien liegen
   noch nicht shop-spezifisch im Repo).
 
-## Offen für Schritt 2 (noch jibbit-spezifisch)
+## Noch jibbit-spezifisch
 
 **Rechtstexte** (enthalten Firma, Adresse, Sortiment/Altersgrenze, Rückgabe-
 regelung; Prosa, nicht aus der Konfiguration):
-`app/impressum`, `app/agb`, `app/datenschutz`, `app/widerrufsrecht`,
-`app/terms` (Alias von `/agb`, Merchant-Center-URL), dazu `docs/legal-review.md`.
+`app/impressum`, `app/agb` (auch als `/terms` erreichbar), `app/datenschutz`,
+`app/widerrufsrecht`, dazu `docs/legal-review.md`.
 
 **Service- und Inhaltsseiten:** `app/service/faq`, `kontakt`, `rueckgabe`,
-`versand`, `zahlungsarten`; `lib/content/kundenservice.ts`.
+`versand`, `zahlungsarten`; `lib/content/kundenservice.ts`; Kategorietexte und FAQ in
+`lib/content/kategorien.ts`.
 
 **Startseite und Texte:** Beschreibungstext in `app/page.tsx`
 («Papers, Filter und Zubehör …»), Vertrauenszeile (`lib/trust.ts`, `TRUST_FACTS`),

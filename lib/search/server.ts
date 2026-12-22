@@ -1,12 +1,3 @@
-/**
- * SERVER SIDE of the instant search: builds the shippable index docs from the
- * data layer. Follows the repo rule — components never import `medusa` or
- * `mock-catalog`; everything flows through `lib/data.ts`, which resolves the
- * tenant at request time. Nothing here reads NEXT_PUBLIC_* and nothing is
- * baked into the image, so one shared image serves every tenant's own
- * catalogue.
- */
-
 import "server-only";
 
 import { getProducts, getCategories } from "../data";
@@ -31,7 +22,6 @@ export function toSearchDoc(
   };
 }
 
-/** The whole catalogue as search docs — the payload the header ships. */
 export async function getSearchDocs(): Promise<SearchDoc[]> {
   const [products, categories] = await Promise.all([
     getProducts(),

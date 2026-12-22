@@ -12,7 +12,7 @@ vi.mock("./lib/tenant/config-cache", () => ({
   resolveTenantConfig: vi.fn(),
 }));
 
-// Imported after the mocks so proxy.ts picks up the mocked modules.
+// Erst nach den Mocks importieren.
 const { resolveTenantConfig } = await import("./lib/tenant/config-cache");
 const { proxy, config } = await import("./proxy");
 
@@ -82,10 +82,8 @@ describe("proxy (tenant resolution)", () => {
 });
 
 /**
- * Noindex-Header für gesperrte Deployments (Staging). Der Schalter
- * SITE_INDEXABLE wird je Anfrage aus der Umgebung gelesen — deshalb lässt er
- * sich hier zwischen zwei Aufrufen desselben Moduls umlegen, genau wie ein
- * Container-Neustart es täte. Begründung: lib/seo/indexing.ts.
+ * SITE_INDEXABLE wird je Anfrage gelesen und lässt sich darum zwischen zwei Aufrufen
+ * umlegen.
  */
 describe("proxy (X-Robots-Tag)", () => {
   const tenantA = makeConfig("tenant-a", "a.jibbit.app");
@@ -102,7 +100,6 @@ describe("proxy (X-Robots-Tag)", () => {
   });
 
   function makeAssetRequest(path: string) {
-    // Wie der echte Aufruf: beliebiger Host, der in keiner Tenant-Tabelle steht.
     return new NextRequest(`https://unknown.example.com${path}`, {
       headers: new Headers({ host: "unknown.example.com" }),
     });
@@ -166,10 +163,8 @@ describe("proxy (X-Robots-Tag)", () => {
 });
 
 /**
- * Der Matcher ist die eigentliche Sicherheitsgrenze — die Tests oben rufen
- * `proxy()` direkt auf und sagen deshalb NICHTS darüber aus, welche Pfade dort
- * überhaupt ankommen. Ein zu weit gefasster Ausschluss würde ganze Seiten an
- * der Tenant-Auflösung vorbeischleusen, ohne dass ein Test rot wird.
+ * Die Tests oben rufen `proxy()` direkt auf und sagen NICHTS darüber, welche Pfade dort
+ * ankommen. Ein zu weiter Ausschluss liesse ganze Seiten ohne Mandant laufen.
  */
 describe("proxy (matcher)", () => {
   const matcher = new RegExp(`^${config.matcher[0]}$`);
@@ -181,7 +176,7 @@ describe("proxy (matcher)", () => {
       "/products/raw-classic-rolls-slim",
       "/sitemap.xml",
       "/robots.txt",
-      "/mediathek", // NICHT vom media/-Ausschluss erfasst
+      "/mediathek", // nicht vom Ausschluss media/ erfasst
     ]) {
       expect(matcher.test(path), path).toBe(true);
     }
@@ -193,8 +188,8 @@ describe("proxy (matcher)", () => {
       "/_next/image",
       "/favicon.ico",
       "/healthz",
-      // Der Bildoptimizer ruft diesen Pfad ohne jeden Header auf und würde
-      // hier sonst 404 kassieren — siehe app/media/[...path]/route.ts.
+      // `next/image` ruft diesen Pfad ohne jeden Header auf
+      // (app/media/[...path]/route.ts).
       "/media/test.jibbit.ch/1755-foo.webp",
     ]) {
       expect(matcher.test(path), path).toBe(false);
@@ -203,9 +198,8 @@ describe("proxy (matcher)", () => {
 });
 
 /**
- * Zweiter Matcher-Block: Pfade, die NUR wegen des Noindex-Headers durch den
- * Proxy laufen. Er darf den ersten Block nicht aufweichen — was dort
- * ausgenommen ist, bekommt auch hier keinen Tenant (siehe Test oben).
+ * Nur für den Noindex-Header. Was der erste Block ausnimmt, bekommt auch hier keinen
+ * Mandanten.
  */
 describe("proxy (matcher, Noindex-Block)", () => {
   it("lässt den Tenant-Matcher an erster Stelle und unverändert", () => {
@@ -236,7 +230,7 @@ describe("proxy (alte Odoo-URLs)", () => {
     expect(res.headers.get("location")).toBe("https://jibbit.ch/products/gizeh-dw-extra-fine?utm_source=x");
   });
 
-  // Die Adressen aus der Search Console: Sprachpfad, alter Slug, Odoo-Parameter.
+  // Aus der Search Console: Sprachpfad, alter Slug, Odoo-Parameter.
   it.each([
     "/fr_CH/shop/kailar-filter-5-9mm-65stk-schwarz-26?search=filter",
     "/shop/kailar-filer-5-9mm-65stk-schwarz-26?search=filter",
@@ -340,10 +334,7 @@ describe("proxy (Odoo-Adressen ohne Entsprechung)", () => {
   });
 });
 
-/**
- * https://jibbit.ch/terms ist im Merchant Center als URL der
- * Rückgaberichtlinie hinterlegt — die Adresse antwortet selbst.
- */
+/** Im Merchant Center als Rückgaberichtlinie hinterlegt. */
 describe("proxy (/terms)", () => {
   const respond = async (host: string, path: string) => {
     vi.mocked(resolveTenantConfig).mockResolvedValue({

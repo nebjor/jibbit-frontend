@@ -1,14 +1,7 @@
 /**
- * Bestand der Warenkorbpositionen.
- *
- * Die Cart-API liefert `variant.inventory_quantity` NICHT zuverlässig: Medusa
- * berechnet dieses Feld nur auf den Produkt-Routen (je Verkaufskanal). Darum
- * wird der Bestand hier mit EINER Produktabfrage nachgeladen (`id`-Filter,
- * schmale Feldliste) und auf die Positionen gelegt. Schlägt die Abfrage fehl,
- * bleibt der Warenkorb unverändert (= unbegrenzt) — Medusa prüft beim
- * Abschluss ohnehin verbindlich.
- *
- * Pure bis auf das übergebene SDK; ohne "server-only", damit testbar.
+ * Bestand der Positionen über eine Produktabfrage: die Cart-API liefert
+ * `inventory_quantity` nicht zuverlässig. Scheitert sie, gilt der Bestand als
+ * unbegrenzt; Medusa prüft beim Abschluss.
  */
 
 import type Medusa from "@medusajs/js-sdk";
@@ -42,7 +35,6 @@ export async function fetchAvailability(
   return out;
 }
 
-/** Legt den Bestand auf die Positionen; unbekannte Varianten bleiben unberührt. */
 export function applyAvailability(
   state: CartState,
   availability: AvailabilityByVariant,

@@ -14,27 +14,9 @@ import {
 import styles from "./checkout.module.css";
 
 /**
- * Rückkehr von der zahls.ch-Bezahlseite (offizielles Plugin, statische
- * Redirect-URLs — der Browser bringt keine Zahlungsreferenz mit).
- *
- * Die Seite versucht server-seitig, den Cart abzuschliessen. Medusa
- * autorisiert die Zahlung dabei frisch beim Anbieter; unbezahlt entsteht
- * keine Bestellung. Der Browser wird nie nach seiner Meinung gefragt.
- *
- * ─── Was hier ausdrücklich anders ist als vorher ───────────────────────────
- *
- * 1. ES WIRD WEITER GEFRAGT. Vorher hörte die Seite nach acht Versuchen auf.
- *    Traf die Bestätigung eine halbe Minute später ein, blieb der Kunde auf
- *    «wir warten» sitzen, obwohl die Bestellung längst existierte — gemeldet
- *    und reproduziert. Jetzt läuft nach dem dichten Takt ein langsamer
- *    weiter, und die Seite leitet auch dann noch von selbst weiter.
- *
- * 2. DER WARENKORB WIRD GELEERT, sobald feststeht, dass er verbraucht ist.
- *    Sonst zeigt das Körbchen im Kopfbereich weiter Artikel an, die es
- *    server-seitig nicht mehr gibt — und ein Klick auf «Bezahlen» lief ins
- *    Leere. Ebenfalls gemeldet.
- *
- * 3. ES GIBT EINEN KNOPF. Wer nicht warten will, prüft sofort nach.
+ * Rückkehr von der Bezahlseite: der Server versucht den Abschluss
+ * (lib/checkout/return.ts), diese Seite fragt nur nach (Takt:
+ * lib/checkout/poll-schedule.ts).
  */
 
 type View =
@@ -50,10 +32,7 @@ export function PaymentReturnStatus() {
   const started = useRef(false);
   const finished = useRef(false);
 
-  /**
-   * Einen Abschlussversuch. Gibt `true` zurück, wenn danach nichts mehr zu
-   * tun ist — die Schleife hört dann auf.
-   */
+  /** `true`, wenn nichts mehr zu tun ist. */
   const attemptOnce = useCallback(async (): Promise<boolean> => {
     if (finished.current) return true;
 
@@ -61,8 +40,7 @@ export function PaymentReturnStatus() {
 
     if (result.kind === "order") {
       finished.current = true;
-      // Erst den Warenkorb im Browser leeren, dann weiterleiten: sonst zeigt
-      // das Körbchen auf der Bestätigungsseite noch die eben gekauften Artikel.
+      // Vor dem Weiterleiten, sonst zeigt der Header noch die gekauften Artikel.
       applyCart(EMPTY_CART);
       router.replace(`/checkout/bestellung/${result.orderId}`);
       return true;
@@ -70,8 +48,7 @@ export function PaymentReturnStatus() {
 
     if (result.kind === "missing") {
       finished.current = true;
-      // Server-seitig ist kein Warenkorb mehr offen. Was der Browser noch
-      // anzeigt, ist ein Trugbild — weg damit.
+      // Auf dem Server ist kein Warenkorb mehr offen.
       applyCart(EMPTY_CART);
       setView({ state: "no-cart" });
       return true;
@@ -81,8 +58,7 @@ export function PaymentReturnStatus() {
   }, [applyCart, router]);
 
   useEffect(() => {
-    // React 18 StrictMode hängt zweimal ein — der Abschluss ist idempotent,
-    // ein zweiter paralleler Lauf wäre trotzdem sinnlos.
+    // Strict Mode mountet doppelt.
     if (started.current) return;
     started.current = true;
 
@@ -99,8 +75,6 @@ export function PaymentReturnStatus() {
         const done = await attemptOnce();
         if (cancelled || done) return;
 
-        // Ab hier ist die Wartezeit spürbar — dem Kunden sagen, dass es
-        // dauert. Gefragt wird trotzdem weiter.
         if (attempt === PATIENCE_AFTER) {
           setView({ state: "still-pending" });
         }

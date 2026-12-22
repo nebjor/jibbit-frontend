@@ -2,20 +2,11 @@ import { test, expect, AGE_COOKIE, CONSENT_COOKIE, SHOP, consentCookieValue } fr
 import type { APIRequestContext, Page } from "@playwright/test";
 
 /**
- * Bestellbestätigung (/checkout/bestellung/[id]).
- *
- * Die Zahlung läuft im echten Shop über die zahls.ch-Bezahlseite — die kann
- * der Mock nicht nachspielen. Die Bestellung entsteht deshalb direkt über die
- * Store-API des Mock-Backends (Cart anlegen, Artikel, Adresse, abschliessen),
- * und der Browser öffnet nur die Bestätigung — genau so, wie eine Kundin sie
- * später aus der Mail wieder öffnet.
- *
- * GOOGLE KUNDENREZENSIONEN: Das Opt-in-Modul darf nur auf jibbit.ch laden.
- * Der E2E-Mandant heisst test.jibbit.ch (playwright.config.ts) und bekommt
- * die Merchant-ID ausdrücklich gesetzt — fiele die Domain-Prüfung weg, würde
- * hier also Googles Skript angefragt. Geprüft wird darum NEGATIV: kein
- * Request an apis.google.com, kein `renderOptIn`, selbst MIT erteilter
- * Analyse-Einwilligung.
+ * Die Bezahlseite von zahls.ch lässt sich nicht nachspielen. Die Bestellung entsteht
+ * darum direkt im Mock-Backend, der Browser öffnet nur die Bestätigung.
+ * Google Kundenrezensionen darf nur auf jibbit.ch laden. Der Testmandant heisst
+ * test.jibbit.ch und hat eine Merchant-ID; geprüft wird, dass trotz Einwilligung NICHTS
+ * an Google geht.
  */
 
 const BACKEND_URL = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT ?? 9100}`;
@@ -35,8 +26,7 @@ async function placeOrder(
     headers,
     data: {
       email: "kundin@example.ch",
-      // Bei Abholung füllt die Kasse die Lieferadresse mit dem Laden
-      // (lib/checkout/pickup.ts) — so sieht die Bestellung dann aus.
+      // Bei Abholung ist die Lieferadresse der Laden (lib/checkout/pickup.ts).
       shipping_address: pickup
         ? {
             first_name: "Jana",
@@ -73,7 +63,6 @@ async function placeOrder(
   return completed.order.id as string;
 }
 
-/** Sammelt jede Anfrage an Google, solange die Seite lebt. */
 function watchGoogleRequests(page: Page): string[] {
   const seen: string[] = [];
   page.on("request", (req) => {
@@ -114,7 +103,7 @@ test("Abholung im Laden: zeigt Abholort und Zeiten statt einer Lieferadresse", a
   await expect(info).toContainText("8404 Winterthur");
   await expect(info).toContainText("Mo–Fr 09:00–17:00");
   await expect(page.getByRole("heading", { name: "Lieferadresse" })).toHaveCount(0);
-  // Kein Porto: die Zeile heisst «Abholung» und kostet CHF 0.00.
+  // Die Zeile heisst «Abholung» und kostet CHF 0.00.
   await expect(page.getByText("Abholung", { exact: true })).toBeVisible();
   await expect(page.getByText(/Paket unterwegs/)).toHaveCount(0);
 });
@@ -125,8 +114,7 @@ test("lädt Googles Opt-in-Modul NICHT auf dem Staging-Mandanten — auch mit Ei
   request,
   baseURL,
 }) => {
-  // Einwilligung erteilt: der einzige Wächter, der hier noch greift, ist die
-  // Domain-Prüfung (test.jibbit.ch !== jibbit.ch).
+  // Mit Einwilligung sperrt nur noch die Domain.
   await context.addCookies([
     { name: AGE_COOKIE, value: "18plus", url: baseURL! },
     { name: CONSENT_COOKIE, value: consentCookieValue(true), url: baseURL! },
@@ -138,8 +126,7 @@ test("lädt Googles Opt-in-Modul NICHT auf dem Staging-Mandanten — auch mit Ei
   await expect(
     page.getByRole("heading", { level: 1, name: "Danke — das ist bestellt." }),
   ).toBeVisible();
-  // Das Skript käme per next/script NACH der Hydration — kurz warten, damit
-  // ein Fehlalarm «grün» nicht nur am Timing hängt.
+  // Das Skript käme erst NACH der Hydration, darum warten.
   await page.waitForLoadState("networkidle");
 
   expect(google).toEqual([]);
@@ -148,7 +135,7 @@ test("lädt Googles Opt-in-Modul NICHT auf dem Staging-Mandanten — auch mit Ei
 });
 
 test("lädt ohne Einwilligung keine Drittskripte", async ({ page, request }) => {
-  // Standard-Fixture: Einwilligung «nur notwendige».
+  // Die Fixture steht auf «nur notwendige».
   const orderId = await placeOrder(request);
   const google = watchGoogleRequests(page);
 

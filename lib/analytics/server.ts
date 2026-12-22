@@ -1,30 +1,14 @@
 import "server-only";
 
 /**
- * PostHog — serverseitige Laufzeitkonfiguration.
- *
- * Schlüssel und Host kommen aus der UMGEBUNG und werden zur LAUFZEIT gelesen,
- * nicht als NEXT_PUBLIC_* zur Build-Zeit ins Bundle gebacken. Zwei Gründe:
- *
- *  1. Dieselbe Falle wie bei STATIC_TENANTS (siehe .env.example): ein
- *     gemeinsam genutztes Docker-Image darf keine deployment-spezifische
- *     Konfiguration enthalten. NEXT_PUBLIC_-Werte wären beim `next build`
- *     im Dockerfile eingefroren — eine Compose-`environment:`-Zeile hätte
- *     dann stillschweigend keine Wirkung.
- *  2. Der Wert landet trotzdem beim Client (als Prop aus app/layout.tsx) —
- *     der PostHog-Projektschlüssel ist dafür gedacht, öffentlich im Browser
- *     zu stehen. Er kommt nur eben aus der Umgebung statt aus dem Build.
- *
- * MANDANTEN — BEWUSST EINFACH GEHALTEN: EIN Schlüssel für alle Tenants.
- * Damit laufen die Daten ALLER Mandanten in EINEM PostHog-Projekt zusammen.
- * Sobald echte Fremd-Mandanten dazukommen, muss das getrennt werden — der
- * saubere Weg ist ein Schlüssel pro Tenant in der TenantConfig
- * (lib/tenant/*), analog zum Publishable Key in STATIC_TENANTS. Bis dahin
- * macht die Event-Eigenschaft `tenant_host` (lib/analytics/client.ts) die
- * Herkunft wenigstens filterbar.
+ * Schlüssel und Host werden zur LAUFZEIT aus der Umgebung gelesen. NEXT_PUBLIC_* fröre
+ * der Build im gemeinsamen Docker-Image ein. Der Schlüssel darf öffentlich im Browser
+ * stehen.
+ * Alle Mandanten teilen sich ein Projekt. Mit fremden Mandanten braucht es einen
+ * Schlüssel je Mandant in der TenantConfig.
  */
 
-/** PostHog Cloud EU — die getroffene Entscheidung, siehe README/PR. */
+/** PostHog Cloud EU. */
 const DEFAULT_HOST = "https://eu.i.posthog.com";
 
 let hinted = false;
@@ -38,9 +22,7 @@ export function getAnalyticsRuntimeConfig(): {
 
   if (!key && !hinted) {
     hinted = true;
-    // Fehlender Schlüssel ist ein legitimer Zustand (Konto existiert noch
-    // nicht, lokaler Klon ohne .env.local) — deshalb genau EIN Hinweis im
-    // Serverlog, kein Fehler, und im Browser gar nichts.
+    // Erlaubter Zustand, darum nur ein einziger Hinweis im Log.
     console.info(
       "[analytics] POSTHOG_KEY ist nicht gesetzt — es wird keine Analyse geladen.",
     );

@@ -23,11 +23,11 @@ const redirect = (path: string) => legacyRedirect("jibbit.ch", path);
 const HUMEROS = "/products/black-leaf-el-humeros-konische-huelsen-ks-100x";
 const PAPERS = "/kategorie/papers";
 
-// https://jibbit.ch/sitemap.xml (Odoo), Stand vor dem Umzug
+// Sitemap des alten Odoo-Shops vor dem Umzug
 const SITEMAP: Record<string, string | null> = {
   "/contactus": "/service/kontakt",
   "/impressum": null,
-  // Kein 301: /terms ist eine eigene Seite mit dem Inhalt von /agb.
+  // Eigene Seite mit dem Inhalt von /agb.
   "/terms": null,
   "/shop/angel-slim-filters-6mm-120stk-13": "/products/angel-slim-filters-6mm-120stk",
   "/shop/black-leaf-el-humeros-konische-hulsen-ks-100x-47": HUMEROS,
@@ -37,8 +37,7 @@ const SITEMAP: Record<string, string | null> = {
   "/shop/display-25x-smoking-brown-kurz-double-window-34": "/products/smoking-brown-kurz-double-window",
   "/shop/display-34x-zig-zag-slim-filter-6mm-120stk-33": "/products/zig-zag-slim-filter-6mm-120stk",
   "/shop/elements-blue-rolls-sw-58": "/products/elements-blue-rolls-sw",
-  // Odoo nannte das Produkt «King Slim Size»; laut Verpackung ist es das breite
-  // King Size (ca. 110 × 53 mm, 33 Blatt), siehe Handle-Umbenennung 2026-10-01.
+  // Odoo nannte es «King Slim Size»; laut Verpackung ist es das breite King Size.
   "/shop/elements-king-slim-size-ultra-thin-56": "/products/elements-king-size-ultra-thin",
   "/shop/gizeh-dw-extra-fine-61": "/products/gizeh-dw-extra-fine",
   "/shop/greengo-unbleached-slim-rolls-24": "/products/greengo-unbleached-slim-rolls",
@@ -47,7 +46,7 @@ const SITEMAP: Record<string, string | null> = {
   "/shop/kailar-filter-5-9mm-65stk-weiss-11": "/products/kailar-filter-5-9mm-65stk-weiss",
   "/shop/kailar-filter-9mm-big-100-stk-schwarz-29": "/products/kailar-filter-9mm-big-100-stk-schwarz",
   "/shop/ocb-bio-slim-organic-hemp-rolls-40": "/products/ocb-bio-slim-organic-hemp-rolls",
-  // Im neuen Shop nicht geführt: die Kategorie, nicht die Startseite.
+  // Im neuen Shop nicht geführt: Kategorie statt Startseite.
   "/shop/3-ocb-premium-kss-papers-mit-filter-7": PAPERS,
   "/shop/7-ocb-premium-rolls-slim-3": "/products/ocb-black-premium-rolls-slim",
   "/shop/5-ocb-premium-kurz-9": "/products/ocb-premium-kurz",
@@ -55,7 +54,7 @@ const SITEMAP: Record<string, string | null> = {
   "/shop/purize-aktivkohlefilter-9mm-60": "/products/purize-aktivkohlefilter-9mm",
   "/shop/purize-xtra-slim-xmas-6mm-54": "/products/purize-xtra-slim-6mm",
   "/shop/purize-super-slim-white-5mm-48": "/products/purize-super-slim-white-5mm",
-  // Dublette, im neuen Shop gelöscht: dasselbe Ziel wie ID 54.
+  // Dublette, dasselbe Ziel wie ID 54.
   "/shop/6-purize-xtra-slim-white-50er-pack-5-9mm-10": "/products/purize-xtra-slim-6mm",
   "/shop/raw-black-kss-papers-2": "/products/raw-black-classic-king-size-slim",
   "/shop/4-raw-classic-rolls-slim-8": "/products/raw-classic-rolls-slim",
@@ -81,7 +80,7 @@ describe("legacyRedirect", () => {
     expect(redirect("/shop/irgendwas-24")).toBe("/products/greengo-unbleached-slim-rolls");
   });
 
-  // Im Live-Shop erreichbar, aber nicht in dessen Sitemap (Stand 2026-09-29).
+  // Erreichbar, aber nicht in der alten Sitemap.
   it.each([
     ["/shop/purize-super-slim-white-50er-pack-5mm-36", "/products/purize-super-slim-white-5mm"],
     ["/shop/purize-xtra-slim-white-50er-pack-5mm-36", "/products/purize-super-slim-white-5mm"],
@@ -93,7 +92,7 @@ describe("legacyRedirect", () => {
     expect(redirect(path)).toBe(target);
   });
 
-  // Die vier Produktseiten, die laut Search Console Klicks bekommen haben.
+  // Diese vier Produktseiten hatten laut Search Console Klicks.
   it.each([
     ["/shop/dubi-aktivkohlefilter-7mm-49", "/products/dubi-aktivkohlefilter-7mm"],
     ["/en/shop/kailar-filter-5-9mm-65stk-pink-27", "/products/kailar-filter-5-9mm-65stk-pink"],
@@ -123,10 +122,9 @@ describe("legacyRedirect", () => {
     ["/fr_CH/contactus", "/service/kontakt"],
     ["/it/shop/gizeh-dw-extra-fine-61", "/products/gizeh-dw-extra-fine"],
     ["/en/impressum", "/impressum"],
-    // Mit Sprachpfad ist /terms eine gewöhnliche Weiterleitung.
+    // Mit Sprachpfad eine gewöhnliche Weiterleitung.
     ["/fr_CH/terms", "/agb"],
     ["/de_CH/terms", "/agb"],
-    // Sprachpfade, die keine feste Liste kannte.
     ["/fr_BE/shop/raw-black-papers-king-size-slim-3", "/products/ocb-black-premium-rolls-slim"],
     ["/de_CH/shop/x-41", "/products/ocb-slim-filter-bio-120-tips"],
     ["/nl_BE/contactus", "/service/kontakt"],
@@ -149,10 +147,7 @@ describe("legacyRedirect", () => {
   });
 });
 
-/**
- * Der Sprachpfad ist ein Muster, keine Liste. Es darf keine Route der
- * Storefront treffen — sonst leitete der Proxy eine eigene Seite weg.
- */
+/** Das Muster darf keine eigene Route treffen, sonst leitete der Proxy sie weg. */
 describe("Sprachpfad-Muster", () => {
   it.each(["/en", "/it", "/fr_CH", "/de_CH", "/fr_BE", "/en/shop", "/it/"])(
     "erkennt %s",
@@ -203,10 +198,7 @@ describe("legacyGone", () => {
   );
 });
 
-/**
- * https://jibbit.ch/terms ist im Merchant Center als URL der
- * Rückgaberichtlinie hinterlegt und muss genau dort weiter antworten.
- */
+/** Im Merchant Center als Rückgaberichtlinie hinterlegt. */
 describe("/terms bleibt", () => {
   it("wird weder umgeleitet noch entfernt", () => {
     expect(redirect("/terms")).toBeNull();
@@ -233,7 +225,7 @@ describe("legacyRedirectLocation", () => {
   const location = (path: string, search: string) =>
     legacyRedirectLocation("jibbit.ch", path, search);
 
-  // Wörtlich die Adressen, die die Search Console für den Odoo-Shop führt.
+  // Wörtlich aus der Search Console.
   it.each([
     ["/fr_CH/shop/purize-super-slim-white-50er-pack-5mm-36", "?search=filter", "/products/purize-super-slim-white-5mm"],
     ["/fr_CH/shop/purize-super-slim-white-50er-pack-5mm-36", "?order=list_price+asc", "/products/purize-super-slim-white-5mm"],
@@ -268,7 +260,6 @@ describe("legacyRedirectLocation", () => {
   });
 
   it("behält `kategorie` nur auf der früheren Katalogadresse /shop", () => {
-    // «filter» ist in «filter-tips» aufgegangen: gleich das heutige Handle.
     expect(location("/shop", "?kategorie=filter")).toBe("/kategorie/filter-tips");
     expect(location("/shop", "?kategorie=papers")).toBe("/kategorie/papers");
     expect(location("/shop", "?kategorie=papers&utm_source=nl&search=x")).toBe(
@@ -287,9 +278,8 @@ describe("legacyRedirectLocation", () => {
 });
 
 /**
- * JEDES ZIEL MUSS ES GEBEN. Geprüft gegen den Stand von test.jibbit.ch in
- * staging-handles.fixture.json — ein Abbild, keine Live-Abfrage; gegen eine
- * laufende Umgebung prüft `npm run smoke -- --base-url=…` dieselbe Liste.
+ * Geprüft gegen staging-handles.fixture.json, ein Abbild. Gegen eine laufende Umgebung
+ * prüft `npm run smoke -- --base-url=…`.
  */
 describe("Ziele der Odoo-Weiterleitungen", () => {
   const published = new Set(staging.produkte);
@@ -331,13 +321,12 @@ describe("Ziele der Odoo-Weiterleitungen", () => {
     }
   });
 
-  // Sobald ein Handle veröffentlicht ist und ins Abbild kommt, gehört er aus
-  // der Liste gestrichen — sonst verschweigt die Warnung irgendwann ein 404.
+  // Veröffentlichte Handles aus der Liste streichen, sonst verschweigt die Warnung ein
+  // 404.
   it("führt kein Ziel gleichzeitig als veröffentlicht und unveröffentlicht", () => {
     expect(UNPUBLISHED_TARGETS.filter((h) => published.has(h))).toEqual([]);
   });
 
-  // Seit 2026-10-02 sind alle Ziele veröffentlicht (zuletzt die IDs 23, 40, 47).
   it("führt kein Ziel mehr als Entwurf", () => {
     expect(UNPUBLISHED_TARGETS).toEqual([]);
     expect(published.has("black-leaf-el-humeros-konische-huelsen-ks-100x")).toBe(true);
@@ -345,10 +334,7 @@ describe("Ziele der Odoo-Weiterleitungen", () => {
   });
 });
 
-/**
- * ALTE HANDLES DES NEUEN SHOPS (handle-redirects.data.json): umbenannte
- * Produkte und die gelöschte Dublette.
- */
+/** handle-redirects.data.json */
 describe("umbenannte und gelöschte Handles", () => {
   const published = new Set(staging.produkte);
   const location = (path: string, search = "") =>
@@ -416,13 +402,8 @@ describe("umbenannte und gelöschte Handles", () => {
 });
 
 /**
- * DIE GANZE LISTE. Jede Adresse, die die Search Console für jibbit.ch kennt
- * (legacy-paths.fixture.json, 485 Pfade), läuft durch dieselbe Funktion wie
- * im Proxy. Geprüft wird, was beim Umzug teuer ist:
- *
- *   - keine Produktadresse landet auf der Startseite (Soft 404),
- *   - kein Ziel wird selbst wieder umgeleitet (Kette),
- *   - jedes Ziel ist eine Seite, die es gibt.
+ * Alle Adressen aus der Search Console: keine Produktadresse landet auf der Startseite
+ * (Soft 404), keine Umleitung zeigt auf eine weitere, jedes Ziel gibt es.
  */
 describe("alle Adressen aus der Search Console", () => {
   const split = (entry: string) => {
@@ -439,7 +420,7 @@ describe("alle Adressen aus der Search Console", () => {
   const withoutLanguage = (pathname: string) =>
     pathname.replace(LANGUAGE_PREFIX, "") || "/";
 
-  /** Adressen, für die die Startseite die RICHTIGE Antwort ist. */
+  /** Hier ist die Startseite die RICHTIGE Antwort. */
   const HOME_IS_RIGHT = /^\/(?:shop(?:\/page\/\d+)?)?$/;
 
   const knownTargets = new Set<string>([
@@ -457,7 +438,7 @@ describe("alle Adressen aus der Search Console", () => {
     const unanswered = all
       .filter(({ answer }) => answer === null)
       .map(({ pathname }) => pathname);
-    // Ohne Antwort bleiben nur Adressen, die im neuen Shop dieselben sind.
+    // Adressen, die im neuen Shop gleich heissen.
     expect([...new Set(unanswered)].sort()).toEqual(["/", "/impressum", "/terms"]);
   });
 
@@ -572,7 +553,7 @@ describe("Schalter features.legacyOdooRedirects", () => {
     expect(legacyAnswer("jibbit.ch", "/shop/cart", "", false)).toBeNull();
     expect(legacyAnswer("jibbit.ch", "/contactus", "", false)).toBeNull();
     expect(legacyGone("jibbit.ch", "/blog", false)).toBe(false);
-    // Der Pfad gilt für jeden Shop, die Umbenennung nur mit Schalter.
+    // Umbenennungen gelten nur mit dem Schalter.
     expect(categoryRedirectLocation("/", "?kategorie=filter", false)).toBe("/kategorie/filter");
   });
 

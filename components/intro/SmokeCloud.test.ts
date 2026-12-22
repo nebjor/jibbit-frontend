@@ -3,21 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Eigenschaftstests der Rauchwolke — auf dem QUELLTEXT von CSS-Modul,
- * Komponente und tokens.css (vitest läuft in Node, CSS-Module werden dort
- * nicht angewandt; ein Browser-Rendering gibt es im Test nicht).
- *
- * Abgesichert wird genau das, woran der Platzhalter gescheitert ist:
- *
- *  1. VOLLSTÄNDIGE DECKUNG während «grow»: eine Fläche mit inset: 0 wird
- *     innerhalb des smokeGrow-Budgets voll deckend — auf jedem
- *     Seitenverhältnis, unabhängig von der Schwaden-Geometrie. Auf breiten
- *     Bildschirmen bricht diese Eigenschaft zuerst.
- *  2. SICHTBARKEIT: der Rauchton (--c-smoke) setzt sich vom Intro-Grund
- *     (--c-ground) messbar ab — der alte --c-line-Schleier tat das nicht.
- *  3. VERTRAG: nur transform und opacity werden animiert (schwache
- *     Handys), und im Wolken-CSS steht kein Farbliteral (Colorway-Wechsel
- *     nimmt die Wolke mit).
+ * Prüft den QUELLTEXT, weil vitest kein CSS anwendet: die Wolke deckt vor dem Phasenende
+ * alles ab, hebt sich vom Hintergrund ab und animiert nur transform und opacity.
  */
 
 function read(rel: string): string {
@@ -28,10 +15,10 @@ const css = read("./SmokeCloud.module.css");
 const tsx = read("./SmokeCloud.tsx");
 const tokens = read("../../app/tokens.css");
 
-/** CSS-Kommentare raus, damit Prosa keine Treffer/Fehltreffer erzeugt. */
+/** Kommentare weg, sonst träfen die Muster auf Prosa. */
 const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-/** Alle Regeln als { selector, body } — reicht für flaches Modul-CSS. */
+/** Genügt für flaches CSS. */
 const rules = [...cssCode.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({
   selector: m[1].trim(),
   body: m[2],
@@ -41,7 +28,7 @@ function ruleWhere(pred: (selector: string) => boolean) {
   return rules.filter((r) => pred(r.selector));
 }
 
-/** Erster Basis-Block einer Klasse (ohne Zustands-Selektor davor). */
+/** Ohne Zustands-Selektor davor. */
 function baseBlock(cls: string): string {
   const rule = rules.find((r) =>
     r.selector.split(",").some((s) => s.trim() === `.${cls}`),
@@ -56,7 +43,7 @@ function tokenHex(source: string, name: string): string {
   return m[1];
 }
 
-/** Relative Luminanz nach WCAG. */
+/** Nach WCAG. */
 function luminance(hex: string): number {
   const channel = (i: number) => {
     const c = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
@@ -94,9 +81,9 @@ describe("SmokeCloud: vollständige Deckung während «grow»", () => {
     ].map((m) => Number(m[1]));
     expect(factors.length).toBeGreaterThanOrEqual(1);
     const sum = factors.reduce((a, b) => a + b, 0);
-    // Übergang + Verzögerung müssen enden, BEVOR die Phase weiterschaltet.
+    // Muss enden, BEVOR die Phase weiterschaltet.
     expect(sum).toBeLessThan(1);
-    // Und feste ms-Dauern, die am Budget vorbeiliefen, gibt es nicht.
+    // Feste Dauern liefen am Budget vorbei.
     expect(cover).not.toMatch(/transition[^;]*\b\d+m?s\b/);
   });
 
@@ -109,9 +96,7 @@ describe("SmokeCloud: Sichtbarkeit der Farbe", () => {
   it("--c-smoke existiert in tokens.css und kontrastiert stark mit --c-ground", () => {
     const smoke = tokenHex(tokens, "--c-smoke");
     const ground = tokenHex(tokens, "--c-ground");
-    // Der alte Fehler: --c-line (#dedcd7) auf --c-ground (#f6f5f3) lag bei
-    // ~1.2:1 und war auf grossen Flächen unsichtbar. Wir verlangen einen
-    // satten Abstand, nicht bloss «irgendwie anders».
+    // Bei rund 1.2:1 ist die Wolke auf grossen Flächen unsichtbar.
     expect(contrastRatio(smoke, ground)).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -125,7 +110,7 @@ describe("SmokeCloud: Vertrag der Austauschstelle", () => {
   it("animiert ausschliesslich transform und opacity", () => {
     for (const { selector, body } of rules) {
       for (const m of body.matchAll(/transition:\s*([^;]+)(?:;|$)/g)) {
-        // calc()/var()-Ausdrücke hier sind kommafrei — einfacher Split reicht.
+        // Die Ausdrücke hier enthalten keine Kommas.
         for (const part of m[1].split(",")) {
           const property = part.trim().split(/\s+/)[0];
           if (!property) continue;

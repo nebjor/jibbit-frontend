@@ -1,20 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CategoryView, ProductView } from "@/lib/types";
 
-/**
- * Die Startseite IST der Katalog («shop ist die neue startseite»):
- *
- *   - Produktraster direkt unter «/».
- *   - Das Erstbesuchs-Intro bleibt eingehängt — gleiche Choreografie, es
- *     liegt als Overlay über dem Katalog statt über der Landingpage.
- *   - Kein interner Link zeigt mehr auf /shop; die Adresse ist nur noch
- *     eine Umleitung für Links von aussen (app/shop/page.test.ts).
- *   - Kategorien haben eigene Seiten (app/kategorie/[handle]); die alte
- *     Form `/?kategorie=x` ist eine dauerhafte Umleitung dorthin.
- *   - Für die innere Verlinkung: Kategorie-Links mit beschreibendem Text und
- *     Links auf beliebte Produkte.
- */
-
 const mocks = vi.hoisted(() => ({
   getProducts: vi.fn(),
   getCategories: vi.fn(),
@@ -27,9 +13,7 @@ vi.mock("@/lib/data", () => ({
   getAktionen: mocks.getAktionen,
 }));
 
-// Die Seite zeichnet den Katalog als ItemList aus und braucht dafür die
-// Domain des Mandanten. `getTenantContext` liest den Request-Header —
-// ausserhalb eines Requests wirft das, also hier auflösen.
+// `getTenantContext` wirft ausserhalb einer Anfrage.
 vi.mock("@/lib/tenant/context", () => ({
   getTenantContext: vi.fn().mockResolvedValue({
     id: "jibbit",
@@ -68,7 +52,7 @@ const PRODUKT = {
 } as ProductView;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/** Alle Elemente eines Typs im Baum — folgt nur `props.children`. */
+/** Folgt nur `props.children`. */
 function findAll(el: any, type: unknown): any[] {
   if (el == null || typeof el !== "object") return [];
   if (Array.isArray(el)) return el.flatMap((c) => findAll(c, type));
@@ -76,7 +60,6 @@ function findAll(el: any, type: unknown): any[] {
   return [...self, ...findAll(el.props?.children, type)];
 }
 
-/** Reihenfolge der gesuchten Bausteine im Baum, als Typen. */
 function reihenfolge(el: any, types: unknown[]): unknown[] {
   if (el == null || typeof el !== "object") return [];
   if (Array.isArray(el)) return el.flatMap((c) => reihenfolge(c, types));
@@ -84,12 +67,10 @@ function reihenfolge(el: any, types: unknown[]): unknown[] {
   return [...self, ...reihenfolge(el.props?.children, types)];
 }
 
-/** Der Link-Block der Startseite, einmal ausgewertet. */
 function linkBlocks(el: any) {
   return findAll(el, HomeText).map((c) => HomeText(c.props));
 }
 
-/** Der gesamte sichtbare Text des Baums, für Wortlaut-Prüfungen. */
 function textOf(el: any): string {
   if (el == null || typeof el === "boolean") return "";
   if (typeof el === "string" || typeof el === "number") return String(el);
@@ -127,7 +108,6 @@ describe("Startseite — der Katalog liegt auf «/»", () => {
   it("zeigt das Produktraster direkt, ohne Landingpage dazwischen", async () => {
     const el = await render([PRODUKT]);
     expect(findAll(el, ProductCard)).toHaveLength(1);
-    // Kein «Zum Shop»-Umweg mehr: die alte Landing-CTA existiert nicht.
     expect(textOf(el)).not.toContain("Zum Shop");
     expect(mocks.getProducts).toHaveBeenCalledWith();
   });
@@ -171,7 +151,6 @@ describe("Startseite — innere Verlinkung", () => {
     expect(papers.map((l) => textOf(l))).toContain("Papers kaufen");
     const filter = links.filter((l) => l.props.href === "/kategorie/filter-tips");
     expect(filter.map((l) => textOf(l))).toContain("Filter Tips kaufen");
-    // Kein Link auf die alte Parameterform.
     expect(hrefs.filter((h) => h.includes("kategorie="))).toHaveLength(0);
   });
 

@@ -83,7 +83,7 @@ describe("decideIntro", () => {
   it("Strict-Mode-Doppel-Mount: zweiter Aufruf im selben Ladekontext bleibt «play»", () => {
     const storage = memoryStorage();
     expect(decideIntro({ prefersReducedMotion: false, storage })).toBe("play");
-    // Der Marker steht jetzt — ohne Cache ergäbe das fälschlich «skip».
+    // Der Marker steht schon; ohne Cache ergäbe das «skip».
     expect(decideIntro({ prefersReducedMotion: false, storage })).toBe("play");
   });
 

@@ -1,13 +1,6 @@
 /**
- * MOCK CATALOG — development fallback.
- *
- * Used ONLY when the Medusa backend is unreachable (see lib/data.ts). The data
- * is real jibbit.ch product/price data, already expressed in the internal view
- * shape, so swapping to the live backend is a pure adapter change.
- *
- * Prices are decimal CHF, matching Medusa v2 semantics (27.00 === 27).
- * `images` is intentionally empty: no product photography exists yet, so the
- * <ProductImage> component renders a token-styled placeholder.
+ * Beispieldaten für die Entwicklung, NUR wenn das Backend nicht erreichbar ist
+ * (lib/data.ts).
  */
 
 import type { CategoryView, ProductView, CategoryHandle } from "./types";
@@ -46,12 +39,10 @@ interface Seed {
   price: number;
   compareAt?: number;
   featured?: boolean;
-  /** Optional extra variants beyond the default one. */
   variants?: { title: string; price: number; compareAt?: number }[];
 }
 
 const SEEDS: Seed[] = [
-  // ---- Zubehör & Glas ----------------------------------------------------
   {
     handle: "raw-kristallglas-aschenbecher-ruby",
     title: "RAW Kristallglas Aschenbecher Ruby",
@@ -88,7 +79,6 @@ const SEEDS: Seed[] = [
     compareAt: 29.0,
   },
 
-  // ---- Papers ------------------------------------------------------------
   {
     handle: "raw-classic-rolls-slim",
     title: "RAW Classic Rolls Slim",
@@ -191,10 +181,8 @@ const SEEDS: Seed[] = [
     price: 1.79,
     compareAt: 2.0,
   },
-  // Die vier weiteren OCB-Artikel aus dem echten Import (Namen und
-  // Basispreise aus catalog.json des Katalog-Branches). Sie sind zugleich
-  // der harte Testfall der Suche: fünf Namen mit gemeinsamem Präfix
-  // "OCB …", die sich erst am ZeilenENDE unterscheiden.
+  // Fünf Namen mit gemeinsamem Anfang, die sich erst am Ende unterscheiden: der harte
+  // Testfall der Suche.
   {
     handle: "ocb-premium-kss-papers-mit-filter",
     title: "OCB Premium KSS Papers mit Filter",
@@ -226,7 +214,6 @@ const SEEDS: Seed[] = [
     price: 1.6,
   },
 
-  // ---- Filter ------------------------------------------------------------
   {
     handle: "ocb-slim-filter-bio-120-tips",
     title: "OCB Slim Filter Bio (120 Tips)",
@@ -310,10 +297,8 @@ const SEEDS: Seed[] = [
 
 export const MOCK_PRODUCTS: ProductView[] = SEEDS.map((s, i) => {
   const extra = s.variants ?? [];
-  // No quantity breaks in the mock catalogue: the tiers live in the backend's
-  // pricing module and are fetched separately. An empty `tiers` array is the
-  // honest representation — the product page then shows no price table, which
-  // is exactly right for a fallback that cannot know the real staggering.
+  // Leer, weil die Stufen im Backend liegen; die Produktseite zeigt dann keine
+  // Preistabelle.
   const variants = [
     {
       id: `variant_${s.handle}_default`,

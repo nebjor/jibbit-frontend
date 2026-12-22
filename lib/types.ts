@@ -1,100 +1,61 @@
-/**
- * Internal view types.
- *
- * Components NEVER read raw Medusa entities. Everything goes through these
- * shapes, produced by `lib/adapters.ts`. When the Medusa backend comes up,
- * only the adapter changes — no component does.
- */
+/** Komponenten lesen NIE rohe Medusa-Entitäten, nur diese Typen aus lib/adapters.ts. */
 
 /**
- * Kategorie-Handle, wie es vom Backend kommt (normalisiert in
- * `lib/adapters.ts`). Bewusst ein offener String und keine Union: Kategorien
- * pflegt der Betreiber im Admin, und jede neue Kategorie muss ohne
- * Code-Änderung sauber durch Navigation, Filter und Sitemap laufen. Die
- * frühere harte Union liess alle unbekannten Handles auf "zubehoer"
- * kollabieren — drei Kategorien, ein Link, drei „aktive" Reiter.
+ * Absichtlich ein offener Text: neue Kategorien aus dem Admin müssen ohne Codeänderung
+ * funktionieren.
  */
 export type CategoryHandle = string;
 
 export interface CategoryView {
   id: string;
   handle: CategoryHandle;
-  /** Display name, de-CH */
   name: string;
   description: string;
   /**
-   * Freie Felder der Medusa-Kategorie (`metadata`). Daraus liest
-   * lib/content/kategorien.ts die SEO-Texte (`seo_title`, `seo_intro` …).
+   * Metadaten der Medusa-Kategorie, daraus liest lib/content/kategorien.ts die
+   * SEO-Texte.
    */
   metadata?: Record<string, unknown>;
 }
 
-/**
- * One quantity break. `maxQuantity: null` marks the top tier, open-ended.
- *
- * Mirrors a `price` row in Medusa's pricing module (`min_quantity` /
- * `max_quantity`). Display only: the binding price is always recalculated
- * server-side when a line item is created or its quantity changes.
- */
+/** Preisstufe, nur zur Anzeige. `maxQuantity: null` ist die oberste, nach oben offen. */
 export interface PriceTier {
   minQuantity: number;
   maxQuantity: number | null;
-  /** Decimal CHF for ONE unit of this variant at this quantity. */
+  /** Für EIN Stück bei dieser Menge. */
   price: number;
-  /** Regular (struck-through) unit price when higher than `price`. */
+  /** Durchgestrichener Preis, wenn höher als `price`. */
   compareAt?: number;
 }
 
-/** How a variant is packaged. Drives the unit-price line and the deal badge. */
 export type PackType = "single" | "display" | "box";
 
 export interface ProductVariantView {
   id: string;
   title: string;
-  /** Decimal CHF. Medusa v2 stores decimals — never divide/multiply by 100. */
+  /** Dezimalbetrag, nie durch 100 teilen. */
   price: number;
-  /** Original / struck-through price ("was"). Undefined when not on sale. */
+  /** Durchgestrichener Preis. */
   compareAt?: number;
   inStock: boolean;
-  /**
-   * Bestellbare Höchstmenge: null = unbegrenzt (keine Bestandsführung oder
-   * Nachbestellung erlaubt; fehlt das Feld, gilt dasselbe), 0 = ausverkauft.
-   * Der Adapter setzt es immer. Siehe lib/stock.ts.
-   */
+  /** `null` oder fehlend = unbegrenzt, 0 = ausverkauft (lib/stock.ts). */
   availableQuantity?: number | null;
-  /**
-   * Quantity breaks, ascending and gap-free. Empty when the variant has one
-   * flat price — the price table then renders nothing at all.
-   */
+  /** Aufsteigend und lückenlos; leer bei nur einem Preis. */
   tiers: PriceTier[];
-  /** Units inside one of these: 1 for a single item, 24 for a display. */
+  /** 1 beim Einzelstück, 24 beim Display. */
   unitsPerPack: number;
   packType: PackType;
-  /**
-   * Eigenes Bild dieser Variante (Medusa `variant.thumbnail` — «from the
-   * product images»). Nicht gepflegt -> undefined; die Produktseite zeigt
-   * dann das erste Produktbild.
-   */
+  /** Aus `variant.thumbnail`; ohne gilt das erste Produktbild. */
   image?: string;
   /**
-   * GTIN dieser Packung (8/12/13/14 Ziffern), bereits geprüft — siehe
-   * lib/gtin.ts. Je Variante, weil Einzelstück und Display zwei Artikel mit
-   * zwei Nummern sind. Nicht gepflegt oder ungültig -> undefined.
+   * Schon geprüft (lib/gtin.ts). Je Variante, weil Einzelstück und Display zwei Nummern
+   * haben.
    */
   gtin?: string;
-  /**
-   * Artikelnummer aus Medusa (`variant.sku`, vom Katalog-Import deterministisch
-   * vergeben). Stabil über Umbenennungen hinweg — deshalb die `id` im
-   * Merchant-Center-Feed (lib/seo/merchant-feed.ts). Nicht gepflegt -> undefined.
-   */
+  /** Bleibt beim Umbenennen gleich, darum die `id` im Merchant-Feed. */
   sku?: string;
-  /**
-   * Farbe aus einer Produktoption «Farbe»/«Color», falls das Produkt eine
-   * führt. Nur für den Merchant-Center-Feed; die Produktseite zeigt Optionen
-   * über den Variantentitel.
-   */
+  /** Nur für den Merchant-Feed. */
   color?: string;
-  /** Material der Variante (Medusa `variant.material`), sonst undefined. */
   material?: string;
 }
 
@@ -107,50 +68,35 @@ export interface ProductView {
   description: string;
   categoryHandle: CategoryHandle;
   currency: string;
-  /** Cheapest variant price — what the card shows. */
+  /** Günstigste Variante. */
   price: number;
   compareAt?: number;
   variants: ProductVariantView[];
   /**
-   * Name der Produktoption, nach der sich die Varianten unterscheiden
-   * («Grösse», «Verpackungseinheit»), wenn das Produkt genau eine führt.
-   * Steuert Beschriftung und Art der Variantenwahl (lib/variant-control.ts).
+   * Nur wenn das Produkt genau eine Option hat; steuert die Variantenwahl
+   * (lib/variant-control.ts).
    */
   optionTitle?: string;
   images: string[];
-  /** Editorially featured on the landing page. */
   featured: boolean;
-  /** Material des Produkts (Medusa `product.material`), wenn gepflegt. */
   material?: string;
   /**
-   * Bezeichnung und Foto je Preisstufe aus dem Admin-Widget «Preistabelle»
-   * (product.metadata.preistabelle), Schlüssel = «ab»-Menge. Leer, wenn nichts
-   * gepflegt ist — dann heissen die Chips «24 Stück» und die Galerie bleibt
-   * in ihrer normalen Reihenfolge.
+   * Bezeichnung und Foto je Stufe aus dem Admin-Widget «Preistabelle»; Schlüssel ist die
+   * «ab»-Menge.
    */
   tierExtras?: Record<number, { label?: string; image?: string }>;
-  /**
-   * Letzte Änderung (ISO 8601) aus Medusa `updated_at` von Produkt und
-   * Varianten — für `<lastmod>` in der Sitemap. Unbekannt -> undefined.
-   */
+  /** ISO 8601, für `<lastmod>` in der Sitemap. */
   updatedAt?: string;
 }
 
-/** A line in the local (pre-backend) cart. */
 export interface CartLine {
   variantId: string;
   productHandle: string;
   title: string;
   variantTitle: string;
-  /**
-   * Unit price at quantity 1. Kept for lines without tiers; with `tiers` set
-   * the displayed unit price is derived from the quantity instead, so the
-   * drawer cannot drift from what Medusa charges at checkout.
-   */
   price: number;
   compareAt?: number;
   quantity: number;
-  /** Copied from the variant so the cart can reprice itself on quantity change. */
   tiers?: PriceTier[];
   unitsPerPack?: number;
 }

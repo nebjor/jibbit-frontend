@@ -1,17 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Der Rückweg vom zahls.ch-Plugin hat keine Zahlungsreferenz in der URL —
- * die gesamte Wahrheit muss aus `cart.complete()` kommen. Diese Tests pinnen
- * die drei Antworten von `completePendingOrder()`:
- *
- *   order    complete lieferte eine Bestellung → Cookie weg, ID zurück
- *   pending  complete scheiterte (unbezahlt / Backend weg) → Cookie BLEIBT
- *   missing  kein Cart-Cookie → nichts abzuschliessen
- *
- * Entscheidend ist, dass `pending` den Warenkorb NIE wegräumt: der Kunde darf
- * nach einer hängenden Bestätigung nicht mit leerem Korb dastehen.
- */
+/** Entscheidend: `pending` räumt den Warenkorb NIE weg. */
 
 const state: {
   cartId: string | null;

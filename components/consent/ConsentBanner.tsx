@@ -6,23 +6,12 @@ import { useDialogFocus } from "./useDialogFocus";
 import styles from "./ConsentBanner.module.css";
 
 /**
- * Cookie-Hinweis mit echter Wahl.
- *
- * ABLEHNEN IST GENAU SO LEICHT WIE ANNEHMEN: beide Knöpfe stehen
- * nebeneinander, gleich gross, gleich gestaltet — kein verstecktes
- * «Einstellungen»-Labyrinth, keine drei Klicks bis zum Nein. Ein Banner,
- * bei dem nur «Alle annehmen» prominent ist, wäre in der EU angreifbar
- * (Stichwort Dark Pattern) und hier schlicht unehrlich.
- *
- * Escape und Klick auf den Scrim schliessen OHNE Entscheidung: es wird
- * kein Cookie geschrieben, Analyse bleibt aus (keine Einwilligung = nein),
- * und der Hinweis kommt beim nächsten vollen Seitenaufruf wieder. So kann
- * man z. B. erst die Datenschutzerklärung lesen, ohne zu einer Wahl
- * gezwungen zu sein.
- *
- * Im Modus «settings» (Footer-Link «Cookie-Einstellungen») zeigt derselbe
- * Dialog zusätzlich die aktuell gespeicherte Wahl — das ist der Widerruf:
- * «Nur notwendige» überschreibt eine früher erteilte Einwilligung sofort.
+ * Ablehnen muss so leicht sein wie Annehmen: gleiche Grösse, gleiche Gestaltung,
+ * nebeneinander.
+ * Escape und Klick daneben schliessen OHNE Entscheidung: kein Cookie, keine Analyse, und
+ * der Hinweis kommt wieder.
+ * Im Modus «settings» steht zusätzlich die gespeicherte Wahl; das ist der Weg zum
+ * Widerruf.
  */
 export function ConsentBanner({
   mode,
@@ -32,7 +21,7 @@ export function ConsentBanner({
   onClose,
 }: {
   mode: "initial" | "settings";
-  /** Nur im Settings-Modus relevant: aktuell gespeicherte Wahl (null = keine). */
+  /** Nur im Modus «settings»; `null` = keine Wahl. */
   currentAnalytics: boolean | null;
   onAcceptAll: () => void;
   onNecessaryOnly: () => void;
@@ -82,9 +71,7 @@ export function ConsentBanner({
           <Link
             href="/datenschutz"
             className={styles.more}
-            /* Navigieren heisst: erst lesen, noch nicht entscheiden. Der
-               Dialog geht zu, damit die Seite lesbar ist; gespeichert wird
-               nichts. */
+            /* Erst lesen, dann entscheiden: schliesst, ohne zu speichern. */
             onClick={onClose}
           >
             Details in der Datenschutzerklärung
@@ -101,7 +88,6 @@ export function ConsentBanner({
           </p>
         )}
 
-        {/* Gleichrangige Knöpfe: gleiche Grösse, gleiche Gestaltung. */}
         <div className={styles.actions}>
           <button
             type="button"

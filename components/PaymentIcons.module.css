@@ -8,8 +8,7 @@
   margin: 0;
 }
 
-/* Kachel: immer weiss (Markenfarben), gleich gross für alle Logos, mit
-   4 px Innenabstand; das Logo skaliert in die verbleibende Fläche. */
+/* Immer weiss, wegen der Markenfarben. */
 .badge {
   box-sizing: border-box;
   display: flex;
@@ -30,9 +29,7 @@
   }
 }
 
-/* Volle Innenfläche; preserveAspectRatio (Standard: meet) hält das
-   Seitenverhältnis. Die Marken-Klassen unten gleichen das optische Gewicht
-   an — breite Wortmarken etwas schmaler, kompakte Signets etwas niedriger. */
+/* Die Klassen der Marken unten gleichen das optische Gewicht an. */
 .svg {
   display: block;
   width: 100%;

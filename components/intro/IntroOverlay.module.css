@@ -1,20 +1,14 @@
-/* Erstbesuchs-Intro — Bewegungen. Auflage: es animieren AUSSCHLIESSLICH
-   transform und opacity (90–95 % der Besuche kommen vom Handy). Die
-   Dauern (--t-*) setzt IntroOverlay.tsx aus lib/intro/timings.ts; hier
-   stehen KEINE Zeiten. Phasenfolge: ebenfalls lib/intro/timings.ts. */
+/* Nur transform und opacity animieren, die meisten Besuche kommen vom Handy. Dauern
+   (--t-*) setzt IntroOverlay.tsx aus lib/intro/timings.ts. */
 
 .overlay {
   position: fixed;
   inset: 0;
-  /* Über der Seite und dem Cookie-Hinweis (290), aber UNTER der
-     Altersabfrage (500): sie ist Bedingung, das Intro nur Inszenierung —
-     regulär koexistieren beide ohnehin nie (lib/intro/starter.ts).
-     400 gehört dem Vor-Hydrations-Deckel (intro-global.css). */
+  /* Über dem Cookie-Hinweis (290) und dem Deckel (400), UNTER der Altersabfrage (500). */
   z-index: 410;
 }
 
-/* Weisse Fläche (Phase «white» — und Unterlage aller weiteren Phasen).
-   Beim Logo-Flug blendet sie auf, darunter steht die fertige Seite. */
+/* Beim Logo-Flug blendet sie auf, darunter steht die fertige Seite. */
 .bg {
   position: absolute;
   inset: 0;
@@ -34,9 +28,7 @@
   place-items: center;
 }
 
-/* ---- Joint: fliegt von unten links zur Mitte («jointIn»), brennt dort
-        («jointBurn», die Sprite-Schleife von PixelJoint läuft weiter) und
-        verschwindet unter der wachsenden Wolke («smokeGrow»). ----------- */
+/* Fliegt zur Mitte, brennt und verschwindet unter der Wolke. */
 .jointLayer {
   transform: translate(-70vw, 65vh) rotate(-35deg);
   transition:
@@ -57,10 +49,8 @@
   opacity: 0;
 }
 
-/* ---- Logo: taucht hinter der Wolke auf («logoReveal»), steht die zwei
-        Sekunden («logoHold») und fliegt dann per FLIP an seinen Platz im
-        Header («logoFlight» — transform setzt IntroOverlay.tsx inline,
-        zur Laufzeit gemessen). ------------------------------------------ */
+/* Taucht hinter der Wolke auf, steht und fliegt an seinen Platz. Das transform für den
+   Flug setzt IntroOverlay.tsx inline. */
 .logoBox {
   opacity: 0;
   transform-origin: center;
@@ -76,16 +66,9 @@
   opacity: 1;
 }
 
-/* Das Logo kommt beim Auftauchen leicht zu gross herein und setzt sich
-   waehrend «logoHold» auf seine Groesse — eine kleine, ruhige Bewegung.
-   WARUM: Vorher stand es die ganze Phase reglos; zwei Sekunden Stillstand
-   mitten in einer Animation lesen sich als Wartezeit, nicht als Inszenierung.
-   Die Phase ist jetzt kuerzer UND in Bewegung. Nur transform — laeuft auf der
-   Grafikeinheit, kostet auf schwachen Geraeten nichts.
-
-   In «logoFlight» darf diese Regel NICHT mehr greifen: dort setzt
-   IntroOverlay.tsx das transform inline (der zur Laufzeit gemessene
-   FLIP-Flug), und eine konkurrierende Klassenregel wuerde ihn verbiegen. */
+/* Das Logo setzt sich leicht, damit die Pause nicht wie Wartezeit wirkt. In
+   «logoFlight» darf die Regel NICHT greifen, sie verböge das gemessene
+   inline-transform. */
 .overlay[data-phase="logoReveal"] .logoBox {
   transform: scale(1.08);
 }

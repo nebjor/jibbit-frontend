@@ -1,17 +1,7 @@
 /**
- * CART OPERATIONS AGAINST MEDUSA — server-only.
- *
- * ══ WHY SERVER ACTIONS AND NOT A BROWSER SDK CLIENT ══════════════════════
- * The publishable key and the backend URL are not build-time constants in this
- * app: they come from the TenantConfig that `proxy.ts` resolves per request
- * from the `Host` header. A browser client would need them in the bundle, and a
- * SHARED multi-tenant bundle cannot carry any one tenant's key — that is the
- * exact leak `lib/medusa.ts` was rewritten to prevent. Everything therefore
- * goes through Server Actions: the key stays server-side, the browser talks
- * only to its own origin, and no CORS entry is needed per tenant domain.
- *
- * Every function returns a `CartActionResult`. Failures are values, not thrown
- * exceptions — a cart that cannot reach the backend must still render.
+ * Warenkorb gegen Medusa, nur über Server Actions: Publishable Key und Backend-Adresse
+ * hängen am Mandanten und dürfen nicht ins Browser-Bundle.
+ * Fehler sind Rückgabewerte, keine Exceptions; die Seite muss auch ohne Backend rendern.
  */
 
 import "server-only";
@@ -43,13 +33,9 @@ import {
 import { EMPTY_CART, type CartActionResult, type CartState } from "./types";
 
 /**
- * The field list for EVERY cart read and mutation response, so the shape never
- * varies by call site.
- *
- * Only `+`/`*` prefixed entries: those ADD to the route's defaults instead of
- * replacing them. `items.total` is the one that matters — it is NOT in the
- * defaults, and without it the drawer would have to multiply `unit_price` by
- * `quantity` itself, which can drift a rappen from `item_total`.
+ * Eine Feldliste für alle Aufrufe. Nur `+` und `*`, sie ergänzen Medusas Standardauswahl
+ * statt sie zu ersetzen. `items.total` fehlt dort und müsste sonst selbst gerechnet
+ * werden.
  */
 const CART_FIELDS =
   "+discount_total,+items.total,+items.original_total,*payment_collection,+customer_id,+shipping_methods.data";
@@ -67,18 +53,9 @@ function isNotFound(error: unknown): boolean {
 }
 
 /**
- * Fehler aus dem Medusa-SDK lesbar protokollieren.
- *
- * ⚠️ WARUM NICHT NUR `error.message`: Das JS-SDK wirft bei jedem
- * Serverfehler einen Error, dessen `message` schlicht «An unknown error
- * occurred.» lautet. Status und Ursache haengen als eigene Felder daran und
- * gingen bisher verloren — im Log stand dreimal dieselbe nichtssagende Zeile,
- * waehrend die eigentliche Auskunft danebenlag.
- *
- * Ausgegeben werden deshalb zusaetzlich `status` und alles, was das SDK an
- * Serverantwort mitfuehrt. KEINE Kopfzeilen und kein Anfragerumpf: dort
- * stecken Publishable Key und Adressdaten, und Containerlogs werden
- * weitergereicht, archiviert und in Fehlerberichte kopiert.
+ * Das SDK meldet jeden Serverfehler als «An unknown error occurred.»; Status und Antwort
+ * hängen als eigene Felder daran.
+ * Nie Kopfzeilen oder Anfragerumpf loggen: dort stehen Schlüssel und Adressdaten.
  */
 function logCartError(where: string, error: unknown) {
   const parts: string[] = [
@@ -120,23 +97,11 @@ async function cartContext(): Promise<CartContext | null> {
   return { tenant, sdk: getSdkForTenant(tenant) };
 }
 
-// ---------------------------------------------------------------------------
-// Reading
-// ---------------------------------------------------------------------------
-
 /**
- * The current cart, or an empty one.
- *
- * READ-ONLY BY DESIGN: this is what the root layout calls on every render, and
- * `cookies().set()` throws outside a Server Action. So no cookie is written and
- * NO CART IS CREATED here — an unknown or expired id simply yields an empty
- * cart, and the next mutation creates a fresh one.
+ * Nur lesend, weil das Layout es bei jedem Rendern aufruft und `cookies().set()` dort
+ * wirft. Eine unbekannte ID ergibt einen leeren Warenkorb.
  */
-/**
- * Legt den Bestand auf die Positionen (lib/cart/availability.ts). Ein Fehler
- * hier darf den Warenkorb nie blockieren: dann bleibt er unverändert und
- * Medusa prüft beim Abschluss verbindlich.
- */
+/** Ein Fehler hier darf den Warenkorb nie blockieren; Medusa prüft beim Abschluss. */
 export async function withStock(
   sdk: Medusa,
   state: CartState,
@@ -166,11 +131,9 @@ export async function readCartState(): Promise<CartState> {
     const { cart: geladen } = await ctx.sdk.store.cart.retrieve(cartId, {
       fields: CART_FIELDS,
     });
-    // A cart that has been completed is an order now. Showing its lines would
-    // invite the customer to "check out" something they already bought.
+    // Ein abgeschlossener Warenkorb ist eine Bestellung.
     if (geladen.completed_at) return EMPTY_CART;
-    // Aktion nachziehen, falls der Warenkorb älter ist als sie (oder sie
-    // überlebt hat): Medusa rechnet Promotionen nur beim Schreiben neu.
+    // Medusa rechnet Aktionen nur beim Schreiben neu (./aktion.ts).
     const cart = await refreshAktionIfNeeded(ctx.sdk, geladen, CART_FIELDS);
     return await withStock(ctx.sdk, toCartState(cart));
   } catch (error) {
@@ -179,7 +142,7 @@ export async function readCartState(): Promise<CartState> {
   }
 }
 
-/** Internal: the live cart plus its id, creating one if needed. Actions only. */
+/** Legt bei Bedarf einen an, nur für Actions. */
 async function getOrCreateCart(
   ctx: CartContext,
 ): Promise<{ id: string; state: CartState }> {
@@ -191,11 +154,10 @@ async function getOrCreateCart(
         fields: CART_FIELDS,
       });
       if (!cart.completed_at) return { id: cart.id, state: toCartState(cart) };
-      // Completed — fall through and start a new cart below.
+      // Abgeschlossen: unten einen neuen beginnen.
     } catch (error) {
       if (!isNotFound(error)) throw error;
-      // Unknown id: the backend was reset, or the cookie survived a tenant
-      // change. Start over rather than failing every mutation forever.
+      // Unbekannte ID (Backend zurückgesetzt, anderer Mandant): neu beginnen.
     }
   }
 
@@ -208,10 +170,6 @@ async function getOrCreateCart(
   return { id: cart.id, state: toCartState(cart) };
 }
 
-// ---------------------------------------------------------------------------
-// Recovering a cart blocked by unavailable items
-// ---------------------------------------------------------------------------
-
 export interface RecoveredCart {
   id: string;
   state: CartState;
@@ -219,9 +177,8 @@ export interface RecoveredCart {
 }
 
 /**
- * Replaces a cart blocked by dead lines (lib/cart/recover.ts) and points the
- * cookie at the new one. Null when `error` is something else or the rebuild
- * fails. Server Actions only.
+ * Ersetzt einen blockierten Warenkorb (./recover.ts) samt Cookie. `null`, wenn der
+ * Fehler andere Gründe hat oder es misslingt.
  */
 export async function recoverStaleCart(
   ctx: CartContext,
@@ -239,7 +196,7 @@ export async function recoverStaleCart(
     });
     if (stale.completed_at) return null;
 
-    // The refused variant was the one being added, not one in the cart.
+    // Abgelehnt wurde die neue Variante, keine im Warenkorb.
     const inCart = new Set((stale.items ?? []).map((i) => i.variant_id));
     if (knownDead.length > 0 && !knownDead.some((v) => inCart.has(v))) {
       return null;
@@ -268,15 +225,10 @@ export async function recoverStaleCart(
 }
 
 function failureMessage(error: unknown, state?: CartState): string {
-  // Zu wenig Bestand: Artikel und verfügbare Menge nennen (lib/cart/stock-error.ts).
   const stock = describeInsufficientInventory(error, state?.lines ?? []);
   if (stock) return stock;
   return staleVariantIds(error) !== null ? UNAVAILABLE_ITEM : describeCartFailure(error);
 }
-
-// ---------------------------------------------------------------------------
-// Mutating
-// ---------------------------------------------------------------------------
 
 async function applyMutation(
   ctx: CartContext,
@@ -303,8 +255,7 @@ async function applyMutation(
     }
     case "delete": {
       await ctx.sdk.store.cart.deleteLineItem(cartId, mutation.itemId);
-      // The delete response carries a differently shaped payload, so re-read
-      // rather than adapt a second shape.
+      // Die Antwort aufs Löschen hat eine andere Form.
       const { cart } = await ctx.sdk.store.cart.retrieve(cartId, {
         fields: CART_FIELDS,
       });
@@ -316,11 +267,8 @@ async function applyMutation(
 }
 
 /**
- * Run one planned mutation and hand back the resulting cart.
- *
- * `plan` receives the CURRENT server-side cart, not a client snapshot — the
- * client's idea of the cart can be stale, and `lib/cart/plan.ts` explains in
- * detail what a mis-planned add costs (CHF 60.00 for a CHF 33.60 basket).
+ * `plan` bekommt den Stand vom Server, nicht den des Browsers: der kann veraltet sein
+ * (./plan.ts).
  */
 async function mutate(
   plan: (cart: CartState) => CartMutation,
@@ -372,8 +320,7 @@ async function applyPlan(
   const next = await applyMutation(ctx, id, mutation);
   if (!next) return state;
 
-  // See planCorrectionAfterCreate: a create that Medusa merged into an
-  // existing line keeps the price it calculated for the delta quantity.
+  // Siehe planCorrectionAfterCreate.
   if (mutation.kind === "create") {
     const line = next.lines.find((l) => l.variantId === mutation.variantId);
     const correction = planCorrectionAfterCreate(line, mutation.quantity);
@@ -410,7 +357,7 @@ export function removeCartLine(variantId: string): Promise<CartActionResult> {
   return mutate((cart) => planRemove(cart.lines, variantId), "removeLine");
 }
 
-/** Empties the cart line by line — Medusa has no "clear cart" route. */
+/** Medusa hat keine Route zum Leeren. */
 export async function clearCart(): Promise<CartActionResult> {
   const ctx = await cartContext();
   const cartId = await readCartId();
@@ -422,9 +369,7 @@ export async function clearCart(): Promise<CartActionResult> {
       try {
         await ctx.sdk.store.cart.deleteLineItem(cartId, line.id);
       } catch (error) {
-        // The snapshot was taken before this loop's turn in the queue, so a
-        // line can already be gone — another tab, a "remove" that landed
-        // first. That is the outcome we wanted anyway; anything else is real.
+        // Schon weg, etwa durch einen zweiten Tab: genau das war gewollt.
         if (!isNotFound(error)) throw error;
       }
     }
@@ -434,7 +379,7 @@ export async function clearCart(): Promise<CartActionResult> {
     return { ok: true, cart: toCartState(cart) };
   } catch (error) {
     logCartError("clear", error);
-    // A blocked cart cannot be emptied line by line; drop it instead.
+    // Ein blockierter Warenkorb lässt sich nicht zeilenweise leeren.
     if (staleVariantIds(error) !== null) {
       await clearCartId();
       return { ok: true, cart: EMPTY_CART };
@@ -442,10 +387,6 @@ export async function clearCart(): Promise<CartActionResult> {
     return { ok: false, message: describeCartFailure(error), cart: await readCartState() };
   }
 }
-
-// ---------------------------------------------------------------------------
-// Shared with the checkout layer
-// ---------------------------------------------------------------------------
 
 export {
   CART_FIELDS,
@@ -457,7 +398,6 @@ export {
 };
 export type { CartContext };
 
-/** The cart id, or null. Checkout steps operate on an existing cart only. */
 export async function currentCartId(): Promise<string | null> {
   return readCartId();
 }

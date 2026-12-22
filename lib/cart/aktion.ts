@@ -1,36 +1,17 @@
 /**
- * Aktion im Warenkorb nachziehen: reine Entscheidung (kein Server-Zugriff).
- *
- * ══ WARUM ES DAS BRAUCHT ═════════════════════════════════════════════════
- * Medusa berechnet automatische Promotionen nur, wenn der Warenkorb
- * GESCHRIEBEN wird (Position hinzufügen/ändern, `POST /store/carts/:id`) —
- * nie bei einem `GET`. Ein Warenkorb, der vor dem Start einer Aktion
- * entstanden ist, bleibt deshalb ohne Rabatt, bis die Kundin etwas ändert.
- * Umgekehrt trägt ein Warenkorb, der während der Aktion entstand, den Rabatt
- * auch nach deren Ende weiter und würde ihn bei der Zahlung abziehen.
- *
- * Die Aktionen kommen aus `getAktionen()` (laufende, automatische Promotionen,
- * 60 s gecacht). Verglichen wird in BEIDE Richtungen:
- *   - eine laufende Aktion auf alle Artikel fehlt im Warenkorb  -> nachziehen
- *   - der Warenkorb trägt eine automatische Aktion, die nicht mehr läuft
- *                                                            -> nachziehen
- *
- * Teilsortiment-Aktionen zählen nur in der zweiten Richtung: ob sie auf diesen
- * Warenkorb passen, entscheiden Medusas Regeln — ein Fehlen ist dort normal.
- *
- * SCHUTZ VOR SCHLEIFEN: Nach dem Nachziehen steht in `metadata.aktion_geprueft`,
- * gegen welchen Stand der Aktionen geprüft wurde. Liefert Medusa trotzdem keinen
- * Rabatt (Regeln nicht erfüllt), wird derselbe Stand nicht erneut gebucht.
+ * Medusa rechnet automatische Rabatte nur beim SCHREIBEN. Ein älterer Warenkorb bekäme
+ * die Aktion nie, und einer aus der Aktion behielte sie nach deren Ende. Darum hier der
+ * Vergleich in beide Richtungen.
+ * Aktionen auf ein Teilsortiment zählen nur beim Entfernen: ob sie passen, weiss Medusa.
+ * Der Marker in `metadata` hält den geprüften Stand fest und verhindert Schleifen.
  */
 
 import type { Aktion } from "@/lib/aktionen";
 
-/** Metadata-Schlüssel mit dem zuletzt geprüften Stand der Aktionen. */
 export const AKTION_MARKER = "aktion_geprueft";
-/** Zeitpunkt der letzten Prüfung (nur zur Fehlersuche). */
+/** Nur zur Fehlersuche. */
 export const AKTION_MARKER_ZEIT = "aktion_geprueft_am";
 
-/** Der Teil eines Medusa-Warenkorbs, den die Entscheidung liest. */
 export interface AktionCartLike {
   items?: readonly unknown[] | null;
   promotions?: readonly { code?: string | null; is_automatic?: boolean | null }[] | null;
@@ -80,7 +61,6 @@ export function pruefeAktion(
   const abgelaufen = [...imWarenkorb].some((code) => !aktiveCodes.has(code));
   if (!fehlt && !abgelaufen) return { nachziehen: false, stand };
 
-  // Gegen diesen Stand schon geprüft: Medusa hat entschieden, nicht erneut buchen.
   if (cart.metadata?.[AKTION_MARKER] === stand) return { nachziehen: false, stand };
 
   return { nachziehen: true, stand };

@@ -1,11 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Root-Metadaten: das `robots`-Meta-Tag folgt dem Schalter SITE_INDEXABLE
- * (lib/seo/indexing.ts), und die kanonische Basis ist in BEIDEN Zuständen
- * die Domain des aufgelösten Mandanten — relative Canonicals der Seiten
- * (app/products/[handle]/page.tsx) zeigen auf Staging also nie auf die
- * Produktion.
+ * Die kanonische Basis ist immer die Domain des Mandanten; auf Staging zeigt also nichts
+ * auf die Produktion.
  */
 
 vi.mock("@/lib/tenant/context", () => ({

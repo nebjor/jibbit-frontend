@@ -2,19 +2,12 @@ import Link from "next/link";
 import type { CategoryContent } from "@/lib/content/kategorien";
 import styles from "./CategoryText.module.css";
 
-/**
- * Der Textteil unter dem Raster einer Kategorie: Ratgebertext, FAQ und
- * Verweise auf die übrigen Kategorien (innere Verlinkung mit Linktexten, die
- * sagen, was dahinter liegt). Reines Server-Markup, alles steht im
- * ausgelieferten HTML. Die FAQ ist dieselbe Liste wie im FAQPage-Schema
- * (lib/seo/faq-jsonld.ts) — sichtbar und wortgleich.
- */
+/** Die FAQ muss wortgleich mit dem FAQPage-Schema sein (lib/seo/faq-jsonld.ts). */
 export function CategoryText({
   content,
   others,
 }: {
   content: CategoryContent;
-  /** Die anderen Kategorien: Adresse und Linktext. */
   others: { href: string; label: string }[];
 }) {
   const { sections, faqs } = content;

@@ -7,10 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/**
- * Landeplatz, wenn die Zahlung auf der zahls.ch-Bezahlseite scheitert.
- * Der Warenkorb besteht weiter — der Kunde kann es direkt nochmals versuchen.
- */
+/** Nach einer gescheiterten Zahlung bei zahls.ch. Der Warenkorb besteht weiter. */
 export default function CheckoutFailedPage() {
   return (
     <div className={styles.confirmation}>

@@ -3,19 +3,8 @@ import type { CartState } from "@/lib/cart/types"
 import { EMPTY_CART } from "@/lib/cart/types"
 
 /**
- * Die Zugangsprüfung der Kasse — der Kern der Kontopflicht.
- *
- * Geprüft wird das echte Server Component (`app/checkout/page.tsx`) mit
- * Attrappen für Cart, Sitzung und Kundenkonto:
- *
- *   - Ohne Sitzung und mit Kontopflicht: Umleitung zur Anmeldung, und zwar
- *     mit `?next=/checkout` — der Rückweg an GENAU dieselbe Stelle.
- *   - Der Warenkorb wird auf diesem Weg NIE angefasst: die Seite liest ihn
- *     nur. Ein Kunde, der sich anmelden muss und dabei den vollen Warenkorb
- *     verliert, wäre schlimmer als gar keine Kontopflicht.
- *   - Mit Sitzung und hinterlegter Adresse: der Adressschritt kommt
- *     ausgefüllt an (Vorausfüll-Props am CheckoutFlow).
- *   - Schalter aus: alles wie früher, keine Umleitung.
+ * Kontopflicht an der Kasse: Umleitung mit Rückweg `?next=/checkout`, und der Warenkorb
+ * bleibt dabei unangetastet.
  */
 
 class RedirectSignal extends Error {
@@ -37,8 +26,7 @@ const mocks = vi.hoisted(() => ({
   getAddresses: vi.fn(),
 }))
 
-// Nur Lesefunktionen werden hier bereitgestellt — die Seite importiert keine
-// einzige Cart-Mutation. Würde sie eine aufrufen, fiele der Test hart um.
+// Nur Lesefunktionen: riefe die Seite eine Änderung auf, fiele der Test um.
 vi.mock("@/lib/cart/server", () => ({ readCartState: mocks.readCartState }))
 vi.mock("@/lib/auth/session", () => ({ readSessionToken: mocks.readSessionToken }))
 vi.mock("@/lib/auth/customer", () => ({
@@ -55,12 +43,7 @@ const { TrackCheckoutStarted } = await import(
   "@/components/analytics/TrackCheckoutStarted"
 )
 
-/**
- * Die Seite rendert seit dem PostHog-Einbau ein Fragment:
- * [TrackCheckoutStarted, CheckoutFlow]. Die Zugangs- und Vorausfüll-Tests
- * interessieren sich weiter für die Props des CheckoutFlow — dieser Helfer
- * fischt sie aus dem Fragment.
- */
+/** Die Seite rendert ein Fragment; das hier holt die Props eines Kindes heraus. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function childProps(el: any, type: unknown) {
   const children = Array.isArray(el.props.children)
@@ -75,7 +58,6 @@ function flowProps(el: any) {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-/** Ein voller Warenkorb, wie ihn readCartState liefern würde. */
 const VOLLER_KORB: CartState = {
   ...EMPTY_CART,
   id: "cart_1",
@@ -138,8 +120,6 @@ describe("Kasse — Zugangsprüfung", () => {
   it("fasst den Warenkorb bei der Umleitung nicht an — nur lesen", async () => {
     setup({ session: null })
     await CheckoutPage().catch(() => undefined)
-    // Genau EIN lesender Zugriff; Mutationen sind gar nicht erst importierbar
-    // (der Modul-Mock oben stellt nur readCartState bereit).
     expect(mocks.readCartState).toHaveBeenCalledTimes(1)
   })
 
@@ -163,8 +143,7 @@ describe("Kasse — Zugangsprüfung", () => {
   })
 
   it("gibt der Analyse nur Zahlen und Handles mit — nie E-Mail oder Adresse", async () => {
-    // Der Cart trägt hier E-Mail und Adresse; das Analyse-Kind darf davon
-    // nichts sehen (lib/analytics/events.ts erklärt, warum).
+    // Das Analyse-Kind darf E-Mail und Adresse nicht sehen (lib/analytics/events.ts).
     setup({
       session: "token",
       cart: {
@@ -213,9 +192,7 @@ describe("Kasse — Vorausfüllen aus dem Konto", () => {
   })
 
   it("nach Anmeldung mit vollem Warenkorb: Korb unverändert UND Adresse ausgefüllt", async () => {
-    // Der Rückweg aus der Anmeldung: gleiche Seite, jetzt mit Sitzung. Der
-    // Warenkorb kommt unangetastet aus dem Cookie/Backend, die Adresse aus
-    // dem Konto — genau der Zustand, für den die Kontopflicht gebaut wurde.
+    // Rückweg aus der Anmeldung.
     setup({ session: "token" })
     mocks.getCurrentCustomer.mockResolvedValue(KUNDIN)
     mocks.getAddresses.mockResolvedValue([KONTO_ADRESSE])

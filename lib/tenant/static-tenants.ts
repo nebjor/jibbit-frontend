@@ -5,45 +5,19 @@ import { normalizeHost } from "./resolve-host";
 import { THEME_COLOR } from "@/lib/config";
 
 /**
- * Operator-provided tenant table, read from the `STATIC_TENANTS` env var.
- *
- * WHY THIS EXISTS
- * The control plane resolves tenants that were provisioned through the
- * platform. jibbit.ch itself is not one of them — it is the shop that existed
- * before the platform did, and it must be able to run on a box where no
- * control plane is deployed at all. Without this, a production build answers
- * every request with 404, because `resolveLocalFallbackTenant()` is hard
- * disabled whenever `NODE_ENV === "production"` (deliberately — see
- * local-fallback.ts).
- *
- * WHAT IT DOES NOT DO
- * It is NOT a default tenant. Entries are keyed by exact host, and a host
- * that appears in no entry still falls through to the control plane and then
- * to 404. The rule "an unknown host must never be served someone else's
- * store" is untouched: this table can only ever *add* known hosts.
- *
- * Format — a JSON array, each entry a TenantConfig plus optional `aliases`:
- *
- *   STATIC_TENANTS='[{
- *     "id": "jibbit",
- *     "host": "jibbit.ch",
- *     "aliases": ["www.jibbit.ch"],
- *     "backendUrl": "http://medusa:9000",
- *     "publishableKey": "pk_...",
- *     "theme": { "storeName": "jibbit", "domain": "jibbit.ch", "themeColor": "#F6F5F3" }
- *   }]'
- *
- * Server-only, and deliberately NOT prefixed `NEXT_PUBLIC_`: it carries a
- * publishable key per tenant, and a shared multi-tenant bundle must never
- * bake any single tenant's configuration into the client JS.
+ * Mandanten aus der Variable `STATIC_TENANTS` (Format: .env.example). jibbit.ch läuft
+ * darüber, ohne Control Plane.
+ * KEIN Ersatz-Mandant: die Tabelle kann bekannte Hosts nur ergänzen, alles andere bleibt
+ * 404.
+ * Ohne `NEXT_PUBLIC_`, damit kein Schlüssel eines Mandanten im gemeinsamen Bundle
+ * landet.
  */
 
 export interface StaticTenantEntry extends TenantConfig {
-  /** Extra hosts served by the same config, e.g. the www variant. */
+  /** Weitere Hosts mit derselben Konfiguration, z. B. www. */
   aliases?: string[];
 }
 
-/** host (normalized) -> config. Built once per process. */
 type TenantIndex = Map<string, TenantConfig>;
 
 let cached: TenantIndex | null = null;
@@ -57,9 +31,7 @@ export function parseStaticTenants(raw: string | undefined): TenantIndex {
   try {
     parsed = JSON.parse(raw);
   } catch (err) {
-    // Loud, but not fatal: a malformed table must not take the process down.
-    // Every host then falls through to the control plane / 404, which is the
-    // safe direction to fail in.
+    // Laut, aber nicht tödlich: eine kaputte Tabelle ergibt 404, nie einen fremden Shop.
     console.error(
       `[tenant] STATIC_TENANTS is not valid JSON — ignoring it. ${
         err instanceof Error ? err.message : String(err)
@@ -102,8 +74,7 @@ export function parseStaticTenants(raw: string | undefined): TenantIndex {
     for (const host of [entry.host!, ...(entry.aliases ?? [])]) {
       const key = normalizeHost(host);
       if (!key) continue;
-      // The alias keeps its own `host` so canonical URLs and logs report the
-      // host that was actually requested, not the primary one.
+      // Behält den eigenen `host`, damit Logs den angefragten Host zeigen.
       index.set(key, { ...config, host: key });
     }
   }
@@ -111,7 +82,6 @@ export function parseStaticTenants(raw: string | undefined): TenantIndex {
   return index;
 }
 
-/** The configured tenant for `rawHost`, or null when it is not in the table. */
 export function resolveStaticTenant(rawHost: string): TenantConfig | null {
   const raw = process.env.STATIC_TENANTS;
   if (cached === null || cachedFrom !== raw) {

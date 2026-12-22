@@ -6,11 +6,6 @@ import { SHIPPING } from "@/lib/config";
 import { ShippingSplitNote } from "./ShippingSplitNote";
 import styles from "./FreeShippingMeter.module.css";
 
-/**
- * "Noch CHF X bis Gratisversand" — the single strongest AOV lever in the cart.
- * Reads straight off local cart state. Nichts davon bei Abholung im Laden:
- * Dort gibt es keinen Versand, den man freischalten könnte.
- */
 export function FreeShippingMeter() {
   const { subtotal, remainingForFreeShipping, freeShippingProgress, count, pickup } =
     useCart();

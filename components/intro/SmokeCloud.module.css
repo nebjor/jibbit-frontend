@@ -1,23 +1,7 @@
-/* Rauchwolke — Austauschstelle, Vertrag siehe SmokeCloud.tsx.
-   Farbe: --c-smoke (kräftiger dunkler Rauchton) und --c-muted für helle
-   Schlieren, beides aus tokens.css — hier steht bewusst kein Literal,
-   damit ein Colorway-Wechsel die Wolke mitnimmt.
-
-   Aufbau (von unten nach oben):
-     .cover   deckende Fläche, inset: 0 — garantiert die VOLLSTÄNDIGE
-              Deckung auf jedem Seitenverhältnis, unabhängig von der
-              Schwaden-Geometrie. Sie ist mit Verzögerung + verkürzter
-              Dauer sicher VOR Ende von smokeGrow voll da.
-     .puff…   fünf versetzte Schwaden: eigene Grösse, Startposition,
-              Drehung und Verzögerung — sie quellen nacheinander auf,
-              statt synchron aufzupoppen, und ihre unregelmässigen
-              Verlaufs-Ränder machen die Silhouette wolkig.
-     .wisp…   zwei helle Schlieren (--c-muted), die durch den dunklen
-              Rauch nach oben ziehen — Dichteunterschiede im Innern.
-
-   Auflage fürs Handy: AUSSCHLIESSLICH transform und opacity animieren.
-   Alle Dauern sind Bruchteile der --t-*-Variablen aus timings.ts;
-   Verzögerung + Dauer bleiben pro Element immer kleiner als die Phase. */
+/* .cover deckt auf jedem Seitenverhältnis alles ab, .puff sind die Schwaden, .wisp
+   helle Schlieren darin.
+   Nur transform und opacity animieren. Verzögerung plus Dauer müssen je Element kürzer
+   bleiben als die Phase. Farben nur aus tokens.css. */
 
 .smoke {
   position: absolute;
@@ -37,9 +21,7 @@
   display: none;
 }
 
-/* Die deckende Fläche garantiert «füllt den ganzen Bildschirm» auf jedem
-   Seitenverhältnis. Verzögerung 0.1 + Dauer 0.85 = 0.95 der Phase: sie
-   ist voll deckend, BEVOR die Maschine nach logoReveal weiterschaltet. */
+/* 0.1 + 0.85 = 0.95 der Phase: voll deckend, BEVOR logoReveal beginnt. */
 .cover {
   position: absolute;
   inset: 0;
@@ -53,8 +35,6 @@
 .smoke[data-state="fade"] .cover {
   opacity: 1;
 }
-
-/* --- Schwaden ---------------------------------------------------------- */
 
 .puff {
   --from: translate(0, 8vmax) scale(0);
@@ -133,16 +113,11 @@
   transform: var(--grown);
 }
 
-/* Beim Verziehen treiben die Schwaden weiter nach oben und wachsen leicht —
-   die kleine Zusatz-Translation wird pro Schwade mitgedreht und mitskaliert
-   und streut so von selbst. Die Verzögerungen sind hier aus (Shorthand +
-   höhere Spezifität), damit alles binnen --t-logo-reveal fertig ist. */
+/* Ohne Verzögerung, damit alles innerhalb von --t-logo-reveal fertig ist. */
 .smoke[data-state="fade"] .puff {
   transform: var(--grown) translate(0, -7vmax) scale(1.06);
   transition: transform var(--t-logo-reveal) var(--ease);
 }
-
-/* --- Helle Schlieren ---------------------------------------------------- */
 
 .wisp {
   --w-from: translate(-9vmax, 20vmax) scale(0.5) rotate(-6deg);

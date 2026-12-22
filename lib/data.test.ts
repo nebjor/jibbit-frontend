@@ -12,7 +12,7 @@ const sdk = {
   },
 };
 
-// Der Datencache braucht die Next-Laufzeit; im Test läuft die Funktion direkt.
+// Der Datencache braucht die Next-Laufzeit.
 vi.mock("next/cache", () => ({
   unstable_cache: <T extends (...a: never[]) => unknown>(fn: T) => fn,
 }));
@@ -65,10 +65,7 @@ describe("catalog with the backend down", () => {
   });
 });
 
-/**
- * Das ganze Sortiment, seitenweise. Die frühere feste Obergrenze von 100
- * hätte das 101. Produkt still aus Sitemap und Merchant-Feed fallen lassen.
- */
+/** Alle Seiten holen, sonst fehlen Produkte still in Sitemap und Merchant-Feed. */
 describe("catalog beyond one page", () => {
   const page = (from: number, size: number) =>
     Array.from({ length: size }, (_, i) => ({
@@ -78,7 +75,6 @@ describe("catalog beyond one page", () => {
       variants: [],
     }));
 
-  /** Die Abfragen, mit denen die Store-API aufgerufen wurde. */
   const queries = () =>
     (sdk.store.product.list.mock.calls as unknown[][]).map(
       ([q]) => q as { limit: number; offset: number },
@@ -144,7 +140,7 @@ describe("catalog beyond one page", () => {
   });
 });
 
-/** Aktionsbanner: nie ein Fehler, höchstens kein Banner. */
+/** Nie ein Fehler, höchstens kein Banner. */
 describe("getAktionen", () => {
   beforeEach(() => {
     vi.spyOn(console, "warn").mockImplementation(() => {});

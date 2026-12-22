@@ -3,15 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Vertragstests auf dem QUELLTEXT (vitest läuft in Node, kein DOM) für die
- * Lieferwahl in der Kasse — Lieferung oder Abholung im Laden:
- *
- *  1. Die Wahl ist eine echte Radiogruppe (ein `name`), nicht zwei Knöpfe.
- *  2. Bei Abholung verschwinden die Adressfelder, der Abholort erscheint,
- *     das Telefon wird Pflicht.
- *  3. Die Übersicht und der Warenkorb nennen «Abholung» statt «Versand»,
- *     und der Gratisversand-Balken blendet sich aus.
- *  4. Nichts erkennt die Abholung am Namen der Medusa-Option.
+ * Prüft den QUELLTEXT, weil vitest ohne DOM läuft. Abholung wird nie am Namen der
+ * Lieferart erkannt.
  */
 
 function read(rel: string): string {
@@ -29,7 +22,6 @@ describe("CheckoutFlow — Lieferung oder Abholung", () => {
     expect(flow).toMatch(/name="delivery"/);
     expect(flow).toMatch(/deliveryOption\(\s*"shipping"/);
     expect(flow).toMatch(/deliveryOption\(\s*"pickup"/);
-    // Der Text kommt aus der Konfiguration, nicht aus der Komponente.
     expect(flow).toMatch(/PICKUP\.label/);
     expect(flow).toMatch(/PICKUP\.enabled/);
   });

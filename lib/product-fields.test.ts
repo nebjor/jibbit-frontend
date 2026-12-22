@@ -3,17 +3,8 @@ import { PRODUCT_FIELDS } from "./data";
 import { toVariantView } from "./adapters";
 
 /**
- * Regression: der Shop zeigte JEDEN Artikel als «ausverkauft», obwohl im Admin
- * tausend Stueck lagen.
- *
- * Ursache war keine falsche Logik, sondern eine Luecke in der Feldliste:
- * Medusa v2 liefert `inventory_quantity`, `manage_inventory` und
- * `allow_backorder` nur, wenn man sie ausdruecklich anfordert. Fehlen sie,
- * liest `toVariantView()` `undefined`, macht daraus 0 — und der Laden ist
- * leer. Ohne Warnung, ohne Fehlermeldung.
- *
- * Diese Tests halten beide Haelften fest: dass die Felder angefordert werden,
- * und was passiert, wenn sie es nicht werden.
+ * Medusa liefert die Bestandsfelder nur auf ausdrückliche Anfrage. Fehlen sie, gilt
+ * jeder Artikel still als ausverkauft.
  */
 describe("PRODUCT_FIELDS", () => {
   it("fordert die drei Felder an, an denen die Verfuegbarkeit haengt", () => {
@@ -73,7 +64,6 @@ describe("Verfuegbarkeit einer Variante", () => {
   });
 
   it("GENAU DIESER FALL war der Fehler: gar keine Bestandsfelder", () => {
-    // So sah die Antwort aus, solange die Felder nicht angefordert wurden.
     expect(variant({}).inStock).toBe(false);
   });
 });

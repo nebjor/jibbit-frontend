@@ -2,18 +2,12 @@ import { describe, expect, it } from "vitest";
 import { activeCategory } from "./nav";
 
 /**
- * Regressionsfall aus dem Live-Befund: Bei ausgewähltem „Filter & Tips"
- * waren drei Reiter gleichzeitig aktiv. Die Handles hier sind absichtlich
- * so gewählt, dass ein Teilstring-/Präfix-Vergleich („filter" in
- * „filter-tips") oder ein kollabiertes Auffang-Handle sofort auffliegen
- * würde.
- *
- * Der Katalog liegt inzwischen auf der Startseite — aktiv wird auf `/`
- * markiert, nicht mehr auf /shop (dort läuft nur noch die Umleitung).
+ * Die Handles sind absichtlich so gewählt, dass ein Vergleich nach Präfix («filter» in
+ * «filter-tips») auffliegt.
  */
 const HANDLES = ["papers", "filter", "filter-tips", "aschenbecher"] as const;
 
-/** Alle Nav-Einträge: "" steht für den „Alles"-Reiter. */
+/** "" steht für «Alles». */
 const NAV_ENTRIES = ["", ...HANDLES];
 
 function activeEntries(pathname: string, kategorie: string | null): string[] {
@@ -57,7 +51,6 @@ describe("activeCategory", () => {
   it("markiert ausserhalb des Katalogs nichts", () => {
     expect(activeCategory("/products/x", null, HANDLES)).toBeNull();
     expect(activeCategory("/checkout", "filter", HANDLES)).toBeNull();
-    // Die alte Shop-Adresse ist nur noch eine Umleitung — kein aktiver Reiter.
     expect(activeCategory("/shop", "filter", HANDLES)).toBeNull();
   });
 });

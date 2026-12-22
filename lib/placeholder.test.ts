@@ -24,10 +24,7 @@ describe("brandLabel", () => {
 });
 
 describe("kindLabel", () => {
-  /**
-   * Reihenfolge-Falle, dieselbe wie im Katalogimporteur: der Name enthält
-   * „Papers" UND „Filter" und ist ein Blättchen.
-   */
+  /** Enthält beide Wörter und ist ein Blättchen. */
   it("liest Papers vor Filter", () => {
     expect(kindLabel("OCB Premium KSS Papers mit Filter", "papers")).toBe("Papers");
   });
@@ -54,7 +51,7 @@ describe("kindLabel", () => {
   });
 });
 
-/** Dieser Wert geht als `brand` an Google — strenger als die Kachel. */
+/** Geht als `brand` an Google, darum strenger als die Kachel. */
 describe("knownBrand", () => {
   it("erkennt den Hersteller am Anfang des Titels", () => {
     expect(knownBrand("OCB Premium kurz")).toBe("OCB");

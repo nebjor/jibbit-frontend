@@ -5,20 +5,8 @@ import { readSessionToken } from "@/lib/auth/session"
 import styles from "../konto.module.css"
 
 /**
- * Der Zaun um den Kontobereich.
- *
- * WARUM HIER UND NICHT IN `proxy.ts`
- * Der Proxy löst für JEDE Anfrage den Mandanten auf und ist ausdrücklich nicht
- * der Ort für Logik ("not intended for slow data fetching", siehe die
- * Kommentare dort). Die Absicherung endet deshalb an dieser Route-Gruppe.
- * Ob auch die KASSE eine Anmeldung verlangt, entscheidet nicht dieser Zaun,
- * sondern der Schalter in `lib/checkout/account-requirement.ts` — geprüft in
- * `app/checkout/page.tsx`, mit Rückweg über `?next=/checkout`.
- *
- * Der Layout-Check ist die Bequemlichkeit für den Menschen davor, nicht die
- * Sicherheitsgrenze. Die liegt in jeder einzelnen Server Action (jede prüft
- * `readSessionToken()` selbst) und letztlich im Backend, das jedes Token bei
- * jedem Aufruf prüft. Ein gerendertes Layout ist keine Zugriffskontrolle.
+ * Nur Bequemlichkeit, keine Sicherheitsgrenze: jede Server Action prüft die Sitzung
+ * selbst, und das Backend prüft jedes Token.
  */
 export default async function KontoLayout({
   children,

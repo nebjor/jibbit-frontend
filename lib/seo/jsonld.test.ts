@@ -19,14 +19,9 @@ import { BUSINESS, SHIPPING, STORE } from "../config";
 import type { ProductVariantView, ProductView } from "../types";
 
 /**
- * Was hier geprüft wird, ist nicht die Form, sondern die AUSSAGE.
- *
- * Ein Schema ist eine Zusage an Google: dieser Preis, diese Verfügbarkeit,
- * diese Rückgabe. Hält sie nicht, kostet das Sichtbarkeit — und zwar ohne
- * Fehlermeldung irgendwo im Shop. Deshalb liegen die Testfälle auf den
- * Stellen, an denen eine falsche Zahl teuer wird: gerechnete Staffelpreise,
- * ausverkaufte Varianten, die Rückgaberegel, und die Frage, welcher Betrieb
- * auf einer fremden Mandantendomain überhaupt genannt werden darf.
+ * Jede Angabe hier ist eine Zusage an Google. Geprüft wird, wo eine falsche teuer wird:
+ * Staffelpreise, Verfügbarkeit, Rückgabe, und welcher Betrieb auf einer fremden Domain
+ * steht.
  */
 
 const DOMAIN = STORE.domain; // jibbit.ch — die eigene Domain
@@ -86,7 +81,7 @@ const product = (extra: Partial<ProductView> = {}): ProductView => ({
 const build = (extra: Partial<ProductView> = {}): any =>
   productJsonLd({ product: product(extra), domain: DOMAIN, host: HOST, now: NOW });
 
-/** Eine Packung = ein `Product`: die Varianten der Gruppe oder das Produkt selbst. */
+/** Die Varianten der Gruppe oder das Produkt selbst. */
 const packsOf = (node: any): any[] => node.hasVariant ?? [node];
 
 const pack = (node: any, sku: string): any =>
@@ -104,13 +99,13 @@ describe("Produkt — Form", () => {
     const node = build();
     expect(node["@type"]).toBe("ProductGroup");
     expect(node.productGroupID).toBe("angel-slim-filters-6mm-120stk");
-    // Googles geschlossene Liste — die Packungseinheit läuft als Grösse.
+    // Googles geschlossene Liste; die Packung läuft als Grösse.
     expect(node.variesBy).toEqual(["https://schema.org/size"]);
     expect(node.hasVariant.map((v: { "@type": string }) => v["@type"])).toEqual([
       "Product",
       "Product",
     ]);
-    // Die Gruppe selbst ist kein Angebot und trägt keine Artikelkennung.
+    // Die Gruppe selbst ist kein Angebot.
     expect(node.offers).toBeUndefined();
     expect(node.sku).toBeUndefined();
   });
@@ -123,7 +118,6 @@ describe("Produkt — Form", () => {
       "https://jibbit.ch/media/jibbit.ch/angel-slim.jpg",
     ]);
     expect(display.offers["@type"]).toBe("Offer");
-    // Pflichtfelder eines Händlereintrags.
     expect(display.offers.price).toBe("40.80");
     expect(display.offers.priceCurrency).toBe("CHF");
   });
@@ -140,11 +134,10 @@ describe("Produkt — Form", () => {
     expect(pack(node, "v_display").image).toEqual([
       "https://jibbit.ch/media/jibbit.ch/angel-box.jpg",
     ]);
-    // Ohne eigenes Bild: die Produktbilder — ohne das der ANDEREN Packung.
+    // Ohne eigenes Bild die Produktbilder, aber nicht das der ANDEREN Packung.
     expect(pack(node, "v_single").image).toEqual([
       "https://jibbit.ch/media/jibbit.ch/angel-slim.jpg",
     ]);
-    // Die Gruppe zeigt alle.
     expect(node.image).toHaveLength(2);
   });
 
@@ -192,8 +185,7 @@ describe("Produkt — Preise", () => {
   });
 
   it("rundet gerechnete Beträge, statt Gleitkommareste auszuliefern", () => {
-    // 40.8 / 34 ist in IEEE-754 nicht 1.2 — käme das ungerundet raus, stünde
-    // «1.2000000000000002» als Preis im Schema.
+    // 40.8 / 34 ergibt in Float 1.2000000000000002.
     expect(money(40.8 / 34)).toBe("1.20");
   });
 
@@ -205,16 +197,14 @@ describe("Produkt — Preise", () => {
       maxValue: 33,
       unitCode: "H87",
     });
-    // Oberste Stufe: kein maxValue — nicht `null`, sondern gar nicht da.
+    // Oberste Stufe: `maxValue` fehlt ganz.
     expect(specs[1].eligibleQuantity.minValue).toBe(34);
     expect("maxValue" in specs[1].eligibleQuantity).toBe(false);
   });
 
   it("lässt Google nur EINEN aktiven Preis finden: den für ein Stück", () => {
-    // Google liest `Offer.price` und übergeht `priceSpecification`. Damit das
-    // auch für strengere Leser stimmt: keine Stufe ohne Mengenbedingung, keine
-    // ab 1 Stück, kein `priceType` an einer Stufe, kein `referenceQuantity`
-    // (das liest Google als Grundpreis und kennt «Stück» dort nicht).
+    // Google liest nur `Offer.price`. Für strengere Leser: keine Stufe ohne
+    // Mengenbedingung und kein `referenceQuantity` (das liest Google als Grundpreis).
     for (const p of packsOf(build())) {
       expect(p.offers.priceSpecification.length).toBeGreaterThan(0);
       for (const spec of p.offers.priceSpecification) {
@@ -243,7 +233,6 @@ describe("Produkt — Preise", () => {
         priceCurrency: "CHF",
       },
     ]);
-    // Der aktive Preis bleibt am Offer.
     expect(node.offers.price).toBe("1.40");
   });
 
@@ -251,10 +240,9 @@ describe("Produkt — Preise", () => {
     expect(offer(build(), "v_display").includesObject).toMatchObject({
       amountOfThisGood: 34,
       unitCode: "H87",
-      // Das Einzelstück desselben Produkts — nicht die Packung selbst.
+      // Das Einzelstück, nicht die Packung selbst.
       typeOfGood: { "@id": `${PAGE}#variant-v_single` },
     });
-    // Ein Einzelstück braucht die Angabe nicht.
     expect(offer(build(), "v_single").includesObject).toBeUndefined();
   });
 
@@ -326,7 +314,6 @@ describe("Produkt — Versand und Rückgabe", () => {
         "https://schema.org/ParcelService",
         "https://schema.org/OnSitePickup",
       ]);
-      // Google liest nur shippingDetails — die dürfen nicht leiden.
       expect(p.offers.shippingDetails["@type"]).toBe("OfferShippingDetails");
     }
     // Fremder Mandant: kein Laden in Winterthur.
@@ -334,15 +321,14 @@ describe("Produkt — Versand und Rückgabe", () => {
   });
 
   it("verspricht KEIN Rückgaberecht bei Sinneswandel", () => {
-    // jibbit gewährt keines (/service/rueckgabe). Ein Schema, das eines
-    // behauptet, ist ein Abgleichsfehler im Merchant Center — kein Vorteil.
+    // jibbit gewährt keines (/service/rueckgabe).
     const policy = organizationJsonLd({ domain: DOMAIN, storeName: "jibbit" })
       .hasMerchantReturnPolicy as Record<string, unknown>;
     expect(policy.returnPolicyCategory).toBe(
       "https://schema.org/MerchantReturnNotPermitted",
     );
     expect(policy.applicableCountry).toBe("CH");
-    // Das Angebot verweist nur — eine Regel, ein Ort.
+    // Das Angebot verweist nur darauf.
     for (const p of packsOf(build())) {
       expect(p.offers.hasMerchantReturnPolicy).toEqual({
         "@id": "https://jibbit.ch/#returnpolicy",
@@ -370,7 +356,7 @@ describe("Produkt — GTIN", () => {
     const node = withGtins(GTIN8, GTIN13);
     expect(pack(node, "v_single").gtin8).toBe(GTIN8);
     expect(pack(node, "v_display").gtin13).toBe(GTIN13);
-    // Nie das allgemeine `gtin` daneben, nie die Eigenschaft der anderen Länge.
+    // Nie das allgemeine `gtin` daneben.
     expect(gtinKeys(pack(node, "v_single"))).toEqual(["gtin8"]);
     expect(gtinKeys(pack(node, "v_display"))).toEqual(["gtin13"]);
   });
@@ -412,7 +398,7 @@ describe("Produkt — GTIN", () => {
         variant("v_display", { sku: "ANG SLI D34" }),
       ],
     });
-    // Leerraum fällt weg: Google verlangt die Kennung ohne.
+    // Google verlangt die Kennung ohne Leerraum.
     expect(packsOf(node).map((p) => p.sku)).toEqual([
       "ANG-SLI-FIL-6MM-120-EA",
       "ANGSLID34",
@@ -438,7 +424,7 @@ describe("Produkt — GTIN", () => {
 
 describe("Produkt — Rest", () => {
   it("macht Bild-URLs absolut und leitet sie über die eigene Domain", () => {
-    // Die Medusa-URL zeigt auf das Backend; ein Crawler käme dort nicht hin.
+    // Das Backend ist für Crawler nicht erreichbar.
     expect(build().image).toEqual([
       "https://jibbit.ch/media/jibbit.ch/angel-slim.jpg",
     ]);
@@ -515,8 +501,7 @@ describe("Organisation", () => {
   });
 
   it("nennt sie auf einer FREMDEN Mandantendomain nicht", () => {
-    // Sonst trüge der Shop eines anderen Betreibers maschinenlesbar jibbits
-    // Adresse, Telefonnummer und Rückgaberegel.
+    // Sonst trüge ein fremder Shop jibbits Adresse, Telefon und Rückgaberegel.
     const org = organizationJsonLd({
       domain: "shop.example",
       storeName: "Beispielshop",
@@ -526,7 +511,6 @@ describe("Organisation", () => {
     expect(org.telephone).toBeUndefined();
     expect(org.hasMerchantReturnPolicy).toBeUndefined();
     expect(org.hasShippingService).toBeUndefined();
-    // Name und Adresse der Website bleiben natürlich die des Mandanten.
     expect(org.name).toBe("Beispielshop");
     expect(org.url).toBe("https://shop.example");
   });
@@ -536,8 +520,8 @@ describe("Organisation", () => {
     expect(org.hasShippingService).toEqual(shippingServiceJsonLd(DOMAIN));
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
     const [below, free] = (org.hasShippingService as any).shippingConditions;
-    // Google nimmt bei Überlappung das Günstigste — die Fenster dürfen sich
-    // deshalb nicht berühren.
+    // Bei Überlappung nimmt Google das Günstigste, die Bereiche dürfen sich nicht
+    // berühren.
     expect(below.orderValue.maxValue).toBe("68.99");
     expect(below.shippingRate.value).toBe(money(SHIPPING.rate));
     expect(free.orderValue.minValue).toBe(money(SHIPPING.freeThreshold));
@@ -560,10 +544,9 @@ describe("Organisation", () => {
         closes: "17:00",
       },
     ]);
-    // Adresse und Telefon bleiben — NAP wie im Unternehmensprofil.
+    // Wie im Unternehmensprofil.
     expect(org.telephone).toBe(BUSINESS.telephone);
     expect(org.address).toMatchObject({ addressLocality: BUSINESS.city });
-    // Keine Zahlarten-Felder: nicht sauber als Enum abbildbar.
     expect("paymentAccepted" in org).toBe(false);
     expect("currenciesAccepted" in org).toBe(false);
   });
@@ -618,7 +601,6 @@ describe("Brotkrümel und Listen", () => {
       position: 2,
       url: "https://jibbit.ch/products/raw-classic",
     });
-    // Keine Preise in der Liste — die stehen auf der Produktseite.
     expect(items[0].offers).toBeUndefined();
   });
 });
@@ -642,8 +624,7 @@ describe("Ausgabe", () => {
     expect(html).not.toContain("<img");
     expect(html).not.toContain("<");
     expect(html).toContain("\\u003c/script");
-    // Und es bleibt gültiges JSON mit unverändertem Text — an der Gruppe UND
-    // an jeder Packung, die die Beschreibung übernimmt.
+    // Der Text bleibt unverändert, an der Gruppe UND an jeder Packung.
     const parsed = JSON.parse(html);
     expect(parsed["@graph"] === undefined).toBe(true);
     expect(parsed.description).toContain("</script>");
@@ -658,7 +639,7 @@ describe("Ausgabe", () => {
       }),
     );
     expect(html).not.toContain("<");
-    // In der URL ist die ID zusätzlich prozentkodiert.
+    // In der Adresse ist die ID zusätzlich kodiert.
     expect(JSON.parse(html).hasVariant[0].offers.url).toBe(
       `${PAGE}?variant=v%3C1%3E`,
     );

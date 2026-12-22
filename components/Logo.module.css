@@ -5,7 +5,7 @@
   letter-spacing: -0.04em;
   text-transform: lowercase;
   line-height: 1;
-  /* Slight skew stands in for the graffiti tag until the real SVG lands. */
+  /* Schräg wie der Schriftzug des Ladens, bis das echte SVG da ist. */
   transform: skewX(-8deg);
   display: inline-block;
   user-select: none;

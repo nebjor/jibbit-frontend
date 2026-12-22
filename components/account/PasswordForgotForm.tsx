@@ -6,14 +6,7 @@ import { IDLE_FORM_STATE } from "@/lib/auth/types"
 import { Field, FormMessage, SubmitButton } from "./FormParts"
 import styles from "./account.module.css"
 
-/**
- * "Passwort vergessen".
- *
- * Nach dem Absenden bleibt das Formular stehen und darüber steht immer
- * dieselbe Bestätigung — auch dann, wenn es zu der Adresse gar kein Konto
- * gibt. Wer hier eine Fallunterscheidung einbaut ("Adresse unbekannt"), macht
- * aus dem Formular ein Werkzeug zum Abfragen von Kundenbeständen.
- */
+/** Zeigt immer dieselbe Bestätigung. «Adresse unbekannt» verriete, wer Kunde ist. */
 export function PasswordForgotForm() {
   const [state, formAction] = useActionState(passwortResetAnfordern, IDLE_FORM_STATE)
 

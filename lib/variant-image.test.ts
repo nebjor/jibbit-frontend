@@ -2,16 +2,6 @@ import { describe, expect, it } from "vitest";
 import { heroGallery } from "./variant-image";
 import type { ProductVariantView } from "./types";
 
-/**
- * Bild je Variante: «Display» zeigt die Box, «1 Heftchen» das Einzelstück.
- *
- * Getestet wird die reine Zuordnung (lib/variant-image.ts) — sie entscheidet,
- * was die Produktseite gross rendert, was vorgerendert wird und ob es den
- * clientseitigen Umschalter überhaupt braucht. Die Randfälle hier sind genau
- * die aus dem Auftrag: Variante ohne Bild, nur ein Bild, nur eine Variante,
- * und kein Springen in einen leeren Zustand.
- */
-
 const BOX = "https://cdn.example/box.jpg";
 const HEFT = "https://cdn.example/heft.jpg";
 const DETAIL = "https://cdn.example/detail.jpg";
@@ -30,7 +20,6 @@ const variant = (
   ...extra,
 });
 
-/** Elements Ultra Thin: Display (Box-Bild) und 1 Heftchen (Einzelstück). */
 const elements = () => ({
   images: [BOX, HEFT, DETAIL],
   variants: [
@@ -64,14 +53,12 @@ describe("heroGallery — Zuordnung Variante zu Bild", () => {
 
   it("rendert nur referenzierte Bilder vor, ohne Duplikate, erstes Produktbild zuerst", () => {
     const g = heroGallery(elements());
-    // DETAIL hängt am Produkt, aber an keiner Variante — gehört in die
-    // Vorschau-Reihe, nicht in den Umschalter.
+    // Hängt am Produkt, aber an keiner Variante: gehört nur in die Vorschau.
     expect(g.slides).toEqual([BOX, HEFT]);
   });
 
   it("Variante ohne eigenes Bild: erstes Produktbild als Rückfall, kein leerer Platz", () => {
-    // Realfall: erstes Produktbild zeigt das Heftchen, nur das Display hat
-    // ein eigenes Bild (die Box) zugewiesen.
+    // Nur das Display hat ein eigenes Bild.
     const g = heroGallery({
       images: [HEFT, BOX],
       variants: [
@@ -81,15 +68,13 @@ describe("heroGallery — Zuordnung Variante zu Bild", () => {
     });
     expect(g.srcByVariant).toEqual({ v_display: BOX });
     expect(g.defaultSrc).toBe(HEFT);
-    // Vorauswahl (Heftchen) hat kein Bild -> es zeigt das erste Produktbild.
     expect(g.initialSrc).toBe(HEFT);
     expect(g.interactive).toBe(true);
   });
 
   it("fallen Rückfallbild und Variantenbild zusammen, gibt es nichts umzuschalten", () => {
     const p = elements();
-    // Heftchen ohne Bild -> Rückfall aufs erste Produktbild, und das IST die
-    // Box, die auch am Display hängt. Beide Varianten zeigen dasselbe.
+    // Rückfall aufs erste Produktbild, das hier auch am Display hängt.
     p.variants[0] = { ...p.variants[0], image: undefined };
     expect(heroGallery(p).interactive).toBe(false);
   });

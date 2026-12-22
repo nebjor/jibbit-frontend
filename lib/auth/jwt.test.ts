@@ -7,18 +7,7 @@ import {
   type MedusaAuthClaims,
 } from "./jwt"
 
-/**
- * Die Token-Logik ist der Teil des Kontobereichs, der still versagt.
- *
- * Ein Cookie, das länger lebt als sein Token, sieht auf jeder Seite nach
- * "angemeldet" aus und bricht erst beim ersten Backend-Aufruf zusammen. Ein
- * Token ohne `actor_id` lässt eine Anmeldung gelingen, die auf kein
- * Kundenkonto zeigt — genau der Zustand, den ein Odoo-Import ohne die
- * Verknüpfung `app_metadata.customer_id` erzeugt. Beides passiert ohne
- * Fehlermeldung, weshalb es hier geprüft wird.
- */
-
-/** Baut ein JWT-förmiges Token. Die Signatur ist Attrappe — sie wird hier nie geprüft. */
+/** Die Signatur ist Attrappe, sie wird hier nie geprüft. */
 function makeToken(claims: MedusaAuthClaims | unknown, signature = "sig"): string {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
     "base64url",
@@ -48,7 +37,6 @@ describe("decodeJwtClaims", () => {
   })
 
   it("gibt null statt zu werfen, wenn das Cookie Unsinn enthält", () => {
-    // Ein kaputtes Cookie muss "nicht angemeldet" bedeuten, nicht 500.
     expect(decodeJwtClaims(undefined)).toBeNull()
     expect(decodeJwtClaims(null)).toBeNull()
     expect(decodeJwtClaims("")).toBeNull()
@@ -72,8 +60,7 @@ describe("secondsUntilExpiry", () => {
   })
 
   it("wird nie negativ — ein negatives maxAge hiesse für den Browser 'Sitzungscookie'", () => {
-    // Genau der Fall, der ein abgelaufenes Token in ein Cookie verwandeln
-    // würde, das den Browserlauf überlebt.
+    // Sonst überlebte ein abgelaufenes Token im Cookie.
     expect(secondsUntilExpiry(validToken({ exp: inSeconds(-9999) }), NOW)).toBe(0)
   })
 
@@ -109,15 +96,13 @@ describe("isUsableSessionToken", () => {
   })
 
   it("lehnt ein Token ohne exp ab — Medusa erzeugt so eines nie", () => {
-    // `generateJwtToken` wirft, wenn kein expiresIn gesetzt ist. Ein Token
-    // ohne exp kann also nicht aus diesem Backend stammen.
+    // Medusa stellt kein Token ohne exp aus.
     expect(isUsableSessionToken(makeToken({ actor_id: "cus_01" }), NOW)).toBe(false)
   })
 
   it("lehnt ein Token ohne actor_id ab", () => {
-    // Das ist der Odoo-Import-Fall: Identität vorhanden, Kundenkonto nicht
-    // verknüpft. Die Anmeldung gelingt, /store/customers/me antwortet mit 401.
-    // Als Sitzung darf so ein Token nicht durchgehen.
+    // Identität ohne Kundenkonto (unvollständiger Import): Anmeldung gelingt,
+    // Kontoaufrufe enden mit 401.
     expect(isUsableSessionToken(makeToken({ exp: inSeconds(3600) }), NOW)).toBe(false)
     expect(
       isUsableSessionToken(makeToken({ exp: inSeconds(3600), actor_id: "" }), NOW),

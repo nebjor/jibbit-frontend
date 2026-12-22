@@ -1,9 +1,3 @@
-/*
- * Checkout. Same Kiosk language as the rest of the shop: flat surfaces,
- * hairline borders, square corners, accent reserved for price and the ONE
- * primary action per view.
- */
-
 .page {
   max-width: var(--page-max);
   margin: 0 auto;
@@ -55,8 +49,6 @@
   border-color: var(--c-success);
 }
 
-/* ---- layout ------------------------------------------------------------ */
-
 .columns {
   display: grid;
   gap: var(--s-5);
@@ -75,8 +67,6 @@
   gap: var(--s-4);
   min-width: 0;
 }
-
-/* ---- cards ------------------------------------------------------------- */
 
 .card {
   background: var(--c-surface);
@@ -112,8 +102,6 @@
   min-height: 44px;
 }
 
-/* ---- form -------------------------------------------------------------- */
-
 .field {
   display: flex;
   flex-direction: column;
@@ -143,7 +131,7 @@
 
 .input {
   font: inherit;
-  font-size: 16px; /* < 16px makes iOS zoom on focus */
+  font-size: 16px; /* unter 16px zoomt iOS beim Fokus */
   padding: var(--s-3);
   min-height: 48px;
   border: var(--border-w) solid var(--c-line);
@@ -210,8 +198,6 @@
   font-size: 14px;
   line-height: 1.6;
 }
-
-/* ---- Lieferung oder Abholung ------------------------------------------ */
 
 .choices {
   display: grid;
@@ -290,8 +276,6 @@
   border-radius: var(--radius);
 }
 
-/* ---- CTAs -------------------------------------------------------------- */
-
 .primaryCta {
   width: 100%;
   min-height: 52px;
@@ -329,8 +313,6 @@
   color: var(--c-ground);
   text-decoration: none;
 }
-
-/* ---- summary ----------------------------------------------------------- */
 
 .summary {
   background: var(--c-surface);
@@ -405,8 +387,6 @@
   color: var(--c-muted);
 }
 
-/* ---- confirmation ------------------------------------------------------ */
-
 .confirmation {
   max-width: 640px;
   margin: 0 auto;
@@ -435,8 +415,6 @@
   margin-top: 2px;
   max-width: 30ch;
 }
-
-/* ---- Eingeklappter Schritt 1: zwei Kacheln ------------------------------ */
 
 .tiles {
   display: grid;
@@ -487,12 +465,10 @@
   min-height: 1em;
 }
 
-/* Aktionsrabatt-Zeile: Markenfarbe der Ersparnis. */
 .totals > .discount {
   color: var(--c-save);
 }
 
-/* ── Rabattcode in der Übersicht ─────────────────────────────────────── */
 .code {
   margin-block: var(--s-4);
 }

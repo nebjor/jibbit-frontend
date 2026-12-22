@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * features.merchantFeed = false (shop.config.ts): die Route antwortet 404 und
- * fasst weder Mandant noch Katalog an.
+ * Bei features.merchantFeed = false antwortet die Route 404, ohne Mandant oder Katalog
+ * zu laden.
  */
 vi.mock("next/cache", () => ({ unstable_cache: (fn: () => unknown) => fn }));
 const getTenantContext = vi.fn();

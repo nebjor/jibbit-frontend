@@ -10,12 +10,8 @@ import type { ProductView } from "@/lib/types";
 import styles from "./suche.module.css";
 
 /**
- * Full results page ("alle Treffer anzeigen"). Runs the SAME engine as the
- * header combobox, server-side over the same data layer — one ranking, two
- * surfaces. Also the no-JS target of the header's GET form.
- *
- * noindex: internal search result pages are crawl-trap territory; products
- * are indexed on their own pages.
+ * Dieselbe Suche wie im Header, auch das Ziel des Formulars ohne JavaScript.
+ * noindex: interne Suchseiten sind für Crawler eine Endlosfalle.
  */
 export const metadata: Metadata = {
   title: "Suche",
@@ -52,11 +48,10 @@ export default async function SuchePage({
         <h1 className={styles.title}>
           {q ? `Treffer für «${q}»` : "Suche"}
         </h1>
-        {/* Dieselbe Vertrauenszeile wie im Katalogkopf (app/page.tsx). */}
         <ShopTrust />
       </header>
 
-      {/* Plain GET form: works without JavaScript, refines the query here. */}
+      {/* Funktioniert ohne JavaScript. */}
       <form action="/suche" role="search" className={styles.form}>
         <input
           type="search"

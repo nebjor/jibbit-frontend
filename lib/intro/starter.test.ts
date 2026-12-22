@@ -31,7 +31,7 @@ function memoryStorage(initial: Record<string, string> = {}): IntroStorage & {
   };
 }
 
-/** Nachbau des Alters-Kanals (lib/consent/client.ts) ohne DOM. */
+/** Ersatz für lib/consent/client.ts ohne DOM. */
 function ageChannel() {
   let cb: ((age: AgeAnswer) => void) | null = null;
   let unsubscribed = false;
@@ -55,11 +55,7 @@ function ageChannel() {
   };
 }
 
-/**
- * Nachbau des Sichtbarkeits-Kanals der Altersabfrage (ConsentGate meldet
- * über setAgeGateOpen, hier ohne DOM nachgestellt). `open = true` heisst:
- * die Abfrage steht gerade vor dem Besucher.
- */
+/** Ersatz für setAgeGateOpen. `open = true`: die Abfrage steht vor dem Besucher. */
 function gateChannel(initialOpen = false) {
   let open = initialOpen;
   const listeners = new Set<() => void>();
@@ -82,12 +78,7 @@ function gateChannel(initialOpen = false) {
   };
 }
 
-/**
- * Starter mit ECHTEM decideIntro und echtem Speicher verdrahtet — genau die
- * Falle der Abfolge-Umstellung: decideIntro setzt beim ersten Aufruf den
- * sessionStorage-Marker «gesehen». Die Tests prüfen darum nicht nur, OB
- * gestartet wird, sondern auch, dass der Marker erst dann steht.
- */
+/** Mit ECHTEM decideIntro: der Marker «gesehen» darf erst stehen, wenn das Intro startet. */
 function wire(storage: IntroStorage, gate = gateChannel()) {
   const channel = ageChannel();
   const onPlay = vi.fn();
@@ -120,8 +111,6 @@ describe("createIntroStarter — Abfolge Altersabfrage -> Intro", () => {
     expect(onPlay).not.toHaveBeenCalled();
     expect(onSkip).not.toHaveBeenCalled();
     expect(decide).not.toHaveBeenCalled();
-    // DIE Falle: der «gesehen»-Marker darf nicht stehen, solange der
-    // Besucher noch vor der Abfrage sitzt — sonst liefe das Intro nie.
     expect(storage.data[INTRO_SESSION_KEY]).toBeUndefined();
   });
 
@@ -146,7 +135,7 @@ describe("createIntroStarter — Abfolge Altersabfrage -> Intro", () => {
 
     expect(onPlay).toHaveBeenCalledTimes(1);
     expect(storage.data[INTRO_SESSION_KEY]).toBe("1");
-    // Entschieden ist entschieden — der Kanal wurde gar nicht erst abonniert.
+    // Schon entschieden, darum gar nicht abonniert.
     expect(channel.subscribed).toBe(false);
   });
 
@@ -220,28 +209,20 @@ describe("createIntroStarter — sichtbare Abfrage schlägt das Cookie (der Desk
   });
 
   it("ERSTBESUCH AUS SERVER-SICHT, Cookie sagt trotzdem «adult» (Cache/zweiter Tab): KEIN Start über der offenen Abfrage, kein Marker — das Intro kommt erst, wenn die Abfrage zu ist", () => {
-    // Genau die gemeldete Desktop-Situation: das HTML kam ohne Cookie
-    // zustande (Abfrage gerendert und offen), aber document.cookie trägt
-    // bereits «18plus» — etwa weil ein Cache die cookielose Variante an
-    // einen Browser mit Jahres-Cookie auslieferte oder ein zweiter Tab das
-    // Cookie zwischen Request und Hydration setzte. Der alte Wächter
-    // glaubte dem Cookie und spielte das Intro ÜBER der Abfrage — die
-    // ploppte dann mitten in der Animation hervor.
+    // HTML mit offener Abfrage, Cookie aber schon «18plus» (Cache oder zweiter Tab): das
+    // Intro darf nicht ÜBER der Abfrage laufen.
     const storage = memoryStorage();
     const gate = gateChannel(true); // die Abfrage steht vor dem Besucher
     const { starter, onPlay, onSkip, decide } = wire(storage, gate);
 
     starter.begin("adult"); // Cookie-Wahrheit beim Mount
 
-    // Solange die Abfrage offen ist: NICHTS — kein Play, kein decide,
-    // und vor allem kein «gesehen»-Marker.
+    // Auch kein Marker.
     expect(onPlay).not.toHaveBeenCalled();
     expect(onSkip).not.toHaveBeenCalled();
     expect(decide).not.toHaveBeenCalled();
     expect(storage.data[INTRO_SESSION_KEY]).toBeUndefined();
 
-    // Der Besucher bestätigt, ConsentGate räumt die Abfrage weg — JETZT
-    // (und erst jetzt) startet das Intro, aus dem Stand.
     gate.set(false);
     expect(onPlay).toHaveBeenCalledTimes(1);
     expect(storage.data[INTRO_SESSION_KEY]).toBe("1");
@@ -253,13 +234,12 @@ describe("createIntroStarter — sichtbare Abfrage schlägt das Cookie (der Desk
     const { starter, channel, onPlay, decide } = wire(storage, gate);
 
     starter.begin(null);
-    // writeAgeAnswer feuert synchron im Klick — React hat die Abfrage da
-    // noch nicht weggeräumt.
+    // writeAgeAnswer meldet synchron im Klick, React hat die Abfrage noch nicht
+    // entfernt.
     channel.fire("adult");
     expect(onPlay).not.toHaveBeenCalled();
     expect(decide).not.toHaveBeenCalled();
 
-    // ConsentGate nimmt die Abfrage aus dem DOM (Layout-Effekt meldet zu).
     gate.set(false);
     expect(onPlay).toHaveBeenCalledTimes(1);
   });

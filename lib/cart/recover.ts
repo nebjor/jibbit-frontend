@@ -1,10 +1,7 @@
 /**
- * A Medusa cart whose lines point at deleted or unpublished variants still
- * reads fine, but every write re-validates all lines (`refreshCartItemsWorkflow`)
- * and fails with 400 — deleting one line fails on the next dead one. The only
- * way out is a fresh cart holding what is still orderable.
- *
- * Pure apart from the passed SDK.
+ * Zeigt eine Zeile auf eine gelöschte oder unveröffentlichte Variante, scheitert jede
+ * Änderung am Warenkorb mit 400, auch das Entfernen. Der einzige Ausweg ist ein neuer
+ * Warenkorb mit dem, was noch bestellbar ist.
  */
 
 import type Medusa from "@medusajs/js-sdk";
@@ -12,7 +9,7 @@ import type { HttpTypes } from "@medusajs/types";
 import { toCartLineView } from "./adapter";
 import type { CartLineView } from "./types";
 
-/** Loose on purpose, so a reworded Medusa message does not switch recovery off. */
+/** Absichtlich locker, falls Medusa die Meldung umformuliert. */
 const STALE_PATTERNS = [/do not exist/i, /not published/i, /do not have a price/i];
 
 function statusOf(error: unknown): number | undefined {
@@ -32,8 +29,8 @@ function messageOf(error: unknown): string {
 }
 
 /**
- * The variants Medusa refused, `[]` if it did not name them, or `null` when
- * the error is not about dead lines at all.
+ * Die abgelehnten Varianten, `[]` ohne Angabe, `null`, wenn der Fehler andere Gründe
+ * hat.
  */
 export function staleVariantIds(error: unknown): string[] | null {
   const status = statusOf(error);
@@ -52,7 +49,7 @@ export const REJECTED_ERROR =
   "Der Warenkorb liess sich nicht aktualisieren. Bitte lade die Seite neu. " +
   "Klappt es dann immer noch nicht, schreib uns kurz — wir helfen sofort weiter.";
 
-/** "Try again later" only when retrying can help: no response, 5xx or 429. */
+/** «Später nochmals» nur, wenn das helfen kann: keine Antwort, 5xx oder 429. */
 export function describeCartFailure(error: unknown): string {
   const status = statusOf(error);
   if (status === undefined || status >= 500 || status === 429) {
@@ -84,7 +81,7 @@ export function droppedNotice(
 
 type AddressLike = HttpTypes.StoreCartAddress | null | undefined;
 
-/** `POST /store/carts` validates addresses `.strict()` — no id, no timestamps. */
+/** `POST /store/carts` lehnt unbekannte Felder ab (IDs, Zeitstempel). */
 function toAddressPayload(address: AddressLike) {
   if (!address?.country_code) return undefined;
   const pick = (v: string | null | undefined) => v ?? undefined;
@@ -107,10 +104,7 @@ export interface RebuildResult {
   dropped: CartLineView[];
 }
 
-/**
- * Lines are re-added one by one (one dead item in a bulk create would sink
- * the rest); a dead-line refusal drops the line, any other error aborts.
- */
+/** Einzeln, weil eine tote Zeile sonst alle mitreisst. Andere Fehler brechen ab. */
 export async function rebuildCart(
   sdk: Pick<Medusa, "store">,
   stale: HttpTypes.StoreCart,

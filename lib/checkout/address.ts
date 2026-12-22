@@ -1,21 +1,11 @@
 /**
- * Address + e-mail validation for the checkout — pure, German error messages,
- * Swiss spelling (ss, never ß).
- *
- * Validated HERE and again by Medusa. This layer exists so a customer sees a
- * field-level message instead of a backend error string, not as the only guard:
- * the backend's own `validateAddress` middleware still runs on the address
- * routes it protects.
- *
- * KONTO: an e-mail address is all Medusa needs to complete a cart. Whether the
- * checkout PAGE requires a login is `lib/checkout/account-requirement.ts`'s
- * decision — this validation layer works the same with or without a session
- * and must not assume one exists.
+ * Damit die Kundin eine Meldung am Feld sieht statt einer englischen vom Backend. Medusa
+ * prüft trotzdem nochmals.
  */
 
 import type { CheckoutAddress } from "@/lib/cart/types";
 
-/** Field name -> message. Empty object means valid. */
+/** Leer heisst gültig. */
 export type AddressErrors = Partial<
   Record<keyof CheckoutAddress | "email", string>
 >;
@@ -26,15 +16,13 @@ export const SUPPORTED_COUNTRIES = [
 ] as const;
 
 /**
- * Deliberately permissive: the real check is that Medusa (and later the payment
- * provider) can send mail to it. A stricter regex rejects valid addresses —
- * apostrophes, plus tags, new TLDs — and every rejection here is a lost order.
+ * Absichtlich locker: strengere Muster lehnen gültige Adressen ab, und jede Ablehnung
+ * kostet eine Bestellung.
  */
 function looksLikeEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
 }
 
-/** Swiss and Liechtenstein postal codes are four digits. */
 function looksLikePostalCode(value: string, countryCode: string): boolean {
   if (countryCode === "ch" || countryCode === "li") {
     return /^\d{4}$/.test(value);
@@ -78,12 +66,7 @@ export function validateAddress(
   return errors;
 }
 
-/**
- * Abholung im Laden: kein Lieferort zu prüfen, aber ein Mensch, den man
- * erreicht — Name, E-Mail und Telefon. Das Telefon ist hier Pflicht (beim
- * Versand nicht): Wer die Ware bereitlegt, muss nachfragen können, und ein
- * Anruf ist schneller als eine Mail, die ungelesen bleibt.
- */
+/** Telefon ist hier Pflicht: wer die Ware bereitlegt, muss nachfragen können. */
 export function validatePickupContact(
   address: Pick<CheckoutAddress, "firstName" | "lastName" | "phone">,
   email: string,
@@ -109,7 +92,7 @@ export function hasErrors(errors: AddressErrors): boolean {
   return Object.keys(errors).length > 0;
 }
 
-/** Trim everything and drop empty optionals, so Medusa stores no blank strings. */
+/** Leere Felder weglassen, sonst speichert Medusa leere Texte. */
 export function normalizeAddress(address: CheckoutAddress): CheckoutAddress {
   const optional = (value: string | undefined) => {
     const trimmed = value?.trim();

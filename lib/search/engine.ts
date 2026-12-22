@@ -1,76 +1,36 @@
 /**
- * INSTANT-SEARCH ENGINE — pure TypeScript, no dependencies, isomorphic.
- *
- * Runs in the browser (header combobox), on the server (/suche results page)
- * and in vitest. Deliberately NOT a search service: the whole catalogue is in
- * the low hundreds of items, so the index ships to the client and every
- * keystroke is answered locally, with zero network hops and zero
- * infrastructure. See the PR description for measured sizes and the point at
- * which this approach stops carrying.
- *
- * RANKING — designed to be explainable, in strict descending order:
- *
- *   match quality:  exact token (1.0)
- *                 > prefix       (0.75 + 0.25·len(q)/len(t), always < 1)
- *                 > fuzzy        (0.75 − 0.2·edits  → 0.55 / 0.35)
- *                 > fuzzy prefix (0.55 − 0.2·edits  → 0.35 / 0.15)
- *
- *   field weight:   brand 4 > title 3 > subtitle 1.5 > category 1.2
- *                 > description 1
- *
- *   plus ×1.15 when the FIRST token of brand or title matches (people type
- *   names front-to-back).
- *
- * So an exact prefix hit on the brand scores 0.75·4·1.15 ≈ 3.5 while a fuzzy
- * hit somewhere in the description scores at most 0.55·1 = 0.55 — the ordering
- * the shop needs ("ocb" must beat a description that merely mentions OCB).
- *
- * Every query token must match somewhere (AND semantics); the score is the
- * sum of each token's best field hit. Ties: shorter title first, then A–Z.
- *
- * TYPO TOLERANCE — bounded Damerau-Levenshtein (OSA variant, adjacent
- * transpositions count as one edit):
- *
- *   query-token length ≤ 3 → 0 edits (exact/prefix only: "ocb", "raw", "6")
- *   length 4–6            → 1 edit   ("kailer" → kailar, "premim" → premium)
- *   length ≥ 7            → 2 edits  ("purieze" → purize, "aschenbescher")
- *
- * Tokens that carry digits ("6", "5.9", "120") match ONLY exactly — a search
- * for "6mm" must not drift onto "65stk" via prefix or edits.
+ * Suche ohne Server: der Katalog ist klein, darum liegt der Index im Browser.
+ * Güte je Treffer: exakt 1.0; Präfix 0.75 + 0.25·len(q)/len(t); unscharf 0.75 −
+ * 0.2·Fehler; unscharfer Präfix 0.55 − 0.2·Fehler. Mal Feldgewicht: Marke 4, Titel 3,
+ * Untertitel 1.5, Kategorie 1.2, Beschreibung 1. Mal 1.15, wenn das erste Wort von Marke
+ * oder Titel trifft.
+ * Jedes Wort der Anfrage muss irgendwo treffen. Bei Gleichstand gewinnt der kürzere
+ * Titel, dann das Alphabet.
+ * Erlaubte Tippfehler: bis 3 Zeichen keiner, 4 bis 6 einer, ab 7 zwei.
  */
 
 import { tokenize } from "./normalize";
 
-/**
- * One searchable product, exactly what the client index ships. Keep this flat
- * and small: its JSON size × catalogue size is the payload the layout carries.
- */
+/** Klein halten: der ganze Katalog geht so mit jeder Seite an den Browser. */
 export interface SearchDoc {
   id: string;
   handle: string;
   title: string;
   brand: string;
   subtitle: string;
-  /** Display name of the category ("Zubehör & Glas"). */
   category: string;
-  /** Indexed for recall, never rendered in the dropdown. */
+  /** Nur durchsucht, nie angezeigt. */
   description: string;
-  /** Cheapest variant price, decimal CHF — what the suggestion row shows. */
+  /** Preis der günstigsten Variante. */
   price: number;
   currency: string;
 }
 
 interface IndexedField {
   tokens: string[];
-  /**
-   * Adjacent token pairs, concatenated ("zig","zag" -> "zigzag"), so a query
-   * typed WITHOUT the separator still hits the two-token name. The reverse
-   * direction (query "zig zag" against a hypothetical token "zigzag") is
-   * already covered by prefix/fuzzy matching on the base tokens.
-   */
+  /** Benachbarte Wörter zusammengeschrieben («zig» + «zag»), damit auch «zigzag» trifft. */
   joined: string[];
   weight: number;
-  /** Multiplier when the field's FIRST token is the one that matches. */
   firstTokenBonus: number;
 }
 
@@ -103,7 +63,7 @@ const FIELDS: {
   { key: "description", weight: 1, firstTokenBonus: 1 },
 ];
 
-/** Tokenise every field once. Do this once per catalogue, not per keystroke. */
+/** Einmal je Katalog, nicht je Tastendruck. */
 export function buildIndex(docs: SearchDoc[]): SearchIndex {
   return {
     docs: docs.map((doc) => ({
@@ -125,18 +85,13 @@ export function buildIndex(docs: SearchDoc[]): SearchIndex {
   };
 }
 
-/** Edits allowed for a query token of this length. */
 export function maxEditsFor(len: number): number {
   if (len <= 3) return 0;
   if (len <= 6) return 1;
   return 2;
 }
 
-/**
- * Damerau-Levenshtein distance (optimal string alignment), capped: returns
- * `cap + 1` as soon as the distance provably exceeds `cap`, so long words
- * never cost a full DP table.
- */
+/** Damerau-Levenshtein mit Obergrenze: liefert `cap + 1`, sobald sie überschritten ist. */
 export function editDistance(a: string, b: string, cap: number): number {
   const al = a.length;
   const bl = b.length;
@@ -170,14 +125,10 @@ export function editDistance(a: string, b: string, cap: number): number {
 
 const HAS_DIGIT = /\d/;
 
-/**
- * Match quality of query token `q` against document token `t`, 0 = no match.
- * See the module header for the exact ladder.
- */
+/** 0 = kein Treffer; Werte siehe oben. */
 export function matchToken(q: string, t: string): number {
   if (q === t) return 1;
-  // Numeric tokens ("6", "5.9", "120") never match approximately: "6mm"
-  // must not reach "65stk", and "5.9" must not reach "59".
+  // Zahlen nur exakt: «6mm» darf nicht «65stk» treffen und «5.9» nicht «59».
   if (HAS_DIGIT.test(q) || HAS_DIGIT.test(t)) return 0;
   if (t.startsWith(q)) return 0.75 + 0.25 * (q.length / t.length);
 
@@ -187,8 +138,7 @@ export function matchToken(q: string, t: string): number {
   const d = editDistance(q, t, cap);
   if (d <= cap) return 0.75 - 0.2 * d;
 
-  // Fuzzy prefix: the user is mid-word AND has a typo ("aschanb…"). Compare
-  // against the document token cut to query length.
+  // Mitten im Wort UND vertippt («aschanb…»): mit dem gekürzten Wort vergleichen.
   if (t.length > q.length + cap) {
     const dp = editDistance(q, t.slice(0, q.length), cap);
     if (dp <= cap) return 0.55 - 0.2 * dp;
@@ -196,11 +146,6 @@ export function matchToken(q: string, t: string): number {
   return 0;
 }
 
-/**
- * Rank the catalogue for `rawQuery`. Empty/too-short queries return [] —
- * the caller decides what "too short" means for its UI (the combobox gates
- * at 2 characters).
- */
 export function search(
   index: SearchIndex,
   rawQuery: string,
@@ -226,8 +171,7 @@ export function search(
             if (s > best) best = s;
           }
         }
-        // A pair starting at token 0 spans the field's first token, so it
-        // earns the same first-token bonus.
+        // Das Paar beginnt beim ersten Wort und bekommt dessen Bonus.
         for (let i = 0; i < joined.length; i++) {
           const m = matchToken(q, joined[i]);
           if (m > 0) {

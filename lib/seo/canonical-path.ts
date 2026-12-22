@@ -1,21 +1,7 @@
 /**
- * EINE SCHREIBWEISE JE PRODUKTADRESSE.
- *
- * Google unterscheidet Gross- und Kleinschreibung im Pfad: /products/Foo und
- * /products/foo sind zwei Adressen. Medusa-Handles sind immer klein
- * geschrieben — eine anders geschriebene Adresse (abgetippt, aus einer Mail
- * oder einem Forum) lief bisher in ein 404, obwohl das Produkt existiert.
- * Sie wird deshalb dauerhaft auf die kleine Schreibweise umgeleitet.
- *
- * Bewusst NUR für /products/: Kategorie-Handles stehen im Query-String und
- * werden exakt verglichen, und Pfade wie /media/<key> oder Tokens in
- * Konto-Links sind zu Recht schreibungsabhängig.
- *
- * Der Schrägstrich am Ende ist nicht hier geregelt: Next leitet
- * /products/foo/ von sich aus mit 308 auf /products/foo (`trailingSlash`
- * steht auf dem Standard `false`).
- *
- * Bewusst ohne Abhängigkeiten, wie lib/seo/indexing.ts: proxy.ts ruft das auf.
+ * Eine Schreibweise je Produktadresse: Google unterscheidet Gross und Klein,
+ * Medusa-Handles sind immer klein. Nur für /products/, denn /media/<key> und Tokens in
+ * Konto-Links hängen an der Schreibweise.
  */
 
 const PRODUCT_PREFIX = "/products/";
@@ -28,26 +14,14 @@ export function lowercaseProductPath(pathname: string): string | null {
 }
 
 /**
- * EIN HOST JE SHOP: `www.<domain>` -> `<domain>`.
- *
- * Die Search Console kennt 44 Adressen unter www.jibbit.ch. Die statische
- * Mandantentabelle führt `www` als Alias (lib/tenant/static-tenants.ts) — die
- * Storefront beantwortete dort bisher jede Seite mit 200, also unter zwei
- * Hosts denselben Inhalt. Das Canonical zeigte zwar auf die Hauptdomain, ein
- * 301 ist aber das stärkere Signal und erspart Google das Doppelcrawlen.
- *
- * Bewusst NUR für genau `www.` + Domain: ein Mandant, dessen Host sich sonst
- * von seiner Domain unterscheidet (Plattform-Subdomain neben eigener Domain),
- * wird hier nicht angefasst.
+ * Nur genau `www.` + Domain: ein Mandant, dessen Host sonst von seiner Domain abweicht
+ * (Plattform-Subdomain), bleibt unberührt.
  */
 export function isWwwAlias(host: string, domain: string): boolean {
   return host.toLowerCase() === `www.${domain.toLowerCase()}`;
 }
 
-/**
- * Der kanonische Pfad, falls die Anfrage umgeleitet werden muss — wegen des
- * Hosts, der Schreibweise oder beidem, in EINEM Sprung. Sonst `null`.
- */
+/** Umleitungsziel wegen Host, Schreibweise oder beidem in einem Sprung, sonst `null`. */
 export function canonicalHostRedirect(
   host: string,
   domain: string,

@@ -1,7 +1,4 @@
-/* Vertrauenszeile im Shop-Kopf: Google-Bewertung (Tinte) und daneben die
-   drei Fakten (gedämpft). Eine Flex-Zeile mit Umbruch — mobil rutscht die
-   Faktengruppe als Ganzes unter die Google-Zeile. Serverseitig gerendert,
-   feste Zeilenhöhen: nichts springt beim Hydrieren. */
+/* Mobil rutscht die Faktengruppe als Ganzes unter die Google-Zeile. */
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -19,7 +16,6 @@
   gap: var(--s-2);
   color: var(--c-ink);
   white-space: nowrap;
-  /* Trefffläche in der Höhe, ohne die Zeile zu verbreitern. */
   min-height: 24px;
 }
 
@@ -36,9 +32,8 @@
   font-weight: 600;
 }
 
-/* Fünf Sterne: Umrisse unten, die gefüllte Schicht oben auf `rating/5`
-   Breite geschnitten. Beide Reihen sind gleich breit (5 × 14 px + 4 × 2 px),
-   darum liegt jeder gefüllte Stern exakt auf seinem Umriss. */
+/* Gefüllte Sterne liegen genau über den Umrissen und sind auf `rating/5` beschnitten.
+   Beide Reihen müssen gleich breit sein. */
 .stars {
   position: relative;
   display: inline-block;
@@ -66,7 +61,7 @@
   flex: none;
 }
 
-/* Ohne Zahl: ein einzelner Umriss-Stern als Symbol, keine Bewertungsgrafik. */
+/* Ohne Zahl: ein Stern als Symbol, keine Bewertung. */
 .starSingle {
   color: var(--c-muted);
 }
@@ -90,9 +85,8 @@
   white-space: nowrap;
 }
 
-/* Trennpunkt zwischen den Fakten, kein eigenes Element — erst ab 640 px:
-   darunter bricht die Gruppe um, und ein Punkt am Zeilenanfang sähe nach
-   Fehler aus; die Symbole trennen die Einträge dort allein. */
+/* Trennpunkte erst ab 640 px: darunter bricht die Gruppe um, und ein Punkt stünde am
+   Zeilenanfang. */
 @media (min-width: 640px) {
   .fact + .fact::before {
     content: "·";

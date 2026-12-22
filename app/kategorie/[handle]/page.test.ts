@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CategoryView, ProductView } from "@/lib/types";
 
-/**
- * Die Kategorieseite (PLP) unter /kategorie/<handle>: eigener Titel, eigene
- * Beschreibung, H1, Kurztext über dem Raster, Ratgebertext und FAQ darunter,
- * Brotkrümel, Canonical, FAQPage-Schema — und das Verhalten leerer und
- * unbekannter Kategorien.
- */
-
 const mocks = vi.hoisted(() => ({
   getProducts: vi.fn(),
   getCategories: vi.fn(),
@@ -60,7 +53,6 @@ function textOf(el: any): string {
   return textOf(el.props?.children);
 }
 
-/** Reihenfolge der gesuchten Bausteine im Baum, als Typen. */
 function reihenfolge(el: any, types: unknown[]): unknown[] {
   if (el == null || typeof el !== "object") return [];
   if (Array.isArray(el)) return el.flatMap((c) => reihenfolge(c, types));
@@ -68,7 +60,6 @@ function reihenfolge(el: any, types: unknown[]): unknown[] {
   return [...self, ...reihenfolge(el.props?.children, types)];
 }
 
-/** Rendert Seite -> Suspense -> Inhalt und gibt den Elementbaum zurück. */
 async function render(handle: string, products: ProductView[]) {
   mocks.getCategories.mockResolvedValue([PAPERS, FILTER, KRAEUTER]);
   mocks.getProducts.mockResolvedValue(products);
@@ -77,7 +68,6 @@ async function render(handle: string, products: ProductView[]) {
   return listing.type(listing.props);
 }
 
-/** CategoryText ist eine Funktionskomponente: einmal auswerten. */
 function expand(el: any) {
   const [text] = findAll(el, CategoryText);
   return CategoryText(text.props);

@@ -6,8 +6,7 @@ import { formatPrice } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "AGB",
-  // Eine Adresse je Seite, ohne Parameter. Hier zusätzlich nötig: /terms
-  // liefert denselben Inhalt aus (lib/seo/legacy-redirects.ts).
+  // Nötig, weil /terms denselben Inhalt ausliefert.
   alternates: { canonical: "/agb" },
   description: `Allgemeine Geschäftsbedingungen von ${STORE.domain}.`,
 };

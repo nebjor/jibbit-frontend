@@ -14,11 +14,7 @@ import {
   TRUST_FACTS,
 } from "./trust";
 
-/**
- * Jede Zeile der Vertrauenszeile ist eine Zusage. Diese Tests binden die
- * Texte an ihre Quelle (lib/config.ts, Places-Profil) — ändert sich die
- * Tatsache, ohne dass der Text folgt, fällt der Test.
- */
+/** Ändert sich die Tatsache ohne den Text, fällt der Test. */
 
 const byId = (id: string) => {
   const item = TRUST_FACTS.find((i) => i.id === id);
@@ -70,7 +66,6 @@ describe("Google-Unternehmensprofil", () => {
     expect(Object.keys(GOOGLE_PROFIL).sort()).toEqual(["name", "textQuery", "url"]);
     expect(GOOGLE_PROFIL.url).toMatch(/^https:\/\/www\.google\.com\/maps\/place\//);
     expect(GOOGLE_PROFIL.url).toContain("Jibbit");
-    // Dasselbe Ladenlokal wie die Anbieterkennzeichnung.
     expect(GOOGLE_PROFIL.textQuery).toContain(BUSINESS.street);
     expect(GOOGLE_PROFIL.textQuery).toContain(BUSINESS.city);
   });

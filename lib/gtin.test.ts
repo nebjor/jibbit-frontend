@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { gtinProperty, isValidGtin, normalizeGtin } from "./gtin";
 
 /**
- * Eine GTIN mit falscher Prüfziffer im Schema ist schlimmer als keine: sie
- * ordnet das Angebot einem fremden Artikel zu. Deshalb wird hier vor allem
- * geprüft, was NICHT durchgeht.
+ * Eine falsche GTIN ordnet das Angebot einem fremden Artikel zu, darum zählt vor allem,
+ * was NICHT durchgeht.
  */
 
 const GTIN8 = "85966789"; // Greengo Slim Rolls, Einzelstück
@@ -32,7 +31,7 @@ describe("isValidGtin", () => {
   });
 
   it("lehnt falsche Längen ab — auch wenn die Prüfziffer aufginge", () => {
-    // Führende Nullen ändern die Prüfziffer nicht — die Länge schon.
+    // Führende Nullen ändern die Prüfziffer nicht, die Länge schon.
     expect(isValidGtin("085966789")).toBe(false);
     expect(isValidGtin("0085966789")).toBe(false);
     expect(isValidGtin("008595134501285")).toBe(false);

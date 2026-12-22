@@ -29,7 +29,6 @@ test("Kasse: Adresse erfassen, Versand wird automatisch gewählt, Summe stimmt",
 
   await expect(page.getByRole("heading", { name: "2 · Kaufen" })).toBeVisible();
 
-  // Schritt 1 eingeklappt: zwei Kacheln, Kontakt & Adresse und Lieferung.
   const contact = page.getByTestId("tile-contact");
   await expect(contact.getByRole("heading", { name: "Kontakt & Adresse" })).toBeVisible();
   await expect(contact).toContainText(email);
@@ -47,7 +46,6 @@ test("Kasse: Adresse erfassen, Versand wird automatisch gewählt, Summe stimmt",
   await expect(delivery).toContainText("innerhalb von 1–3 Werktagen");
   await expect(delivery).toContainText("Gratis");
 
-  // Schritt 2 ohne Artikeltabelle: die Übersicht steht nur in der Seitenleiste.
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByTestId("free-hint")).toHaveCount(0);
 
@@ -110,7 +108,6 @@ test("Kasse: Abholung im Laden — nur Name und Telefon, CHF 0.00, kein Gratisve
   await page.getByRole("button", { name: new RegExp(papers.tierLabel) }).click();
   await page.getByRole("button", { name: /In den Warenkorb/ }).click();
   const drawer = page.getByRole("dialog", { name: "Warenkorb" });
-  // Vor der Wahl: Lieferung ist die Vorgabe, der Hinweis steht.
   await expect(drawer).toContainText("bis Gratisversand");
   await drawer.getByRole("link", { name: "Zur Kasse" }).click();
 
@@ -120,14 +117,12 @@ test("Kasse: Abholung im Laden — nur Name und Telefon, CHF 0.00, kein Gratisve
 
   await page.getByRole("radio", { name: /Abholung im Laden/ }).check();
 
-  // Die Adressfelder sind weg, der Abholort steht da.
   await expect(page.getByLabel(/^Strasse und Nummer/)).toHaveCount(0);
   await expect(page.getByLabel(/^PLZ/)).toHaveCount(0);
   await expect(page.getByTestId("pickup-address")).toContainText("Unterwegli 1");
   await expect(page.getByTestId("pickup-address")).toContainText("8404 Winterthur");
   await expect(page.getByTestId("pickup-address")).toContainText("Mo–Fr 09:00–17:00");
 
-  // Ohne Telefon geht es nicht weiter.
   await page.getByLabel(/^E-Mail/).fill(email);
   await page.getByLabel(/^Vorname/).fill("Jana");
   await page.getByLabel(/^Nachname/).fill("Muster");
@@ -147,7 +142,6 @@ test("Kasse: Abholung im Laden — nur Name und Telefon, CHF 0.00, kein Gratisve
   await expect(summary).not.toContainText("Versand");
   await expect(summary).not.toContainText("Gratisversand");
   await expect(summary).not.toContainText("(geschätzt)");
-  // Total = Warenwert, kein Porto.
   await expect(
     page.getByRole("button", { name: new RegExp(`Jetzt kaufen · CHF\\s*${papers.lineTotal}`) }),
   ).toBeEnabled();
@@ -212,7 +206,6 @@ test("Kasse: Lieferart in der eingeklappten Kasse per Radio wechseln, Total im B
   });
   await expect(buyWithPost).toBeEnabled();
 
-  // Abholung: ohne «Ändern», Total ohne Porto.
   await pickup.check();
   await expect(pickup).toBeChecked();
   await expect(
@@ -221,16 +214,14 @@ test("Kasse: Lieferart in der eingeklappten Kasse per Radio wechseln, Total im B
   const summary = page.getByRole("complementary", { name: "Bestellübersicht" });
   await expect(summary).toContainText("Abholung");
   await expect(summary).not.toContainText("Gratisversand");
-  // Die Adresse bleibt in der linken Kachel stehen.
   await expect(page.getByTestId("tile-contact")).toContainText("Jana Muster");
 
-  // Zurück zum Versand: Porto wieder im Total.
   await post.check();
   await expect(post).toBeChecked();
   await expect(buyWithPost).toBeEnabled();
   await expect(summary).toContainText(chf(SHOP.shippingRate));
 
-  // Mit der Tastatur: Pfeil nach unten wählt die nächste Lieferart.
+  // Mit der Tastatur.
   await post.focus();
   await page.keyboard.press("ArrowDown");
   await expect(pickup).toBeChecked();

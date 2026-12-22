@@ -7,8 +7,7 @@
 }
 
 .joint {
-  /* leicht abgesenkt, damit der Stub optisch auf der Grundlinie des Titels
-     ruht statt daneben zu schweben */
+  /* Leicht abgesenkt, damit der Stummel auf der Grundlinie des Titels ruht. */
   margin-top: var(--s-2);
 }
 

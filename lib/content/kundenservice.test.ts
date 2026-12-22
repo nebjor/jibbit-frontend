@@ -4,9 +4,8 @@ import { describe, expect, it } from "vitest";
 import { FOOTER_GROUPS } from "./kundenservice";
 
 /**
- * Jeder Footer-Link muss auf eine echte Seite zeigen — ein toter Link im
- * Footer steht auf JEDER Seite des Shops. Route-Gruppen wie `(bereich)`
- * erscheinen nicht in der URL und werden beim Suchen übersprungen.
+ * Jeder Link im Footer braucht eine echte Seite. Route-Gruppen wie `(bereich)` stehen
+ * nicht in der Adresse.
  */
 const APP = join(__dirname, "..", "..", "app");
 

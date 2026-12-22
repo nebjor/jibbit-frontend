@@ -1,12 +1,7 @@
-/* ---- Öffnen/Schliessen ---------------------------------------------------
-   Gesteuert über `data-state` auf .overlay (CartDrawer.tsx, usePresence):
-   «closed» ist der Ausgangs- UND Endzustand (Panel rechts ausserhalb, Scrim
-   durchsichtig), «open» der Ruhezustand. Es animieren NUR transform und
-   opacity — kein Layout, kein Repaint der Seite dahinter. Hinein
-   abbremsend (--ease), hinaus beschleunigend und etwas kürzer (--ease-in):
-   was weggeht, soll nicht nachhängen. `overflow: clip` statt hidden: das
-   hinausgeschobene Panel macht den Overlay sonst zu einem Scroll-Container,
-   den ein focus() verschieben könnte. */
+/* «closed» ist Anfangs- und Endzustand, «open» der Ruhezustand (CartDrawer.tsx). Nur
+   transform und opacity animieren.
+   `overflow: clip` statt hidden: sonst würde der Overlay zum Scroll-Container, den ein
+   focus() verschieben kann. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -49,8 +44,7 @@
   transition: transform var(--dur-overlay) var(--ease);
 }
 
-/* Reduzierte Bewegung: kein Schieben, nur das (von globals.css auf 0.01 ms
-   gekürzte, also faktisch sofortige) Auf-/Abblenden. */
+/* Kein Schieben, nur Auf- und Abblenden. */
 @media (prefers-reduced-motion: reduce) {
   .panel {
     transform: none;
@@ -101,7 +95,6 @@
   color: var(--c-ink);
 }
 
-/* ---- empty state ------------------------------------------------------- */
 .empty {
   padding: var(--s-7) var(--s-4);
   text-align: center;
@@ -143,7 +136,6 @@
   text-decoration: none;
 }
 
-/* ---- lines ------------------------------------------------------------- */
 .list {
   list-style: none;
   padding: 0;
@@ -184,11 +176,7 @@
   gap: var(--s-2);
 }
 
-/*
- * "× 24 = CHF 33.60" next to the unit price. Muted and lighter, because the
- * unit price is what changes when a quantity break kicks in — that is the
- * number the customer is watching.
- */
+/* Gedämpft, damit der Stückpreis daneben auffällt: er ändert sich mit der Menge. */
 .lineTotal {
   font-family: var(--font-body);
   font-size: 14px;
@@ -242,7 +230,6 @@
   text-decoration: underline;
 }
 
-/* ---- footer ------------------------------------------------------------ */
 .foot {
   padding: var(--s-4);
   padding-bottom: calc(var(--s-4) + env(safe-area-inset-bottom));
@@ -304,12 +291,7 @@
   text-align: center;
 }
 
-/* ---- async states ------------------------------------------------------ */
-
-/*
- * Cart mutations are network calls now. The list dims while one is in flight so
- * the customer sees that the tap registered, without the layout shifting.
- */
+/* Solange eine Änderung läuft, ohne dass etwas springt. */
 .list[data-busy="true"] {
   opacity: 0.55;
   transition: opacity var(--dur) var(--ease);
@@ -343,7 +325,6 @@
   cursor: not-allowed;
 }
 
-/* The checkout CTA is a link now, not a button — same look. */
 a.checkout {
   display: flex;
   align-items: center;
@@ -356,7 +337,6 @@ a.checkout:hover {
   color: var(--c-on-accent);
 }
 
-/* Position über dem Bestand: «Nur noch X verfügbar – Menge anpassen». */
 .stockHint {
   margin: var(--s-1) 0 0;
   font-size: 13px;
@@ -364,7 +344,6 @@ a.checkout:hover {
   color: var(--c-warning);
 }
 
-/* Aktionsrabatt-Zeile: Markenfarbe der Ersparnis. */
 .totals > .discount {
   color: var(--c-save);
 }

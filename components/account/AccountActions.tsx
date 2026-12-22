@@ -6,7 +6,7 @@ import { IDLE_FORM_STATE } from "@/lib/auth/types"
 import { FormMessage, SubmitButton } from "./FormParts"
 import styles from "./account.module.css"
 
-/** Abmelden. Ein <form>, damit es auch ohne JavaScript funktioniert. */
+/** Ein <form>, damit es auch ohne JavaScript geht. */
 export function LogoutForm() {
   return (
     <form action={abmelden}>
@@ -15,14 +15,7 @@ export function LogoutForm() {
   )
 }
 
-/**
- * "Passwort ändern" — schickt eine E-Mail, statt hier ein Feld anzubieten.
- *
- * Das ist keine Bequemlichkeit, sondern die einzige Möglichkeit: Medusas
- * `/auth/customer/emailpass/update` verlangt ein Token mit dem Feld
- * `entity_id`, und das Sitzungs-Token hat dieses Feld nicht. Ausführlich
- * begründet in `lib/auth/actions.ts`.
- */
+/** Schickt eine E-Mail; direkt ändern erlaubt Medusa nicht (lib/auth/actions.ts). */
 export function ChangePasswordForm() {
   const [state, formAction] = useActionState(
     async () => passwortAendernAnfordern(),

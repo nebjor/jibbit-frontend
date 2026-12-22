@@ -1,12 +1,5 @@
-/**
- * Rabattcode in der Kasse: reine Helfer, kein Server-Zugriff.
- *
- * Ob ein Code gilt und wer ihn schon benutzt hat, entscheidet allein Medusa
- * (Kampagnenbudget pro Konto, docs/rabattcodes.md). Hier wird nur
- * die Eingabe normalisiert und gelesen, welche Codes auf dem Warenkorb liegen.
- */
+/** Ob ein Code gilt, entscheidet allein Medusa (docs/rabattcodes.md). */
 
-/** Länger ist kein Code im Admin — der Rest ist Unfug oder ein Einfügefehler. */
 export const CODE_MAX = 40;
 
 const CODE_RE = /^[A-Z0-9][A-Z0-9_-]*$/;
@@ -37,7 +30,6 @@ export function eingeloesteCodes(cart: {
     .map((p) => p.code as string);
 }
 
-/** Beschriftung der Rabattzeile in Kasse und Warenkorb. */
 export function rabattLabel(codes: readonly string[]): string {
   return codes.length
     ? `Rabatt mit Code ${codes.join(", ")} (bereits abgezogen)`

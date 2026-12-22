@@ -3,27 +3,11 @@ import "server-only";
 import type { TenantConfig } from "./types";
 
 /**
- * The one place that talks to the control plane over HTTP.
- *
- * ⚠️ Per the multi-tenancy design doc (medusa-ecom/docs/multi-tenancy-architecture.md
- * §3 P1, §6.2b): the control plane must never be on the request path. This
- * function is intentionally the *only* function in the app that calls it —
- * `lib/tenant/config-cache.ts` is what keeps almost every request from ever
- * reaching this file. Do not call this directly from a page or component.
- *
- * Contract assumed of the control plane (a separate service — not part of
- * this repo, see jibbit-control-plane):
- *
- *   GET {CONTROL_PLANE_URL}/api/tenants/resolve?host=<normalized host>
- *   Authorization: Bearer {CONTROL_PLANE_TOKEN}
- *
- *   200  -> TenantConfig JSON body
- *   404  -> no tenant maps to this host (confirmed absence — safe to
- *           negative-cache; see config-cache.ts)
- *   anything else, a network error, or a timeout -> thrown. The caller must
- *           treat this as "control plane unreachable", NOT as "host unknown"
- *           — conflating the two is exactly the fail-closed bug the config
- *           cache exists to avoid.
+ * Einziger Aufruf der Control Plane. Nie direkt benutzen, sondern über
+ * lib/tenant/config-cache.ts.
+ * `GET /api/tenants/resolve?host=<host>` mit Bearer-Token. 200: TenantConfig. 404: Host
+ * bestätigt unbekannt. Alles andere wirft und heisst «nicht erreichbar», NICHT
+ * «unbekannt»: sonst nähme ein Ausfall die Shops vom Netz.
  */
 
 const REQUEST_TIMEOUT_MS = 3000;
@@ -46,9 +30,7 @@ export async function fetchTenantConfigFromControlPlane(
   const res = await fetch(url, {
     headers: token ? { authorization: `Bearer ${token}` } : {},
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    // This is an internal service call, not a user-facing resource — Next's
-    // fetch cache has no business here. Freshness policy lives entirely in
-    // config-cache.ts, the one place it should be decided.
+    // Wie frisch die Antwort sein muss, entscheidet nur config-cache.ts.
     cache: "no-store",
   });
 

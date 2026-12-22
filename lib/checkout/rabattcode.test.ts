@@ -36,7 +36,7 @@ import {
 } from "@/lib/cart/rabattcode";
 import { entferneCode, loeseCodeEin, placeOrder } from "./server";
 
-/** Medusa im Kleinen: ein Warenkorb, ein Code, «benutzt» lässt ihn still wegfallen. */
+/** Medusa im Kleinen: ein benutzter Code fällt still weg. */
 function medusa({ codes = [] as string[], benutzt = false } = {}) {
   const s = { codes, benutzt, versand: 0, ablauf: [] as string[] };
   const cart = () => ({

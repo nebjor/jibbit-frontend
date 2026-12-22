@@ -20,17 +20,9 @@ import pageStyles from "@/app/page.module.css";
 import styles from "./kategorie.module.css";
 
 /**
- * KATEGORIESEITE (PLP) unter /kategorie/<handle>.
- *
- * Eigener Pfad statt `/?kategorie=…`: jede Kategorie hat damit eine saubere,
- * serverseitig gerenderte Adresse mit eigenem Titel, eigener Beschreibung,
- * H1, Kurztext, Ratgebertext und FAQ — Texte in lib/content/kategorien.ts
- * (überschreibbar über die Medusa-Kategorie-Metadaten). Die alte Adresse
- * leitet proxy.ts mit 301 hierher um.
- *
- * Das Handle wird gegen die GELADENEN Kategorien geprüft (exakt); jede im
- * Admin angelegte Kategorie funktioniert ohne Code-Änderung, unbekannte
- * ergeben ein echtes 404.
+ * Texte in lib/content/kategorien.ts, überschreibbar in den Metadaten der
+ * Medusa-Kategorie. Neue Kategorien aus dem Admin funktionieren ohne Codeänderung,
+ * unbekannte ergeben 404.
  */
 
 type PageProps = { params: Promise<{ handle: string }> };
@@ -93,10 +85,7 @@ async function CategoryListing({
   const content = categoryContent(category);
   const base = `https://${tenant.theme.domain}`;
 
-  /**
-   * Eine LEERE KATEGORIE ist kein Fehlschlag: der Betreiber hat sie angelegt,
-   * die Ware kommt («bald verfügbar», CategoryComingSoon).
-   */
+  /** Leer heisst angelegt, aber noch ohne Ware. */
   const comingSoon = products.length === 0;
 
   const jsonLd = graph(

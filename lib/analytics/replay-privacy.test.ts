@@ -8,12 +8,7 @@ import CheckoutLayout from "@/app/checkout/layout";
 import KontoRootLayout from "@/app/konto/layout";
 import { REPLAY_BLOCK_CLASS, SESSION_RECORDING_PRIVACY } from "./replay-privacy";
 
-/**
- * Die Sitzungsaufzeichnung von PostHog maskiert von sich aus nur
- * Eingabefelder. Kasse, Bestellbestätigung und Konto zeigen Personendaten
- * aber als normalen Text an — diese Bereiche müssen deshalb ganz aus der
- * Aufzeichnung fallen. Die Datenschutzerklärung (Ziffer 7) sagt das zu.
- */
+/** Zugesagt in der Datenschutzerklärung (Ziffer 7). */
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -29,8 +24,8 @@ function pagesUnder(dir: string): string[] {
 
 describe("Sitzungsaufzeichnung: keine angezeigten Personendaten", () => {
   it("nutzt genau die Klasse, die PostHog für Aufzeichnung UND Autocapture kennt", () => {
-    // Autocapture prüft fest auf «ph-no-capture»; eine eigene Klasse würde
-    // nur die Aufzeichnung abschalten, nicht das Mitschicken von Klicktext.
+    // Autocapture prüft fest auf «ph-no-capture»; eine eigene Klasse schaltete nur die
+    // Aufzeichnung ab.
     expect(REPLAY_BLOCK_CLASS).toBe("ph-no-capture");
     expect(SESSION_RECORDING_PRIVACY).toEqual({
       maskAllInputs: true,
@@ -56,9 +51,8 @@ describe("Sitzungsaufzeichnung: keine angezeigten Personendaten", () => {
   });
 
   it("die Seiten mit Personendaten liegen unter diesen Layouts", () => {
-    // Die Layouts gelten für jede Seite darunter, auch für künftige. Wandert
-    // eine dieser Seiten an einen anderen Ort, fällt sie aus dem Schutz —
-    // dann schlägt dieser Test an.
+    // Zieht eine dieser Seiten um, fällt sie aus dem Schutz des Layouts. Dann schlägt
+    // dieser Test an.
     const pages = [...pagesUnder(join(ROOT, "app/checkout")), ...pagesUnder(join(ROOT, "app/konto"))];
     expect(pages).toEqual(
       expect.arrayContaining([

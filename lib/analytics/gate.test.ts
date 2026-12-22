@@ -1,15 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAnalyticsGate, type AnalyticsClientLike } from "./gate";
 
-/**
- * Die vier Zusagen des PostHog-Einbaus, als Tests:
- *
- *  1. Ohne Einwilligung wird NICHTS geladen (nicht mal der Chunk geholt).
- *  2. Ein Widerruf beendet die Erfassung sofort — auch mitten im Laden.
- *  3. Ohne Schlüssel passiert schlicht nichts, und nichts stürzt ab.
- *  4. (Die Personendaten-Zusage testet lib/analytics/events.test.ts.)
- */
-
 function fakeClient() {
   let optedOut = false;
   return {
@@ -83,7 +74,7 @@ describe("createAnalyticsGate — Einwilligung erteilt", () => {
     const gate = createAnalyticsGate({ key: "phc_test", load });
 
     const pending = gate.setConsent(true);
-    // Chunk lädt noch — das erste product_viewed darf nicht verloren gehen.
+    // Das Skript lädt noch.
     gate.capture("product_viewed", { product_handle: "papers-x" });
 
     resolveLoad(client);
@@ -143,7 +134,6 @@ describe("createAnalyticsGate — Widerruf beendet die Erfassung", () => {
     resolveLoad(client);
     await pending;
 
-    // Nichts nachgesendet, sofort opt-out.
     expect(client.capture).not.toHaveBeenCalled();
     expect(client.opt_out_capturing).toHaveBeenCalled();
   });

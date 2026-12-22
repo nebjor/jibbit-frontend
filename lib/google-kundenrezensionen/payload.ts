@@ -1,56 +1,9 @@
 /**
- * GOOGLE KUNDENREZENSIONEN — die Nutzlast für das Opt-in-Modul, als reine
- * Logik. Kein DOM, kein `window.gapi`, kein Next — testbar unter Vitest
- * (environment: node), dasselbe Muster wie lib/consent/state.ts und
- * lib/analytics/gate.ts. Die Verdrahtung mit Googles Skript steckt in
- * components/GoogleKundenrezensionen.tsx.
- *
- * WAS GOOGLE ERWARTET (Merchant-Center-Hilfe, «Opt-in-Modul für Umfragen
- * einbinden», support.google.com/merchants/answer/7106244):
- *
- *   merchant_id              Merchant-Center-ID (Zahl)
- *   order_id                 «Eine eindeutige ID für die Bestellung»
- *   email                    E-Mail der Kundin, name@domain.com
- *   delivery_country         ISO 3166-1 alpha-2, nie «ZZ»
- *   estimated_delivery_date  YYYY-MM-DD — Google schickt die Umfrage ERST
- *                            nach diesem Datum, darum muss er realistisch
- *                            sein («Order details must be accurate to the
- *                            best of your ability»)
- *   products[].gtin          optional (Hilfe 14632920, «Produktrezensionen
- *                            erfassen»): nur mit GTIN wird nach dem Produkt
- *                            gefragt; wer die Zeile weglässt, sammelt nur
- *                            Shop-Bewertungen. Produktbewertungen zeigt
- *                            Google ab drei Rezensionen je Produkt.
- *
- * ENTSCHEIDUNGEN
- *
- *  - order_id = die Bestellnummer (`display_id`, «Bestellung 2»), nicht die
- *    ULID: Sie ist pro Shop eindeutig und ist das, was Inhaber und Kundin in
- *    Mail, Konto und Medusa-Admin sehen — im Merchant Center steht zu jeder
- *    Rezension die order_id, und dort will man nicht nach `order_01J…`
- *    suchen. Fehlt sie (0), fällt der Code auf die ULID zurück.
- *
- *  - Lieferdatum = Bestelldatum + Bearbeitung (max.) + Transport (max.) in
- *    WERKTAGEN, aus `DELIVERY` in lib/config.ts — dieselben Zahlen, die
- *    /service/versand und das Produkt-Schema (OfferShippingDetails)
- *    versprechen. Lieber das obere Ende: eine Umfrage, die vor dem Paket
- *    eintrifft, erzeugt eine schlechte Bewertung für ein Problem, das es
- *    nicht gibt. Werktag = Montag bis Freitag; Feiertage werden bewusst
- *    nicht gerechnet (die Post stellt an den meisten kantonalen Feiertagen
- *    zu, und eine Schätzung, die einen Tag zu früh liegt, ist verzeihlich).
- *
- *  - Abholung im Laden: kein Transport, also Bestelldatum + Bearbeitung
- *    (max.) — der Tag, an dem die Ware spätestens bereitliegt. Das
- *    `delivery_country` bleibt CH; Google kennt keinen Abholbegriff, und
- *    der Laden steht in der Schweiz.
- *
- *  - Liegt das so berechnete Datum bereits in der Vergangenheit (die
- *    Bestätigungsseite wird Wochen später aus der Mail wieder geöffnet),
- *    gilt «heute»: Google soll kein vergangenes Datum bekommen, und die
- *    Umfrage darf dann sofort raus — geliefert ist ja.
- *
- *  - Ohne E-Mail keine Nutzlast (`null`): das Modul kann ohne Adresse
- *    niemanden einladen, und Google würde den Aufruf mit Fehler quittieren.
+ * Daten für Googles Umfrage-Modul (docs/google-kundenrezensionen.md; Felder:
+ * support.google.com/merchants/answer/7106244).
+ * Bestellnummer statt ULID: sie steht im Merchant Center neben jeder Rezension.
+ * Lieferdatum am oberen Ende der eigenen Zusagen: eine Umfrage vor dem Paket bringt
+ * schlechte Bewertungen. Feiertage zählen absichtlich als Werktage.
  */
 
 import type { DELIVERY } from "@/lib/config";
@@ -65,32 +18,29 @@ export interface GcrOptInPayload {
   products?: { gtin: string }[];
 }
 
-/** Das Wenige, das die Bestätigungsseite dafür zum Client reicht. */
 export interface GcrOrderInput {
-  /** Medusa-ULID — Rückfall, falls `displayId` fehlt. */
+  /** Rückfall ohne `displayId`. */
   id: string;
-  /** Bestellnummer (`display_id`); 0 = unbekannt. */
+  /** 0 = unbekannt. */
   displayId: number;
   email: string;
-  /** ISO-2 der Lieferadresse, Gross- oder Kleinschreibung egal; leer = CH. */
+  /** Leer = CH. */
   countryCode: string | null | undefined;
-  /** Bestellzeitpunkt, ISO-8601 (Medusas `created_at`). */
+  /** ISO-8601. */
   createdAt: string;
-  /** Abholung im Laden: nur Bearbeitungszeit, kein Transport. */
+  /** Dann ohne Transportzeit. */
   pickup?: boolean;
-  /** Rohe GTIN-Kandidaten je Position — werden hier geprüft, nicht vorher. */
+  /** Ungeprüft; geprüft wird hier. */
   gtins: ReadonlyArray<string | null | undefined>;
 }
 
-/** Die beiden Obergrenzen aus `DELIVERY` (lib/config.ts), in Werktagen. */
+/** In Werktagen. */
 export type DeliveryWindow = {
   [K in keyof Pick<typeof DELIVERY, "handlingDaysMax" | "transitDaysMax">]: number;
 };
 
-/** Lieferland, auf das zurückgefallen wird — der Shop liefert nur dorthin. */
 export const DEFAULT_DELIVERY_COUNTRY = "CH";
 
-/** Ist die Merchant-Center-ID aus der Umgebung brauchbar? Nur Ziffern. */
 export function parseMerchantId(raw: string | undefined | null): number | null {
   const trimmed = raw?.trim() ?? "";
   if (!/^\d{1,20}$/.test(trimmed)) return null;
@@ -98,16 +48,12 @@ export function parseMerchantId(raw: string | undefined | null): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-/** `Date` -> `YYYY-MM-DD`, in UTC — Tagesgenauigkeit reicht Google. */
+/** In UTC, auf den Tag genau reicht Google. */
 export function formatIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * `days` Werktage (Mo–Fr) zu `start` addieren. Fällt `start` selbst auf ein
- * Wochenende, zählt der erste Werktag danach als Tag 1 — eine Bestellung vom
- * Samstag wird frühestens am Montag bearbeitet.
- */
+/** Montag bis Freitag. Vom Wochenende aus zählt der erste Werktag als Tag 1. */
 export function addBusinessDays(start: Date, days: number): Date {
   const date = new Date(
     Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()),
@@ -121,11 +67,7 @@ export function addBusinessDays(start: Date, days: number): Date {
   return date;
 }
 
-/**
- * Voraussichtliches Lieferdatum: Bestelldatum + Bearbeitung + Transport,
- * beides am oberen Ende und in Werktagen; nie in der Vergangenheit (`now`).
- * Bei Abholung (`pickup`) entfällt der Transport.
- */
+/** Nie in der Vergangenheit: die Seite kann Wochen später aus der Mail geöffnet werden. */
 export function geschaetztesLieferdatum(
   orderDate: Date,
   delivery: DeliveryWindow,
@@ -141,11 +83,7 @@ export function geschaetztesLieferdatum(
   return estimatedIso < today ? today : estimatedIso;
 }
 
-/**
- * Lieferland für Google: ISO-2 in Grossbuchstaben. Leer, ungültig oder
- * «ZZ» (von Google ausdrücklich verboten) -> Schweiz, denn nur dorthin wird
- * geliefert.
- */
+/** Sonst Schweiz. «ZZ» verbietet Google. */
 export function deliveryCountry(raw: string | null | undefined): string {
   const code = raw?.trim().toUpperCase() ?? "";
   if (!/^[A-Z]{2}$/.test(code) || code === "ZZ") return DEFAULT_DELIVERY_COUNTRY;
@@ -153,12 +91,8 @@ export function deliveryCountry(raw: string | null | undefined): string {
 }
 
 /**
- * Die Nutzlast für `gapi.surveyoptin.render(...)` — oder `null`, wenn sie
- * nicht gebaut werden kann (keine E-Mail, kein Bestelldatum).
- *
- * GTINs: nur gültige (Prüfziffer, lib/gtin.ts), ohne Doppelte, und der
- * Schlüssel `products` fehlt ganz, wenn keine übrig bleibt — Google soll
- * dann nur nach dem Shop fragen, nicht nach «undefined».
+ * `null` ohne E-Mail oder Bestelldatum. Ohne gültige GTIN fehlt `products` ganz, dann
+ * fragt Google nur nach dem Shop.
  */
 export function kundenrezensionenPayload(
   order: GcrOrderInput,

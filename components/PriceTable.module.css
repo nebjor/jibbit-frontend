@@ -17,10 +17,6 @@
   list-style: none;
 }
 
-/*
- * Rows are buttons, not text: tapping a tier sets the quantity. Full width and
- * 44px tall so the tap target holds up on a phone.
- */
 .row {
   display: grid;
   grid-template-columns: 1fr auto 3.5rem;
@@ -44,7 +40,6 @@
   background: var(--c-ground);
 }
 
-/* The tier the customer is currently in — the anchor for everything else. */
 .row[aria-current="true"] {
   border-color: var(--c-ink);
   background: var(--c-ground);
@@ -63,11 +58,6 @@
   text-align: right;
 }
 
-/*
- * The sentence that turns 6 pieces into 24. Accent-bordered rather than
- * accent-filled: the add-to-cart button stays the only filled control on the
- * page.
- */
 .hint {
   width: 100%;
   min-height: 44px;

@@ -1,45 +1,15 @@
 /**
- * Die Handelsereignisse der Storefront — reine Payload-Bauer, ohne DOM und
- * ohne posthog-js, damit sie unter Vitest (environment: node) testbar sind.
- *
- * Jedes Tracking läuft über eine Funktion aus dieser Datei — Komponenten
- * rufen nie direkt `posthog.capture()` auf. Zwei Gründe:
- *
- *  1. Event- und Property-Namen bleiben konsistent. Ein Trichter, der auf
- *     `product_added_to_cart` gebaut ist, ist stillschweigend kaputt, sobald
- *     irgendwo `addToCart` geschrieben wird — und das fällt erst Wochen
- *     später auf.
- *  2. KEINE PERSONENDATEN. Diese Datei ist die einzige Stelle, die
- *     entscheidet, was in einem Ereignis steht. Jede Property wird hier
- *     einzeln und ausdrücklich aufgeführt — nie ein ganzes Objekt
- *     durchgereicht. Was hier nicht steht, kann nirgends mitwandern.
- *
- * ═══ WARUM HIER FELDER BEWUSST FEHLEN ══════════════════════════════════
- * Warenkorb und Bestellung tragen E-Mail-Adresse, Name, Liefer­adresse und
- * Telefonnummer. NICHTS davon gehört in ein Analyse-Ereignis:
- *
- *   - `email`, `firstName`/`lastName`, `address`, `phone` — Personendaten.
- *     Eine Auswertung braucht sie nicht; ein Trichter zählt Bestellungen,
- *     keine Personen. Durchgerutscht wären sie ein Datenschutzvorfall.
- *   - Die BESTELLNUMMER (`order_id`, `order_display_id`) ist in Ordnung:
- *     sie identifiziert die Bestellung, nicht die Person — und erlaubt es,
- *     einen Umsatz-Ausreisser im Backend nachzuschlagen, ohne dass die
- *     Person im Analysewerkzeug steht.
- *
- * Im Zweifel gilt: weglassen. Ein fehlendes Merkmal kostet eine Auswertung,
- * ein durchgerutschtes kostet einen Datenschutzvorfall.
- * ═══════════════════════════════════════════════════════════════════════
- *
- * Konvention: snake_case für Events und Properties (so erwartet es PostHog).
- * Preise sind dezimale CHF wie überall sonst in der App — nie Rappen.
+ * Alle Ereignisse des Shops. Komponenten rufen nie direkt `posthog.capture()` auf, damit
+ * Namen gleich bleiben.
+ * KEINE PERSONENDATEN: jede Eigenschaft wird einzeln aufgeführt, nie ein ganzes Objekt
+ * durchgereicht. E-Mail, Name, Adresse und Telefon gehören nicht hierher; die
+ * Bestellnummer ist in Ordnung. Im Zweifel weglassen.
+ * Beträge sind Dezimalzahlen in CHF.
  */
 
 import type { ProductVariantView, ProductView } from "@/lib/types";
 
-/**
- * Nur Primitive und String-Listen — der Typ verhindert schon beim Kompilieren,
- * dass jemand versehentlich ein ganzes Objekt (etwa eine Adresse) anhängt.
- */
+/** Verhindert schon beim Kompilieren, dass jemand ein ganzes Objekt anhängt. */
 export type EventPropertyValue =
   | string
   | number
@@ -52,14 +22,9 @@ export interface AnalyticsEvent {
   properties: Record<string, EventPropertyValue>;
 }
 
-/** Rappengenau runden — schützt vor Float-Drift beim Multiplizieren. */
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
-
-// ---------------------------------------------------------------------------
-// Produkt angesehen
-// ---------------------------------------------------------------------------
 
 export function productViewedEvent(product: ProductView): AnalyticsEvent {
   return {
@@ -76,15 +41,10 @@ export function productViewedEvent(product: ProductView): AnalyticsEvent {
   };
 }
 
-// ---------------------------------------------------------------------------
-// In den Warenkorb gelegt
-// ---------------------------------------------------------------------------
-
 export function addToCartEvent(
   product: ProductView,
   variant: ProductVariantView,
   quantity: number,
-  /** Stückpreis, wie ihn die Staffel für diese Menge gerade anzeigt. */
   unitPrice: number,
 ): AnalyticsEvent {
   return {
@@ -103,19 +63,9 @@ export function addToCartEvent(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Kasse begonnen
-// ---------------------------------------------------------------------------
-
-/**
- * Bewusst schmaler Eingabetyp: strukturell erfüllt ihn auch der ganze
- * CartState — aber der Bauer greift ausschliesslich auf die hier genannten
- * Felder zu. `email` und `address` des Carts existieren für dieses Ereignis
- * schlicht nicht (siehe Kopfkommentar).
- */
+/** Absichtlich schmal: `email` und `address` des Warenkorbs gibt es hier nicht. */
 export interface CheckoutStartedInput {
   count: number;
-  /** Brutto-Warenwert (Medusas `item_total`). */
   subtotal: number;
   currency: string;
   lines: ReadonlyArray<{ productHandle: string }>;
@@ -135,21 +85,13 @@ export function checkoutStartedEvent(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Bestellung abgeschlossen
-// ---------------------------------------------------------------------------
-
-/**
- * Wie oben: OrderView erfüllt diesen Typ strukturell, aber E-Mail, Adresse
- * und Telefonnummer der Bestellung kommen hier gar nicht erst vor.
- * `value`/`currency` sind dabei, damit Trichter UND Umsatz auswertbar sind.
- */
+/** Absichtlich ohne E-Mail, Adresse und Telefon. */
 export interface OrderCompletedInput {
   id: string;
   displayId: number;
-  /** Brutto-Gesamtbetrag inkl. Versand. */
+  /** Inklusive Versand. */
   total: number;
-  /** Brutto-Warenwert. */
+  /** Nur die Ware. */
   subtotal: number;
   shipping: number;
   currency: string;

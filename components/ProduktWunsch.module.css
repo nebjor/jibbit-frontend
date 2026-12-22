@@ -1,11 +1,7 @@
-/* «Fehlt etwas, was du suchst?» über den Produkten jeder Liste.
-   Kein Kasten: Zeile und Formular stehen direkt auf der Seite. Nur Tokens. */
-
 .wunsch {
   margin-block: var(--s-5);
 }
 
-/* Mittig: auf dem Handy untereinander, sonst nebeneinander. */
 .zeile {
   display: flex;
   flex-direction: column;
@@ -20,7 +16,6 @@
   margin: 0;
 }
 
-/* Rot gefüllt, damit die Zeile auffällt; offen («Schliessen») nur Umriss. */
 .toggle {
   flex: none;
   min-height: 44px;
@@ -63,7 +58,7 @@
   max-width: 560px;
   margin-inline: auto;
   padding-block: var(--s-4);
-  /* Wird beim Aufklappen ins Bild geholt; Platz für den klebenden Header. */
+  /* Platz für den klebenden Header. */
   scroll-margin-top: calc(var(--header-h) + var(--s-8));
 }
 
@@ -113,7 +108,7 @@ textarea.input {
   margin: 0;
 }
 
-/* Honigtopf: aus dem Blickfeld, aber im DOM (Bots füllen ihn). */
+/* Unsichtbar, aber im DOM: Bots füllen das Feld aus. */
 .honig {
   position: absolute;
   left: -10000px;

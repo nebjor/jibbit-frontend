@@ -55,7 +55,6 @@ describe("validateAddress", () => {
     ] as const) {
       expect(errors[key]).toBeTruthy();
     }
-    // The default country is valid, so it must NOT be flagged.
     expect(errors.countryCode).toBeUndefined();
   });
 
@@ -127,7 +126,6 @@ describe("normalizeAddress", () => {
     expect(normalized.firstName).toBe("Max");
     expect(normalized.company).toBeUndefined();
     expect(normalized.address2).toBeUndefined();
-    // Medusa expects a lowercase ISO-2 country code.
     expect(normalized.countryCode).toBe("ch");
   });
 });

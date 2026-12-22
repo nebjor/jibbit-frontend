@@ -1,25 +1,17 @@
-/* Vor-Hydrations-Deckel des Erstbesuchs-Intros (warum: HomeIntro.tsx).
-   Greift NUR, wenn das Attribut gesetzt ist — vom Inline-Script (nur bei
-   bereits bestätigtem Alter, nur beim ersten Besuch der Sitzung) oder von
-   IntroOverlay.tsx (wenn das Intro nach der Altersbestätigung startet) —
-   und nie bei prefers-reduced-motion (doppelt abgesichert: Script UND
-   Media Query). */
+/* Deckel vor der Hydration (HomeIntro.tsx). Greift nur mit gesetztem Attribut und nie
+   bei prefers-reduced-motion. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-jibbit-intro]::before {
     content: "";
     position: fixed;
     inset: 0;
-    /* Unter dem Intro-Overlay (410) und unter der Altersabfrage (500):
-       die ist zu, wenn der Deckel regulär liegt — und bliebe selbst im
-       Fehlerfall sichtbar und bedienbar. */
+    /* Unter dem Intro (410) und der Altersabfrage (500). */
     z-index: 400;
     background: var(--c-ground);
   }
 
-  /* Das echte Header-Logo bleibt versteckt, bis das Intro-Logo dort
-     GELANDET ist (IntroOverlay.tsx entfernt das Attribut am Ende) — sonst
-     stünde es doppelt da. visibility statt display: der FLIP-Flug misst
-     die Zielposition zur Laufzeit, das Ziel braucht also sein Layout. */
+  /* Versteckt, bis das Intro-Logo gelandet ist. visibility statt display: der Flug
+     misst die Position des Ziels. */
   html[data-jibbit-intro] [data-intro-logo-target] {
     visibility: hidden;
   }

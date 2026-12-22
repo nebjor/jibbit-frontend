@@ -2,10 +2,6 @@
   padding-block: var(--s-3) var(--s-8);
 }
 
-/* Kompakter Seitenkopf: Titel und Produktzahl auf einer Grundlinie, darunter
-   eine Beschreibungszeile. Die frühere Kombination aus Eyebrow, 56px-Titel,
-   Beschreibung, Filterreihe und eigener Zählzeile hat zusammen mit dem
-   Header die halbe Notebook-Höhe gefüllt, bevor ein Produkt sichtbar war. */
 .head {
   margin-bottom: var(--s-3);
 }
@@ -27,9 +23,7 @@
   color: var(--c-muted);
 }
 
-/* Die Textzeilen bleiben lesbar schmal; die Vertrauenszeile (ShopTrust)
-   darunter darf die volle Breite nutzen, damit Bewertung und Fakten auf dem
-   Desktop nebeneinander stehen. */
+/* Text schmal; die Vertrauenszeile darunter nutzt die volle Breite. */
 .desc {
   max-width: 72ch;
   margin-top: var(--s-1);
@@ -38,7 +32,7 @@
 }
 
 .grid {
-  /* Ankerziel des Hero-Knopfs «Jetzt sparen»; Platz für den klebenden Header. */
+  /* Ankerziel des Hero-Knopfs; Platz für den klebenden Header. */
   scroll-margin-top: 96px;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -95,7 +89,6 @@
   }
 }
 
-/* Text unter dem Raster. */
 .about {
   margin-top: var(--s-8);
   padding-top: var(--s-6);

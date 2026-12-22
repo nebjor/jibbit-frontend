@@ -5,14 +5,8 @@ import { useAktionJetzt } from "./useAktionJetzt";
 import styles from "./AktionsHero.module.css";
 
 /**
- * Hero-Block der Startseite: die laufende Aktion gross über dem Katalog.
- * Nicht wegklickbar (der schmale Banner auf den übrigen Seiten ist es).
- *
- * Der statische Text kommt schon im Server-HTML mit; nur die Restzeit
- * kommt nach dem Mounten dazu (Begründung: useAktionJetzt). Am Ende der
- * Aktion blendet sich der Block selbst aus.
- *
- * `bis` ist das Ende, fertig formatiert in Schweizer Zeit (formatGiltBis).
+ * Restzeit erst nach dem Mounten (useAktionJetzt). `bis` ist fertig formatiert in
+ * Schweizer Zeit.
  */
 export function AktionsHero({ aktion, bis }: { aktion: Aktion; bis: string | null }) {
   const jetzt = useAktionJetzt(aktion);

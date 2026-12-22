@@ -32,7 +32,6 @@ describe("parseStaticTenants", () => {
     const index = parseStaticTenants(JSON.stringify([ENTRY]));
     expect(index.get("www.jibbit.ch")?.host).toBe("www.jibbit.ch");
     expect(index.get("jibbit.ch")?.host).toBe("jibbit.ch");
-    // Same tenant either way — canonical URLs come from theme.domain.
     expect(index.get("www.jibbit.ch")?.theme.domain).toBe("jibbit.ch");
   });
 
@@ -61,7 +60,8 @@ describe("parseStaticTenants", () => {
 
   it("never produces a wildcard or default entry", () => {
     const index = parseStaticTenants(JSON.stringify([ENTRY]));
-    // The whole security property: an unlisted host resolves to nothing.
+    // Die eigentliche Sicherheit: ein Host, der nicht in der Tabelle steht, ergibt
+    // nichts.
     expect(index.get("someone-elses-shop.ch")).toBeUndefined();
     expect(index.get("")).toBeUndefined();
     expect(index.get("*")).toBeUndefined();

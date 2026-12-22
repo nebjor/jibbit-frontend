@@ -9,22 +9,8 @@ import type { CategoryView } from "@/lib/types";
 import styles from "./CategoryNav.module.css";
 
 /**
- * DIE Kategorienavigation — es gibt sie genau EINMAL im Dokument.
- *
- * Vorher standen dieselben Kategorielinks viermal im HTML (Desktop-Nav,
- * Mobile-Strip, Filterreihe der Shop-Seite, Footer). Jetzt rendert nur noch
- * diese Komponente sie; Desktop und Mobile teilen sich EIN DOM-Element,
- * das per CSS-Grid im Header umpositioniert wird (unter 900px eigene Zeile,
- * darüber in der Kopfleiste).
- *
- * Beliebig viele Kategorien: die Leiste bricht nie um, sondern scrollt
- * waagrecht (Scroll-Snap, Scrollbalken versteckt). Ein Auswahlmenü wäre die
- * Alternative, versteckt aber die Einträge hinter einem Tap und bringt bei
- * einer Handvoll Kategorien nur Reibung — der Streifen zeigt alles und
- * degradiert bei vielen Einträgen sauber zum Scrollen.
- *
- * Client-Komponente, weil die Aktiv-Markierung die aktuelle URL braucht;
- * die Kategorien selbst kommen als Props vom Server (nie hartkodiert).
+ * Die einzige Kategorienavigation im Dokument; Desktop und Mobile teilen sich dieses
+ * eine Element, das CSS im Header umstellt.
  */
 export function CategoryNav({ categories }: { categories: CategoryView[] }) {
   const pathname = usePathname();
@@ -37,9 +23,7 @@ export function CategoryNav({ categories }: { categories: CategoryView[] }) {
     categories.map((c) => c.handle),
   );
 
-  // Auf schmalen Screens kann der aktive Eintrag rechts aus dem Streifen
-  // ragen — nach Navigation sichtbar scrollen. `nearest` verhindert, dass
-  // die Seite dabei vertikal springt.
+  // `nearest`, damit die Seite nicht auch senkrecht springt.
   useEffect(() => {
     ref.current
       ?.querySelector('[aria-current="page"]')

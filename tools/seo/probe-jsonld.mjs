@@ -1,29 +1,10 @@
 #!/usr/bin/env node
 /**
- * JSON-LD einer beliebigen Seite ansehen — der eigenen oder einer fremden.
- *
- *   node tools/seo/probe-jsonld.mjs <url> [<url> …]
- *   node tools/seo/probe-jsonld.mjs --full <url>     # ganze Knoten statt Feldliste
- *
- * WOZU
- * Strukturierte Daten sind öffentlich: sie stehen im ausgelieferten HTML
- * jeder Seite. Sich anzusehen, WELCHE Felder ein gut laufender Shop füllt,
- * ist deshalb weder ein Trick noch eine Grauzone — es ist dieselbe Auskunft,
- * die Google liest, und der schnellste Weg zu der Frage, die zählt: was
- * hat der andere, das wir nicht haben?
- *
- * WAS MAN ÜBERNIMMT UND WAS NICHT
- * Übernommen wird die FELDDECKUNG — dass es `gtin` gibt, dass `brand`
- * gefüllt ist, dass eine Rückgaberegel dranhängt. Nicht übernommen werden
- * die WERTE: fremde Preise, fremde GTINs, fremde Rückgabefristen sind
- * Aussagen über einen fremden Shop. Im eigenen Markup werden sie zu
- * Falschangaben — und Google gleicht Markup mit der echten Seite und dem
- * Merchant-Center-Feed ab. Eine Rückgabefrist auszuzeichnen, die es an der
- * Kasse nicht gibt, kostet die Shopping-Eignung, nicht nur Vertrauen.
- *
- * Das Skript liest nur, was ein Browser ohnehin lädt: eine GET-Anfrage pro
- * Adresse, kein Crawl, kein Umgehen von Schutzmassnahmen. Antwortet ein Shop
- * mit 403, respektiere das.
+ * Zeigt die strukturierten Daten einer Seite, der eigenen oder einer fremden.
+ * node tools/seo/probe-jsonld.mjs [--full] <url> [<url> …]
+ * Übernehmen darf man, WELCHE Felder andere füllen, nie deren Werte (Preise, GTIN,
+ * Rückgabefristen): das wären Falschangaben. Antwortet ein Shop mit 403, respektiere
+ * das.
  */
 
 const args = process.argv.slice(2);
@@ -37,7 +18,6 @@ if (!urls.length) {
   process.exit(1);
 }
 
-/** Alle <script type="application/ld+json">-Blöcke einer Seite. */
 function extractBlocks(html) {
   const re =
     /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
@@ -96,7 +76,7 @@ function report(url, html) {
       if (!offer) continue;
       console.log(`      offers → ${Object.keys(offer).sort().join(", ")}`);
 
-      // Die drei Felder, an denen sich die Shopping-Kachel entscheidet.
+      // Daran hängt die Darstellung in Google Shopping.
       for (const key of ["gtin", "shippingDetails", "hasMerchantReturnPolicy"]) {
         const value = offer[key] ?? node[key];
         if (value !== undefined) {

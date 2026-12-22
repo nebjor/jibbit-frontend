@@ -7,15 +7,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Landeplatz nach der Zahlung auf der zahls.ch-Bezahlseite
- * (offizielles Plugin, pp_zahls_zahls).
- *
- * Die Redirect-URLs des Plugins sind STATISCH — keine Query, keine
- * Zahlungsreferenz. Die Seite versucht deshalb server-seitig den
- * Cart-Abschluss; Medusa autorisiert dabei die Zahlung frisch beim PSP
- * (lib/checkout/return.ts). Der Status kommt ausschliesslich aus
- * server-seitigen Abfragen — wer diese Seite von Hand aufruft, bekommt
- * keine bezahlte Bestellung.
+ * Rückkehr von der Bezahlseite von zahls.ch. Der Status kommt nur vom Server
+ * (lib/checkout/return.ts); die Seite von Hand aufzurufen ergibt keine Bestellung.
  */
 export default function CheckoutSuccessPage() {
   return <PaymentReturnStatus />;

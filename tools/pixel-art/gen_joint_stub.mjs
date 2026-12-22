@@ -1,24 +1,10 @@
 #!/usr/bin/env node
 /**
- * Fehlervariante des jibbit-Laders: ein AUSGEDRÜCKTER Joint.
- *
- * Node-Port der relevanten Teile von gen_joint_loader.py (gleiche Datei,
- * gleiches Verzeichnis) — das Python-Original ist die Quelle der Wahrheit für
- * Palette und Raster, dieser Port MUSS farblich exakt dazu passen. Wer hier
- * einen Farbwert ändert, ändert ihn zuerst drüben.
- *
- * Warum ein Port statt Python: die Build-/Dev-Umgebung hat kein Python mit
- * Bildbibliotheken, Node ist ohnehin da. PNG wird wie im Original von Hand
- * geschrieben (zlib + Chunks), Filtertyp 0 pro Zeile — das hält den Decoder
- * im Test (lib/loader-assets.test.ts) trivial.
- *
- * Gestaltungsabsicht: gleiche Masse (32x56), gleiche Palette, aber erloschen.
- * Keine Glut, kein Rauch, kein Halo — ein Fehlerzustand darf nicht aussehen,
- * als arbeite noch etwas. Stattdessen: der Joint ist ein Stück heruntergebrannt,
- * oben sichtbar plattgedrückt (breiter Asche-/Kohlekopf) und unterhalb davon
- * geknickt. Statisch, ein einziges Bild.
- *
- *   node tools/pixel-art/gen_joint_stub.mjs [--preview] [outdir]
+ * Erzeugt den ausgedrückten Joint für Fehlerseiten.
+ * node tools/pixel-art/gen_joint_stub.mjs [--preview] [outdir]
+ * Palette und Raster stammen aus gen_joint_loader.py und müssen gleich bleiben; Farben
+ * zuerst dort ändern. Filtertyp 0 je Zeile hält den Decoder in lib/loader-assets.test.ts
+ * einfach.
  */
 
 import { deflateSync } from "node:zlib";
@@ -28,9 +14,8 @@ import { join } from "node:path";
 const W = 32;
 const H = 56;
 
-// ---------------------------------------------------------------- Palette
-// 1:1 aus gen_joint_loader.py. EMBER_* und SMOKE_* fehlen hier ABSICHTLICH —
-// der Test stellt sicher, dass keine Glutfarbe ins Bild rutscht.
+// Wie in gen_joint_loader.py. EMBER_* und SMOKE_* fehlen absichtlich, ein Test prüft
+// das.
 const PAPER_RAMP = [
   [253, 250, 244], [246, 240, 228], [237, 229, 211],
   [221, 209, 186], [199, 184, 156],
@@ -46,9 +31,7 @@ const ASH_HI = [186, 183, 178, 255];
 const ASH = [128, 124, 119, 255];
 const SCORCH = [170, 142, 112, 255]; // die angesengte Zeile unter der Brandkante
 
-// ---------------------------------------------------------------- Geometrie
-// Unterhalb des Knicks identisch zum Original, damit Filter und Papierkegel
-// pixelgenau dieselben sind wie im Lade-Sprite.
+// Unterhalb des Knicks gleich wie im Original.
 const TIP_Y = 20;
 const BURN_Y = 23;
 const MOUTH_Y = 55;
@@ -58,10 +41,7 @@ const TILT = 0.25;
 const HW_TIP = 3.0;
 const HW_END = 1.0;
 
-// Stub-spezifisch: der Joint ist weiter heruntergebrannt (Brandkante tiefer
-// als im Original) und oberhalb des Knicks nach rechts weggefaltet — dieselbe
-// Richtung, in die er ohnehin lehnt, nur viel steiler. So liest sich der
-// Knick als Folge des Ausdrückens, nicht als zweiter Joint.
+// Weiter heruntergebrannt und oberhalb des Knicks nach rechts gefaltet.
 const STUB_BURN = 29; // Brandkante der erloschenen Variante
 const KINK_Y = 35;    // ab hier knickt die Achse ab
 const BEND = 0.55;    // Achsversatz je Zeile oberhalb des Knicks (statt 0.25)
@@ -89,12 +69,11 @@ function rampColour(ramp, x, l, r) {
   return ramp[Math.min(ramp.length - 1, Math.floor(u * (ramp.length - 0.001)))];
 }
 
-// ---------------------------------------------------------------- Leinwand
 function newBuf() {
   return Buffer.alloc(W * H * 4);
 }
 
-/** Nur deckende Pixel — die Stub-Grafik braucht kein Compositing. */
+/** Nur deckende Pixel, kein Compositing nötig. */
 function put(buf, x, y, rgba) {
   x = Math.round(x);
   if (x < 0 || x >= W || y < 0 || y >= H) return;
@@ -105,9 +84,8 @@ function put(buf, x, y, rgba) {
   buf[i + 3] = rgba[3] ?? 255;
 }
 
-// ---------------------------------------------------------------- Zeichnen
 function drawStub(buf) {
-  // --- Papierkegel, von der Brandkante bis zum Mundstück ---------------
+  // Papierkegel
   for (let y = STUB_BURN; y <= MOUTH_Y; y++) {
     const [l, r] = span(y, halfWidth(y));
     for (let x = l; x <= r; x++) {
@@ -115,25 +93,20 @@ function drawStub(buf) {
     }
   }
 
-  // --- Knickfalte -------------------------------------------------------
-  // Eine Zeile dunkleres Papier quer über den Kegel, dazu ein Kohlepixel an
-  // der Druckseite (rechts, wohin der Kopf gefaltet ist). Bei 32 px Breite
-  // ist das die ganze Erzählung: hier hat jemand draufgedrückt.
+  // Knickfalte: eine dunklere Zeile und ein Kohlepixel an der Druckseite.
   {
     const [l, r] = span(KINK_Y, halfWidth(KINK_Y));
     for (let x = l; x <= r; x++) {
       put(buf, x, KINK_Y, [...PAPER_RAMP[x === l ? 3 : 4], 255]);
     }
     put(buf, r, KINK_Y, CHAR_DARK);
-    // die Falte wirft eine kurze Schattenkante in die Zeile darunter
+    // Schattenkante in der Zeile darunter
     const [l2, r2] = span(KINK_Y + 1, halfWidth(KINK_Y + 1));
     put(buf, r2, KINK_Y + 1, [...PAPER_RAMP[4], 255]);
     void l2;
   }
 
-  // --- Brandkante, erloschen --------------------------------------------
-  // Wie die Original-Brandkante, aber die Mitte ist CHAR statt EMBER_OUT:
-  // verkohlt, nicht glühend.
+  // Brandkante, verkohlt statt glühend
   {
     const [l, r] = span(STUB_BURN, HW_TIP);
     for (let x = l; x <= r; x++) {
@@ -143,12 +116,8 @@ function drawStub(buf) {
     for (let x = l2 + 1; x < r2; x++) put(buf, x, STUB_BURN + 1, SCORCH);
   }
 
-  // --- Plattgedrückter Kopf ----------------------------------------------
-  // Statt Aschespitze und Kirsche: ein Kopf, der BREITER ist als das Papier
-  // darunter — beim Ausdrücken quillt die Kohle seitlich raus. Drei Zeilen,
-  // nach oben schmaler und heller (Asche liegt obenauf).
-  // Der Kopf sitzt als kompakter Pilz AUF der Brandkante (feste Achse, nicht
-  // weiter der Biegung folgend) — sonst zerfasert er zu einer Diagonale.
+  // Plattgedrückter Kopf, breiter als das Papier. Feste Achse, sonst zerfasert er zu
+  // einer Diagonale.
   const capCx = stubAxisX(STUB_BURN - 1);
   const capRows = [
     { y: STUB_BURN - 1, hw: HW_TIP + 1.2, edge: CHAR_DARK, fill: CHAR, speck: ASH, speckEvery: 3 },
@@ -165,10 +134,7 @@ function drawStub(buf) {
     }
   }
 
-  // --- Abgefallene Aschekrümel -------------------------------------------
-  // Zwei Krümel neben dem Kopf. Je zwei Pixel, damit sie als Absicht lesen
-  // und nicht als Bildfehler (dieselbe Regel wie der De-Speckle-Pass im
-  // Rauch des Originals: einzelne Pixel wirken wie Rauschen).
+  // Aschekrümel aus je zwei Pixeln; einzelne sähen wie Bildfehler aus.
   {
     put(buf, capCx + 6, STUB_BURN, ASH);
     put(buf, capCx + 7, STUB_BURN, ASH_HI);
@@ -176,7 +142,7 @@ function drawStub(buf) {
     put(buf, capCx - 6, STUB_BURN, ASH_HI);
   }
 
-  // --- Filter: dubi Aktivkohlefilter — unverändert aus dem Original ------
+  // Filter, unverändert aus dem Original
   const CAP_TOP = MOUTH_Y - 1;
   const MARK_ROW = MOUTH_Y - 3;
 
@@ -207,7 +173,6 @@ function drawStub(buf) {
   }
 }
 
-// ---------------------------------------------------------------- PNG
 function chunk(tag, data) {
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length);
@@ -217,7 +182,7 @@ function chunk(tag, data) {
   return Buffer.concat([len, tagBuf, data, crcBuf]);
 }
 
-// zlib.crc32 gibt es erst ab Node 22 — von Hand ist es zeilenweise trivial.
+// zlib.crc32 gibt es erst ab Node 22.
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -259,7 +224,6 @@ function writePng(path, buf) {
   console.log(`${path}  ${png.length} B`);
 }
 
-// ---------------------------------------------------------------- Vorschau
 function asciiDump(buf) {
   for (let y = 0; y < H; y++) {
     let row = "";

@@ -2,12 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-/**
- * Vertragstests auf dem QUELLTEXT (Muster: GoogleKundenrezensionen.test.ts).
- * Die Entscheidungslogik selbst ist in lib/google-kundenrezensionen/badge.test.ts
- * geprüft; hier geht es darum, dass die Komponente sie auch BENUTZT und das
- * Skript nur über next/script nach erteilter Einwilligung lädt.
- */
+/** Prüft den QUELLTEXT: dass die Komponente die Regeln aus badge.ts auch BENUTZT. */
 
 function read(rel: string): string {
   return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
@@ -35,16 +30,13 @@ describe("GoogleKundenrezensionenBadge — Ladevertrag", () => {
     expect(code).toMatch(/badgeAllowed\(\{ enabled, merchantId, domain, consent \}\)/);
     expect(code).toMatch(/src=\{MERCHANT_WIDGET_SRC\}/);
     expect(code).toMatch(/merchantwidget\?\.start\(\{ \.\.\.MERCHANT_WIDGET_OPTIONS \}\)/);
-    // Keine zweite Skript-URL in der Komponente.
     expect(code).not.toMatch(/https?:\/\//);
   });
 
   it("hängt an der Einwilligung aus lib/consent — laden erst nach Erteilen", () => {
     expect(code).toMatch(/from "@\/lib\/consent\/client"/);
-    // Cookie als externe Quelle: Momentaufnahme + Abonnement, Server «nein».
     expect(code).toMatch(/useSyncExternalStore\(\s*subscribeConsent,\s*isAnalyticsAllowed,\s*\(\) => false,?\s*\)/);
     expect(code).toMatch(/onConsentChange\(/);
-    // Ohne alle vier Wächter kein Script-Element — die Komponente rendert null.
     expect(code).toMatch(/if \(!badgeAllowed\(\{ enabled, merchantId, domain, consent \}\)\) return null;/);
   });
 

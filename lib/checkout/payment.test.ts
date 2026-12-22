@@ -13,11 +13,7 @@ import {
   systemDefaultAllowed,
 } from "./payment";
 
-/**
- * The preference order decides who takes the customer's money. These tests pin
- * it so a change is a deliberate, visible one rather than something that
- * quietly happens.
- */
+/** Die Reihenfolge entscheidet, wer das Geld einnimmt, und darf sich nur bewusst ändern. */
 describe("choosePaymentProvider", () => {
   it("prefers the real PSP (zahls.ch plugin) over the system provider", () => {
     expect(
@@ -45,8 +41,7 @@ describe("choosePaymentProvider", () => {
   });
 
   it("never picks the system provider when it is not allowed (production)", () => {
-    // pp_system_default authorises WITHOUT moving money — a production build
-    // must refuse it even when it is the only provider on the region.
+    // pp_system_default bestätigt, OHNE dass Geld fliesst. In Produktion nie zulässig.
     expect(
       choosePaymentProvider([{ id: SYSTEM_DEFAULT_PROVIDER_ID }], false),
     ).toBeUndefined();
@@ -77,7 +72,7 @@ describe("systemDefaultAllowed", () => {
         CHECKOUT_ALLOW_SYSTEM_PROVIDER: "true",
       }),
     ).toBe(true);
-    // Anything but the exact string "true" stays blocked.
+    // Nur genau "true" gibt frei.
     expect(
       systemDefaultAllowed({
         NODE_ENV: "production",
@@ -89,10 +84,7 @@ describe("systemDefaultAllowed", () => {
 
 describe("handoffFromSession", () => {
   it("sends the customer to the gateway link for the zahls.ch plugin", () => {
-    // The plugin's `initiatePayment()` stores the gateway as
-    // { id, hash, link, referenceId, status, amount, currency } — the hosted
-    // payment page URL is `link` (verified in the plugin source,
-    // .medusa/server/src/providers/zahls/service.js, `toSessionData`).
+    // Die Adresse der Bezahlseite steht in `link`.
     expect(
       handoffFromSession(ZAHLS_PROVIDER_ID, {
         provider_id: ZAHLS_PROVIDER_ID,
@@ -143,10 +135,7 @@ describe("handoffFromSession", () => {
   });
 });
 
-/**
- * `preparePayment` against a faked SDK — pins the fallback behaviour that
- * decides whether an order can be marked paid without money moving.
- */
+/** Entscheidet, ob eine Bestellung ohne Geldfluss als bezahlt gelten kann. */
 describe("preparePayment", () => {
   const CART = { region_id: "reg_1" } as unknown as HttpTypes.StoreCart;
 
@@ -209,7 +198,7 @@ describe("preparePayment", () => {
         kind: "inline",
         providerId: SYSTEM_DEFAULT_PROVIDER_ID,
       });
-      // The fallback must be loud — production logs must show it.
+      // Der Rückfall muss im Log stehen.
       expect(spy).toHaveBeenCalled();
     } finally {
       spy.mockRestore();
@@ -229,14 +218,12 @@ describe("preparePayment", () => {
         },
       });
 
-      // The customer gets an actionable message, not `placeOrder`'s catch-all
-      // "please try again" — retrying a misconfigured backend never helps.
+      // «Bitte nochmals versuchen» hilft bei falscher Konfiguration nie.
       await expect(preparePayment(sdk, CART, false)).rejects.toThrow(
         PaymentSetupError,
       );
 
-      // …and the REAL reason ends up in the server log, with the context that
-      // separates "provider not registered" from "the PSP refused".
+      // Im Log muss stehen, ob der Provider fehlt oder zahls.ch abgelehnt hat.
       const logged = spy.mock.calls.map((c) => String(c[0])).join("\n");
       expect(logged).toContain("credentials missing");
       expect(logged).toContain(`provider=${ZAHLS_PROVIDER_ID}`);
@@ -248,10 +235,8 @@ describe("preparePayment", () => {
   });
 
   /**
-   * The failure this whole change exists for: the region still offers
-   * pp_zahls_zahls, the backend no longer registers it, and Medusa answers
-   * with a bare 500 `unknown_error`. Nothing about that belongs on a
-   * customer's screen — but all of it belongs in the log.
+   * Die Region bietet den Provider an, das Backend kennt ihn nicht: Medusa antwortet nur
+   * mit 500 `unknown_error`.
    */
   it("keeps the backend's wording out of the checkout and in the log", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -301,8 +286,8 @@ describe("preparePayment", () => {
   });
 
   it("does NOT fall back when the PSP session exists but has no link", async () => {
-    // A session that exists but is unusable is a contract violation — faking
-    // the payment inline would create an unpaid "paid" order, even in dev.
+    // Nie ersatzweise selbst bestätigen, auch nicht in der Entwicklung: das ergäbe eine
+    // unbezahlte «bezahlte» Bestellung.
     const sdk = fakeSdk({
       providers: [
         { id: ZAHLS_PROVIDER_ID },
@@ -331,10 +316,7 @@ describe("preparePayment", () => {
   });
 });
 
-/**
- * The log line is the deliverable here — it is what turns "the checkout said
- * no" into a diagnosis, so its contents are pinned.
- */
+/** Mit dieser Zeile findet man die Ursache, darum ist ihr Inhalt festgehalten. */
 describe("describeInitiateFailure", () => {
   it("carries provider, region, the region's offer list and the backend answer", () => {
     const line = describeInitiateFailure(
@@ -352,7 +334,7 @@ describe("describeInitiateFailure", () => {
     expect(line).toContain("status=500");
     expect(line).toContain("type=unknown_error");
     expect(line).toContain("message=boom");
-    // Inside the container only compiled code exists — the command names .js.
+    // Im Container liegt nur kompilierter Code, darum .js.
     expect(line).toContain(
       "docker compose exec medusa npx medusa exec ./src/scripts/check-payment-setup.js",
     );
@@ -364,7 +346,7 @@ describe("describeInitiateFailure", () => {
     expect(line).toContain("region=?");
     expect(line).toContain("region_offers=[-]");
     expect(line).toContain("message=kaputt");
-    // No status, no type: nothing says the PSP answered — the default hint.
+    // Weder Status noch Typ: der allgemeine Hinweis.
     expect(line).toContain("does not register it");
     expect(line).toContain("check-payment-setup.js");
   });
@@ -389,7 +371,7 @@ describe("describeInitiateFailure", () => {
     expect(text).toContain("does not register it");
   });
 
-  /** The staging incident, verbatim: zahls.ch refused, nothing was missing. */
+  /** Wörtlich: zahls.ch lehnte ab, es fehlte nichts. */
   it("points at the zahls.ch subscription when the license is the problem", () => {
     const text = lineFor(
       Object.assign(

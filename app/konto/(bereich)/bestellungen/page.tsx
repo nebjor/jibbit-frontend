@@ -12,9 +12,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * Medusas Statuswerte sind englische Bezeichner. Die Liste bildet nur ab, was
- * dieser Shop überhaupt erzeugen kann; alles andere wird unübersetzt gezeigt,
- * statt hinter einem falschen deutschen Wort zu verschwinden.
+ * Nur, was dieser Shop erzeugen kann. Unbekanntes steht unübersetzt da statt unter einem
+ * falschen Wort.
  */
 const STATUS_DE: Record<string, string> = {
   pending: "in Bearbeitung",
@@ -42,11 +41,7 @@ const STATUS_DE: Record<string, string> = {
   returned: "zurückgeschickt",
 }
 
-/**
- * Bei Abholung im Laden heisst «versandt» etwas anderes: Das Team markiert
- * die bereitgelegte Ware im Admin als versendet, und das ist der Moment, in
- * dem sie abgeholt werden kann (Backend, docs/abholung-im-laden.md).
- */
+/** Bei Abholung markiert das Team bereitgelegte Ware im Admin als versendet. */
 const PICKUP_STATUS_DE: Record<string, string> = {
   not_fulfilled: "wird vorbereitet",
   partially_fulfilled: "teilweise vorbereitet",

@@ -1,15 +1,14 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 290; /* unter der Altersabfrage (300) — sie koexistieren nie */
+  z-index: 290; /* unter Altersabfrage (500) und Intro (410) */
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 
-/* Leichter Scrim: die Seite bleibt sichtbar (es ist ein Hinweis, keine
-   Sperre), aber nicht bedienbar, solange die Frage offen ist. Klick darauf
-   schliesst ohne Entscheidung. */
+/* Die Seite bleibt sichtbar, ist aber nicht bedienbar. Ein Klick schliesst ohne
+   Entscheidung. */
 .scrim {
   position: absolute;
   inset: 0;
@@ -19,9 +18,7 @@
   cursor: pointer;
 }
 
-/* Mobil: Bottom-Sheet über die volle Breite, Knöpfe im Daumenbereich,
-   Safe-Area des iOS-Home-Indikators respektiert. Desktop: schmale Karte
-   am unteren Rand. */
+/* Mobil über die volle Breite am unteren Rand, darüber eine schmale Karte. */
 .sheet {
   position: relative;
   width: 100%;
@@ -105,9 +102,8 @@
   }
 }
 
-/* EIN Stil für beide Wahlmöglichkeiten — bewusst kein Akzent auf
-   «Alle akzeptieren»: Ablehnen muss gleich leicht und gleich sichtbar
-   sein wie Annehmen. */
+/* EIN Stil für beide Knöpfe, absichtlich ohne Akzent: Ablehnen muss so sichtbar sein
+   wie Annehmen. */
 .choice {
   min-height: 48px;
   padding: var(--s-3) var(--s-4);

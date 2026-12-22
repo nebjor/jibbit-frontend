@@ -10,7 +10,7 @@ import {
   staleVariantIds,
 } from "./recover";
 
-/** What @medusajs/js-sdk throws: FetchError(message, statusText, status). */
+/** So wirft @medusajs/js-sdk: FetchError(message, statusText, status). */
 function fetchError(status: number, message: string) {
   return Object.assign(new Error(message), { status, statusText: "x" });
 }
@@ -75,8 +75,6 @@ describe("droppedNotice", () => {
     expect(text).toContain("Warenkorb ist jetzt leer");
   });
 });
-
-// ---------------------------------------------------------------------------
 
 function item(id: string, variant: string, quantity: number, title = id) {
   return {
@@ -146,7 +144,6 @@ describe("rebuildCart", () => {
       { knownDead: ["variant_OCB1", "variant_ELE5"], fields: "f" },
     );
 
-    // Named-dead variants are never even tried.
     const tried = sdk.store.cart.createLineItem.mock.calls.map((c) => c[1].variant_id);
     expect(tried).toEqual(["variant_LIVE", "variant_GONE"]);
 
@@ -159,7 +156,7 @@ describe("rebuildCart", () => {
       "Unnamed dead",
     ]);
 
-    // POST /store/carts is .strict(): no id/created_at may leak into the address.
+    // POST /store/carts lehnt unbekannte Felder ab.
     const body = sdk.store.cart.create.mock.calls[0][0];
     expect(body.region_id).toBe("reg_ch");
     expect(body.email).toBe("kundin@example.ch");

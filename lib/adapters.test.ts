@@ -10,11 +10,8 @@ const cat = (id: string, name: string, handle: string): StoreProductCategory =>
   ({ id, name, handle }) as StoreProductCategory;
 
 /**
- * Regressionsfall aus dem Live-Befund: Der Adapter hat jedes unbekannte
- * Backend-Handle auf "zubehoer" gezwungen. Drei Admin-Kategorien behielten
- * ihre Namen, verlinkten aber alle auf `?kategorie=zubehoer` — daher kam
- * jeder Kategorielink im HTML mehrfach vor und mehrere Reiter waren
- * gleichzeitig „aktiv".
+ * Unbekannte Handles dürfen nicht zusammenfallen, sonst sind in der Navigation mehrere
+ * Kategorien zugleich aktiv.
  */
 describe("toCategoryView", () => {
   it("lässt unbekannte Handles unverändert durch — jede Kategorie behält ihren eigenen Link", () => {
@@ -29,7 +26,6 @@ describe("toCategoryView", () => {
       "aschenbecher",
       "krautermischungen",
     ]);
-    // Kein Kollabieren: alle Handles paarweise verschieden.
     expect(new Set(views.map((v) => v.handle)).size).toBe(3);
   });
 
@@ -50,10 +46,7 @@ describe("toCategoryView", () => {
   });
 });
 
-/**
- * Felder für den Merchant-Center-Feed: SKU, Farbe (nur aus einer Option, die
- * «Farbe» heisst — die Packungsoption ist keine), Material.
- */
+/** Farbe nur aus einer Option namens «Farbe». */
 describe("toVariantView: SKU, Farbe, Material", () => {
   const options: StoreProduct["options"] = [
     { id: "opt_pack", title: "Packung" },
@@ -118,10 +111,7 @@ describe("toVariantView: SKU, Farbe, Material", () => {
   });
 });
 
-/**
- * `updatedAt` wird zu `<lastmod>` in der Sitemap. Google wertet die Angabe
- * nur, wenn sie stimmt — also nie ein geratenes Datum.
- */
+/** Lieber kein Datum als ein geratenes. */
 describe("toProductView: updatedAt", () => {
   const build = (updated_at: string | null, variants: (string | undefined)[] = []) =>
     toProductView({

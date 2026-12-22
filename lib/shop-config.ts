@@ -1,20 +1,10 @@
 /**
- * Typ der Shop-Konfiguration — alles, was an EINEM Shop hängt und bei einem
- * zweiten Shop anders ist. Die Werte stehen in `shop.config.ts` (Repo-Wurzel);
- * gelesen wird nur über `lib/config.ts` bzw. `SHOP` von dort.
- *
- * Abgrenzung zu `TenantConfig` (lib/tenant/types.ts): der Mandant sagt, WELCHES
- * Backend und WELCHE Domain diese Anfrage bedient (zur Laufzeit, pro Host);
- * die Shop-Konfiguration sagt, WIE der Shop aussieht und was er verspricht
- * (zur Build-Zeit, pro Deployment). Name, Domain und Browserfarbe des Mandanten
- * haben Vorrang — die Shop-Konfiguration liefert die Voreinstellung.
- *
- * Kein "server-only": die Datei enthält nur öffentliche Angaben und wird auch
- * von Client-Komponenten (Altersabfrage, Cookies) gelesen.
+ * Was von Shop zu Shop verschieden ist; Werte in shop.config.ts, gelesen über
+ * lib/config.ts. Abgrenzung zum Mandanten: docs/shop-config.md.
+ * Nur öffentliche Angaben, denn auch Client-Komponenten lesen sie.
  */
 
 export interface ShopBrand {
-  /** Anzeigename, z. B. «jibbit». Auch Logo-Schriftzug. */
   name: string;
   /** Eigene öffentliche Domain. Nur auf ihr erscheinen Anbieterangaben, Pickup, Google. */
   domain: string;
@@ -84,9 +74,7 @@ export interface ShopReturns {
 export interface ShopCookies {
   /** Altersabfrage. Bestehende Werte NIE umbenennen — sonst gelten alte Antworten nicht mehr. */
   age: string;
-  /** Cookie-Einwilligung. */
   consent: string;
-  /** Warenkorb-ID. */
   cart: string;
 }
 
@@ -103,18 +91,12 @@ export interface ShopFeatures {
   merchantFeed: boolean;
 }
 
-/** Design-Tokens, die überschrieben werden dürfen: CSS-Variable -> Wert. */
+/** CSS-Variable -> Wert. */
 export type ShopThemeTokens = Readonly<Record<string, string>>;
 
 export interface ShopTheme {
-  /**
-   * Browserfarbe (<meta name="theme-color">) als Voreinstellung. Fehlt sie,
-   * gilt `tokens["--c-ground"]`, sonst der Wert aus app/tokens.css. Ein
-   * Mandant (TenantConfig.theme.themeColor) hat Vorrang und färbt dann auch
-   * `--c-ground` — siehe lib/theme.ts.
-   */
+  /** Fehlt sie, gilt `tokens["--c-ground"]`, sonst der Wert aus app/tokens.css. */
   themeColor?: string;
-  /** Überschreibt Variablen aus app/tokens.css; leer = Standard-Tokens. */
   tokens?: ShopThemeTokens;
 }
 
@@ -137,7 +119,6 @@ export interface ShopConfig {
   pickup: ShopPickup;
   delivery: ShopDelivery;
   returns: ShopReturns;
-  /** Mindestalter laut AGB (und Altersabfrage). */
   minAge: number;
   cookies: ShopCookies;
   /** `null` = kein Unternehmensprofil. */
@@ -146,7 +127,6 @@ export interface ShopConfig {
   theme: ShopTheme;
 }
 
-/** Nur Typprüfung beim Schreiben der Konfiguration, kein Laufzeitverhalten. */
 export function defineShopConfig<T extends ShopConfig>(config: T): T {
   return config;
 }

@@ -3,25 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { restMillisekunden, type Aktion } from "@/lib/aktionen";
 
-/** Obergrenze für setTimeout (32-Bit-Millisekunden). */
+/** Grenze von setTimeout (32 Bit). */
 const MAX_TIMEOUT = 2_147_000_000;
 
 /**
- * Die Uhrzeit des Besuchers für den Countdown von Banner und Hero.
- *
- * `null` bis zum Mounten: der Server weiss nicht, wie spät es beim Besucher
- * ist, also stimmen Server- und Client-HTML nur ohne Restzeit überein.
- * Danach minütlich, und genau zum Ende der Aktion nochmals — sonst bliebe
- * der Block bis zu 59 s über das Ende hinaus stehen.
- *
- * `beimStart` läuft einmal nach dem Mounten (z. B. «weggeklickt» lesen).
+ * Uhrzeit des Besuchers, `null` bis zum Mounten: sonst wichen Server- und Client-HTML
+ * voneinander ab. Danach jede Minute und genau zum Ende der Aktion.
+ * `beimStart` läuft einmal nach dem Mounten.
  */
 export function useAktionJetzt(aktion: Aktion, beimStart?: () => void): number | null {
   const [jetzt, setJetzt] = useState<number | null>(null);
   const start = useRef(beimStart);
 
   useEffect(() => {
-    // Im Callback statt im Effekt-Körper — kein synchrones setState im Effekt.
+    // Im Callback, weil setState im Effekt nicht synchron laufen soll.
     const t0 = window.setTimeout(() => {
       start.current?.();
       setJetzt(Date.now());

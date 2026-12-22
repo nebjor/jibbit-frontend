@@ -4,16 +4,9 @@ import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 /**
- * Die Pixel-Art-Assets unter public/loader/ sind GENERIERT
- * (tools/pixel-art/gen_joint_loader.py bzw. gen_joint_stub.mjs) und müssen
- * zueinander passen: gleiche Masse, gleiche Palette, unterhalb des Knicks
- * sogar pixelidentisch. Ein leicht danebenliegender Farbton fällt bei
- * Pixel-Art sofort auf — dieser Test macht die Abweichung zum Testfehler,
- * bevor sie jemand im Shop sieht.
- *
- * Der Mini-Decoder unten kann absichtlich NUR, was die beiden Generatoren
- * schreiben: 8-Bit-RGBA, Filtertyp 0 je Zeile. Schreibt ein künftiger
- * Generator anders, soll der Test laut scheitern statt still raten.
+ * Die Bilder in public/loader/ sind erzeugt (tools/pixel-art/) und müssen in Massen und
+ * Palette zusammenpassen. Der Decoder kann absichtlich nur, was die Generatoren
+ * schreiben: 8-Bit-RGBA, Filtertyp 0.
  */
 
 function decodePng(path: string): { width: number; height: number; rgba: Buffer } {
@@ -57,7 +50,7 @@ function decodePng(path: string): { width: number; height: number; rgba: Buffer 
 const asset = (name: string) =>
   fileURLToPath(new URL(`../public/loader/${name}`, import.meta.url));
 
-/** Palette aus gen_joint_loader.py — OHNE Glut (EMBER_*) und Rauch. */
+/** Aus gen_joint_loader.py, OHNE Glut und Rauch. */
 const EXTINGUISHED_PALETTE = new Set(
   [
     // Papier
@@ -80,7 +73,7 @@ describe("joint-stub.png — die Fehlervariante", () => {
   it("nutzt nur Palettenfarben des Originals — und keine Glut, keinen Rauch", () => {
     for (let i = 0; i < rgba.length; i += 4) {
       const a = rgba[i + 3];
-      // Pixel-Art: deckend oder leer, keine weichen Kanten wie beim Rauch.
+      // Deckend oder leer, keine weichen Kanten.
       expect([0, 255]).toContain(a);
       if (a === 0) continue;
       const key = `${rgba[i]},${rgba[i + 1]},${rgba[i + 2]}`;
@@ -92,8 +85,7 @@ describe("joint-stub.png — die Fehlervariante", () => {
   });
 
   it("ist unterhalb des Knicks pixelidentisch mit dem Lade-Sprite", () => {
-    // Papierkegel ab y=36 und der komplette Filter sind unverändert — nur so
-    // liest sich der Stub als DERSELBE Joint, bloss ausgedrückt.
+    // Unterhalb des Knicks gleich, damit es DERSELBE Joint ist.
     const sheet = decodePng(asset("joint-loader-sheet.png"));
     for (let y = 36; y < 56; y++) {
       const stubRow = rgba.subarray(y * 32 * 4, (y + 1) * 32 * 4);

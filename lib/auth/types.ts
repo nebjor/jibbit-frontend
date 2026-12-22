@@ -1,12 +1,6 @@
 /**
- * Sichtbare Kontodaten — dieselbe Trennung wie in `lib/types.ts`:
- * Komponenten lesen NIE eine rohe Medusa-Entität.
- *
- * DATENSPARSAMKEIT (DSG Art. 6): hier steht bewusst nur, was eine Seite auch
- * wirklich anzeigt. Medusas `StoreCustomer` bringt unter anderem
- * `created_by`, `deleted_at` und beliebige `metadata` mit; nichts davon geht
- * die Storefront etwas an, und was nicht durch den Adapter kommt, kann auch
- * nicht versehentlich in einer Server-Action-Antwort im Browser landen.
+ * Nur, was eine Seite wirklich anzeigt (Datensparsamkeit, DSG Art. 6). Komponenten lesen
+ * nie eine rohe Medusa-Entität.
  */
 
 export interface CustomerView {
@@ -16,7 +10,6 @@ export interface CustomerView {
   lastName: string
   phone: string
   companyName: string
-  /** Aus dem Odoo-Import übernommen. Nur für den Hinweis im Kontobereich. */
   importedFromOdoo: boolean
 }
 
@@ -43,15 +36,13 @@ export interface OrderLineView {
   title: string
   variantTitle: string
   quantity: number
-  /** Dezimalbetrag, wie überall in Medusa v2 — nie durch 100 teilen. */
+  /** Dezimalbetrag, nie durch 100 teilen. */
   total: number
 }
 
 export interface OrderView {
   id: string
-  /** Die Nummer, die auch auf der Rechnung steht. */
   displayId: string
-  /** ISO-Zeitstempel; formatiert wird erst in der Komponente. */
   createdAt: string
   status: string
   paymentStatus: string
@@ -63,7 +54,6 @@ export interface OrderView {
   items: OrderLineView[]
 }
 
-/** Rückgabe jeder Server Action in diesem Bereich. */
 export interface FormState {
   /** `null` = noch nichts abgeschickt. */
   ok: boolean | null
