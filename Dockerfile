@@ -64,6 +64,9 @@ RUN mkdir -p .next/cache && chown -R nextjs:nodejs .next
 
 USER nextjs
 
+# Ohne geladenes sharp liefert Next Produktbilder still unverkleinert aus.
+RUN node -e "require('sharp')"
+
 EXPOSE 3000
 
 # /healthz statt / — jede andere Route löst über den Host-Header einen Tenant

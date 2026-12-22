@@ -7,32 +7,36 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Vier Aufgaben laufen gleichzeitig statt nacheinander; geprüft wird dasselbe wie
+# vorher. «Storefront» am Ende fasst zusammen und ist nur grün, wenn alle grün sind.
 jobs:
-  storefront:
-    name: Storefront
-    runs-on: ubuntu-24.04 # ubuntu-latest ist seit Okt. 2026 26.04, dort installiert Playwright 1.56 keinen Chromium
-    timeout-minutes: 20
-
+  checks:
+    name: Typen, Lint, Unit-Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - run: npm ci
-
+      - uses: ./.github/actions/setup
       - name: Typecheck
         run: npm run typecheck
-
       - name: Lint
         run: npm run lint
-
       - name: Unit tests
         run: npm test
+
+  e2e:
+    name: End-to-End ${{ matrix.teil }}/3
+    runs-on: ubuntu-24.04 # ubuntu-latest ist seit Okt. 2026 26.04, dort installiert Playwright 1.56 keinen Chromium
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
 
       - name: Build
         run: npm run build
@@ -51,16 +55,60 @@ jobs:
 
       # Chromium only. The suite runs the same engine at two viewports; a
       # second engine would double the runtime without covering a second risk.
+      # Ohne --with-deps: die Systembibliotheken bringt der Runner schon mit.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: End-to-end tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.teil }}/3
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.teil }}
           path: playwright-report/
           retention-days: 7
+
+  # Baut das Docker-Image, das auf dem Server läuft. Bei Pull Requests nur zur
+  # Kontrolle; auf main landet es in der GitHub-Registry, und der Server lädt es
+  # von dort (scripts/deploy.sh im Backend-Repo), statt selbst zu bauen.
+  image:
+    name: Docker-Image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Bei der Registry anmelden
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          provenance: false
+          tags: |
+            ghcr.io/nebjor/jibbit-frontend:${{ github.sha }}
+            ghcr.io/nebjor/jibbit-frontend:main
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  storefront:
+    name: Storefront
+    if: always()
+    needs: [checks, e2e, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Alle Teile grün?
+        run: |
+          echo '${{ toJSON(needs) }}'
+          [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = "false" ]
