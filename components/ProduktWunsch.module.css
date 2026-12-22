@@ -1,29 +1,59 @@
-/* Kasten «Nicht gefunden, was du suchst?» am Ende jeder Produktliste.
-   Nur Tokens; Rahmen und Flächen wie die Produktkacheln. */
+/* «Fehlt etwas, was du suchst?» über den Produkten jeder Liste.
+   Kein Kasten: Zeile und Formular stehen direkt auf der Seite. Nur Tokens. */
 
-.box {
-  margin-top: var(--s-7);
-  padding: var(--s-5);
-  max-width: 640px;
-  background: var(--c-surface);
-  border: var(--border-w) solid var(--c-line);
-  border-radius: var(--radius);
+.wunsch {
+  margin-bottom: var(--s-3);
+}
+
+.zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
 }
 
 .title {
-  font-size: clamp(22px, 4vw, 28px);
-  margin: 0 0 var(--s-2);
+  font-size: clamp(16px, 2vw, 20px);
+  margin: 0;
+}
+
+/* Umriss wie die Kategorie-Links darüber; gefüllt ist nur «Absenden». */
+.toggle {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  background: none;
+  color: var(--c-ink);
+  border: var(--border-w) solid var(--c-ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+@media (hover: hover) {
+  .toggle:hover {
+    background: var(--c-ink);
+    color: var(--c-ground);
+  }
 }
 
 .text {
   color: var(--c-muted);
-  margin: 0 0 var(--s-4);
-  max-width: 52ch;
+  font-size: 14px;
+  margin: 0;
 }
 
 .form {
   display: grid;
   gap: var(--s-4);
+  max-width: 560px;
+  padding-block: var(--s-3) var(--s-4);
+  /* Wird beim Aufklappen ins Bild geholt; Platz für den klebenden Header. */
+  scroll-margin-top: calc(var(--header-h) + var(--s-8));
 }
 
 .field {
@@ -44,7 +74,7 @@
   width: 100%;
   min-height: 44px;
   padding: var(--s-2) var(--s-3);
-  background: var(--c-ground);
+  background: var(--c-surface);
   border: var(--border-w) solid var(--c-line);
   border-radius: var(--radius);
   color: var(--c-ink);
@@ -111,12 +141,20 @@ textarea.input {
 
 .message {
   margin: 0;
-  padding: var(--s-3) var(--s-4);
-  border: var(--border-w) solid var(--c-line);
-  border-left-width: 3px;
-  border-radius: var(--radius);
-  background: var(--c-ground);
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--c-line);
   font-size: 15px;
+  /* Bekommt den Fokus; Platz für den klebenden Header. */
+  scroll-margin-top: calc(var(--header-h) + var(--s-8));
+}
+
+.message:focus {
+  outline: none;
+}
+
+.message:focus-visible {
+  outline: 2px solid var(--c-ink);
+  outline-offset: 2px;
 }
 
 .messageOk {
@@ -125,4 +163,16 @@ textarea.input {
 
 .messageError {
   border-left-color: var(--c-accent);
+  margin-bottom: var(--s-4);
+}
+
+@media (min-width: 640px) {
+  .wunsch {
+    margin-bottom: var(--s-4);
+  }
+
+  .zeile {
+    justify-content: flex-start;
+    gap: var(--s-4);
+  }
 }

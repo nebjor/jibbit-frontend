@@ -13,7 +13,7 @@ import {
 import type { WunschState } from "./types"
 
 /**
- * Server Action des Formulars «Nicht gefunden, was du suchst?».
+ * Server Action des Formulars «Fehlt etwas, was du suchst?».
  *
  * Prüft die Eingabe und reicht sie mit dem serverseitigen Medusa-Client
  * (Publishable Key) an `POST /store/produktwunsch` weiter. Die Backend-Adresse
