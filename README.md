@@ -67,6 +67,7 @@ npm install @medusajs/js-sdk@latest @medusajs/types@latest
 npm test                     # vitest — pure logic, no server
 npm run build && npm run test:e2e   # Playwright, mobile 375×812 and desktop
 npm run smoke -- --base-url=https://test.jibbit.ch   # any environment, read-only
+npm run smoke -- --base-url=https://jibbit.ch --backend-url=https://api.jibbit.ch   # plus API headers and locked admin
 ```
 
 `npm run test:e2e` starts two servers itself: `e2e/mock-backend` (a stand-in
