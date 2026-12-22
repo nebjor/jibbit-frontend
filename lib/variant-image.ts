@@ -1,45 +1,21 @@
 /**
- * Zuordnung Variante -> Produktbild für die Galerie der Produktseite.
- *
- * Medusa hängt Bilder am PRODUKT; die Variante trägt nur ein `thumbnail`,
- * das laut Medusa «from the product images» stammt (im Adapter als
- * `variant.image` abgebildet). Diese Datei rechnet daraus alles aus, was die
- * Produktseite zum Umschalten braucht — als reine Funktion, damit die
- * Randfälle ohne DOM testbar sind:
- *
- *   - Variante ohne eigenes Bild  -> erstes Produktbild, kein leerer Platz.
- *   - Nur ein Bild am Produkt     -> nichts umzuschalten, Seite wie bisher.
- *   - Nur eine Variante           -> keine Auswahl, Seite wie bisher.
- *   - `thumbnail` zeigt auf ein Bild, das NICHT am Produkt hängt -> wird
- *     ignoriert (Rückfall aufs erste Bild), statt ein fremdes Bild gross zu
- *     rendern.
+ * Welches Produktbild gehört zu welcher Variante? Ein `thumbnail`, das nicht am Produkt
+ * hängt, wird ignoriert; ohne eigenes Bild gilt das erste.
  */
 
 import type { ProductView } from "./types";
 import { defaultVariant } from "./pricing";
 
 export interface HeroGallery {
-  /**
-   * Alle Bilder, die die Galerie vorrendern muss, ohne Duplikate. Das erste
-   * Produktbild steht — wenn vorhanden — immer an Position 0.
-   */
+  /** Ohne Doppelte, das erste Produktbild zuerst. */
   slides: string[];
-  /** variantId -> eigenes Bild. Enthält nur Varianten mit gültigem Bild. */
+  /** Nur Varianten mit gültigem eigenem Bild. */
   srcByVariant: Record<string, string>;
-  /**
-   * Bild der vorausgewählten Variante (dieselbe Vorauswahl wie in AddToCart,
-   * siehe `defaultVariant`), sonst das erste Produktbild. Das ist das Bild,
-   * das serverseitig sichtbar gerendert wird und `priority` bekommt.
-   */
+  /** Bild der vorgewählten Variante; rendert der Server und bekommt `priority`. */
   initialSrc: string | undefined;
-  /** Erstes Produktbild — Rückfall für Varianten ohne eigenes Bild. */
+  /** Für Varianten ohne eigenes Bild. */
   defaultSrc: string | undefined;
-  /**
-   * Lohnt sich der clientseitige Umschalter überhaupt? Nur wenn es eine
-   * echte Auswahl gibt (mehr als eine Variante) UND mindestens zwei
-   * verschiedene Bilder im Spiel sind. Sonst rendert die Seite exakt wie
-   * bisher.
-   */
+  /** Nur bei mehreren Varianten und mindestens zwei verschiedenen Bildern. */
   interactive: boolean;
 }
 

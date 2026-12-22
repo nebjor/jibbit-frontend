@@ -21,38 +21,12 @@ import { SmokeCloud, type SmokeState } from "./SmokeCloud";
 import styles from "./IntroOverlay.module.css";
 
 /**
- * Das Intro-Overlay — die dünne React-Anbindung der Phasen-Maschine
- * (lib/intro/machine.ts). Es setzt pro Phase nur `data-phase`; die
- * Bewegungen selbst macht IntroOverlay.module.css, ausschliesslich mit
- * transform und opacity. Alle Dauern kommen aus lib/intro/timings.ts und
- * werden unten als CSS-Variablen durchgereicht.
- *
- * ABFOLGE (HomeIntro.tsx): ERST die Altersabfrage, DANN das Intro. Der
- * Startwächter (lib/intro/starter.ts) hält das Intro zurück, solange die
- * Abfrage offen ist, und startet es aus dem Klick heraus, sobald «adult»
- * bestätigt wird — decideIntro (und damit der sessionStorage-Marker) wird
- * bis dahin nicht angerührt. Während das Intro läuft, meldet
- * setIntroActive(true) dem ConsentGate, den Cookie-Hinweis noch
- * zurückzuhalten.
- *
- * ÜBERSPRINGBAR (Auflage 3): Klick/Tap aufs Overlay, jeder Tastendruck ohne
- * Modifier, Mausrad oder Touch-Wischen brechen SOFORT ab — ohne Ausblenden,
- * die Seite steht augenblicklich da. Aktivierende Tasten (Enter, Space,
- * Escape, Tab) werden dabei in der Capture-Phase abgefangen, damit sie
- * nicht in die Seite darunter durchschlagen (nach dem Intro erscheint dort
- * gerade der Cookie-Hinweis). Tastenkürzel mit Ctrl/Cmd/Alt (Reload,
- * Adressleiste …) bleiben dem Browser überlassen und überspringen nichts.
- *
- * BARRIEREFREIHEIT: reine Zierde — `aria-hidden`, keine fokussierbaren
- * Elemente, der Fokus kann also gar nicht erst hinein. Screenreader landen
- * direkt auf der (serverseitig gerenderten) Seite.
- *
- * FLIP-FLUG: die Zielposition (Header-Logo, `data-intro-logo-target` in
- * Header.tsx) wird zur LAUFZEIT gemessen, nicht geschätzt — der Kopfbereich
- * liegt auf dem Handy anders als auf dem Bildschirm.
+ * Setzt je Phase nur `data-phase` (lib/intro/machine.ts), die Bewegung macht das CSS.
+ * Klick, Taste, Mausrad oder Wischen brechen sofort ab. Enter, Leertaste, Escape und Tab
+ * werden abgefangen, damit sie nicht die Seite darunter treffen; Kürzel mit Ctrl, Cmd
+ * oder Alt bleiben dem Browser.
  */
 
-/* Dauern aus lib/intro/timings.ts -> CSS. NICHT hier ändern, dort drehen. */
 const TIMING_VARS = {
   "--t-joint-in": `${INTRO_TIMINGS.jointIn}ms`,
   "--t-smoke-grow": `${INTRO_TIMINGS.smokeGrow}ms`,
@@ -75,7 +49,6 @@ function smokeStateFor(phase: IntroPhase): SmokeState {
   }
 }
 
-/** Notbremse des Inline-Scripts aus HomeIntro.tsx wieder ausschalten. */
 function clearFailsafeTimer() {
   const w = window as unknown as { __jibbitIntroFailsafe?: number };
   if (w.__jibbitIntroFailsafe !== undefined) {
@@ -102,8 +75,8 @@ export function IntroOverlay() {
     } catch {
       reduced = false;
     }
-    // Schon der ZUGRIFF auf window.sessionStorage kann werfen (alte private
-    // Modi, harte Cookie-Blocker) — nicht erst getItem/setItem.
+    // Schon der ZUGRIFF auf window.sessionStorage kann werfen (private Fenster,
+    // Cookie-Blocker).
     let storage: IntroStorage | null = null;
     try {
       storage = window.sessionStorage;
@@ -123,23 +96,18 @@ export function IntroOverlay() {
       skip();
     };
 
-    // WICHTIG: auch bei normalem Ende wieder abhängen (onDone unten), nicht
-    // erst beim Unmount — die Seite lebt nach dem Intro weiter, ein global
-    // verbliebener Capture-Listener würde ihr die Tastatur stehlen.
+    // Auch am normalen Ende abhängen: ein verbliebener Capture-Listener stähle der Seite
+    // die Tastatur.
     function removeListeners() {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("wheel", skip);
       window.removeEventListener("touchmove", skip);
     }
 
-    // Läuft SYNCHRON aus der Altersbestätigung heraus (oder direkt hier,
-    // wenn das Alter längst per Cookie bestätigt ist): Deckel setzen, bevor
-    // React die Abfrage wegräumt — so blitzt zwischen Abfrage und erstem
-    // Intro-Bild nie die Seite auf.
+    // Läuft synchron im Klick auf die Altersbestätigung: der Deckel muss stehen, bevor
+    // React die Abfrage entfernt.
     const startIntro = () => {
-      // Übernahme vom Inline-Script: Notbremse aus, Attribut sicherstellen
-      // (hält den Deckel als Unterlage und versteckt das echte Header-Logo,
-      // bis das Intro-Logo dort gelandet ist — intro-global.css).
+      // Übernimmt vom Inline-Script (HomeIntro.tsx).
       clearFailsafeTimer();
       document.documentElement.setAttribute("data-jibbit-intro", "");
       setIntroActive(true);
@@ -151,7 +119,6 @@ export function IntroOverlay() {
           removeListeners();
           clearPreIntroCover();
           setPhase(null);
-          // Jetzt (erst) darf der Cookie-Hinweis kommen — ConsentGate.tsx.
           setIntroActive(false);
         },
       });
@@ -167,15 +134,11 @@ export function IntroOverlay() {
     const starter = createIntroStarter({
       decide: () => decideIntro({ prefersReducedMotion: reduced, storage }),
       onAgeChange: onAgeAnswerChange,
-      // Nicht nur das Cookie zählt: solange die Altersabfrage sichtbar ist
-      // (ConsentGate meldet es über den Store), wartet der Wächter — sonst
-      // spielte das Intro über der offenen Abfrage, wenn Cookie und
-      // Server-HTML auseinanderlaufen (Begründung: lib/intro/starter.ts).
+      // Das Cookie allein genügt nicht (lib/intro/starter.ts).
       isGateOpen: isAgeGateOpen,
       onGateChange: subscribeAgeGateOpen,
       onPlay: startIntro,
-      // Kein Intro — falls das Inline-Script den Deckel doch gesetzt hat,
-      // weg damit, die Seite gehört sofort dem Besucher.
+      // Falls das Inline-Script den Deckel schon gesetzt hat.
       onSkip: clearPreIntroCover,
     });
     starter.begin(readAgeAnswer());
@@ -191,8 +154,7 @@ export function IntroOverlay() {
     };
   }, []);
 
-  // FLIP: erst messen (Ist- und Zielrechteck), dann NUR die Differenz als
-  // transform animieren. Gemessen wird beim Phasenwechsel zu logoFlight.
+  // FLIP: Ist- und Zielrechteck messen, nur die Differenz animieren.
   useEffect(() => {
     if (phase !== "logoFlight") return;
     const target = document.querySelector("[data-intro-logo-target]");
@@ -202,8 +164,7 @@ export function IntroOverlay() {
     if (!measured || !flying) return;
     const to = measured.getBoundingClientRect();
     const from = flying.getBoundingClientRect();
-    // Ziel ohne Layout (sollte nicht vorkommen): dann fliegt nichts — die
-    // weisse Fläche blendet in dieser Phase ohnehin auf die Seite über.
+    // Ziel ohne Layout: dann fliegt nichts.
     if (to.width === 0 || from.width === 0) return;
     const scale = to.width / from.width;
     const dx = to.left + to.width / 2 - (from.left + from.width / 2);
@@ -222,7 +183,7 @@ export function IntroOverlay() {
       onPointerDown={() => machineRef.current?.skip()}
     >
       <div className={styles.bg} />
-      {/* Reihenfolge = Stapel: Logo UNTER der Wolke, es «erscheint dahinter». */}
+      {/* Das Logo liegt UNTER der Wolke. */}
       <div className={styles.logoLayer}>
         <div
           ref={logoRef}

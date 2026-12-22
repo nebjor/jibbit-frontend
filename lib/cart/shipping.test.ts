@@ -7,19 +7,8 @@ import {
 import { SHIPPING } from "@/lib/config";
 
 /**
- * These expectations are not invented — they were measured against a live
- * Medusa with the `swiss-shipping` provider:
- *
- *   item_total  99.60 -> cart.shipping_total 9
- *   item_total 100.00 -> cart.shipping_total 0
- *   item_total 104.60 -> cart.shipping_total 0
- *
- * Seither: Schwelle CHF 69.00, darunter ein einziger Versandpreis.
- *
- * The provider compares the GROSS goods total against its threshold, which is
- * the same quantity this estimate uses. If someone changes `SHIPPING` without
- * changing the backend module's options (or the other way round), the free
- * shipping meter starts promising something the checkout does not deliver.
+ * Das Backend vergleicht den BRUTTOBETRAG mit seiner Grenze. Wer `SHIPPING` ändert,
+ * ändert auch die Optionen im Backend.
  */
 describe("estimateShipping", () => {
   it("charges the shipping rate below the threshold", () => {
@@ -37,9 +26,9 @@ describe("estimateShipping", () => {
   });
 
   it("uses the same numbers the backend module is configured with", () => {
-    // medusa-config.ts: price 4.5, freeShippingThreshold 69.
+    // Wie in medusa-config.ts: price 4.5, freeShippingThreshold 69.
     expect(SHIPPING.rate).toBe(4.5);
-    // «Wir teilen das Paketporto» stimmt nur, solange jibbit wirklich teilt.
+    // «Wir teilen das Paketporto» muss wahr sein.
     expect(SHIPPING.rate).toBeLessThan(SHIPPING.postage);
     expect(SHIPPING.freeThreshold).toBe(69);
   });

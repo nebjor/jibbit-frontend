@@ -32,7 +32,7 @@ describe("isPickupOption — Marker, nie der Name", () => {
 describe("isPickup / deliveryChoiceOf — Cart und Bestellung", () => {
   it("eine vorhandene Methode entscheidet", () => {
     expect(isPickup({ shipping_methods: [{ data: { pickup: true } }], metadata: null })).toBe(true);
-    // Methode ohne Marker schlägt ein Metadatum, das noch «pickup» sagt.
+    // Die Lieferart schlägt veraltete Metadaten.
     expect(isPickup({ shipping_methods: [{ data: {} }], metadata: { pickup: true } })).toBe(false);
     expect(isPickupMethod({ data: null })).toBe(false);
   });

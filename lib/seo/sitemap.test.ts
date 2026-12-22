@@ -3,11 +3,6 @@ import handleData from "./handle-redirects.data.json";
 import type { CategoryView, ProductView } from "../types";
 import { SITEMAP_STATIC_PATHS, sitemapEntries, xmlEscape } from "./sitemap";
 
-/**
- * Was in der Sitemap steht, ist eine Aussage an Google: «diese Adressen gibt
- * es, sie sind kanonisch, und so alt ist ihr Inhalt». Geprüft wird genau das.
- */
-
 const NOW = new Date("2026-09-29T12:00:00.000Z");
 
 function product(over: Partial<ProductView> = {}): ProductView {
@@ -63,7 +58,7 @@ describe("sitemapEntries", () => {
     }
     expect(urls).toContain("https://jibbit.ch/kategorie/papers");
     expect(urls).toContain("https://jibbit.ch/kategorie/filter-tips");
-    // «filter» ist umbenannt (301) und gehört nicht in die Sitemap.
+    // Umbenannt (301).
     expect(urls).not.toContain("https://jibbit.ch/kategorie/filter");
     expect(urls).toContain("https://jibbit.ch/products/ocb-premium-kurz");
     expect(urls).toContain("https://jibbit.ch/products/raw-classic-rolls-slim");
@@ -82,7 +77,6 @@ describe("sitemapEntries", () => {
       const { pathname, searchParams } = new URL(url);
       expect(pathname).not.toMatch(/^\/(shop|suche|checkout|konto)(\/|$)/);
       expect(searchParams.has("variant")).toBe(false);
-      // Kategorien haben eigene Pfade; kein Adresse trägt einen Parameter.
       expect([...searchParams.keys()]).toEqual([]);
     }
   });

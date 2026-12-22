@@ -2,19 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-/**
- * Vertragstests auf dem QUELLTEXT der Komponente (vitest läuft in Node,
- * ohne React-Rendering — dasselbe Muster wie components/intro/SmokeCloud.test.ts).
- * Abgesichert wird, was ein Refactoring still kaputt machen könnte:
- *
- *  1. Client-Komponente mit next/script, afterInteractive — kein SSR des
- *     Google-Skripts, kein <script>-Tag von Hand.
- *  2. Die vier Wächter: Merchant-ID, eigene Domain (STORE.domain),
- *     Einwilligung (lib/consent/client), Nutzlast (payload.ts).
- *  3. `window.renderOptIn` wird definiert und über `?onload=renderOptIn`
- *     angesprochen — Googles dokumentierter Haken.
- *  4. Ein Merker gegen Doppelausführung.
- */
+/** Prüft den QUELLTEXT, weil vitest ohne React läuft. */
 
 function read(rel: string): string {
   return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
@@ -29,8 +17,7 @@ describe("GoogleKundenrezensionen — Ladevertrag", () => {
     expect(tsx.startsWith('"use client";')).toBe(true);
     expect(code).toMatch(/from "next\/script"/);
     expect(code).toMatch(/strategy="afterInteractive"/);
-    // Kein handgeschriebenes <script> (klein — gross ist next/script):
-    // next/script dedupliziert und lädt erst nach der Hydration.
+    // Kein <script> von Hand: next/script lädt nur einmal und erst nach der Hydration.
     expect(code).not.toMatch(/<script\b/);
     expect(code).not.toMatch(/dangerouslySetInnerHTML/);
     expect(code).not.toMatch(/document\.createElement\(\s*["']script/);
@@ -64,8 +51,7 @@ describe("GoogleKundenrezensionen — die vier Wächter", () => {
   it("baut die Nutzlast ausschliesslich über payload.ts (null => nichts)", () => {
     expect(code).toMatch(/kundenrezensionenPayload\(/);
     expect(code).toMatch(/from "@\/lib\/google-kundenrezensionen\/payload"/);
-    // Keine Google-Feldnamen in der Komponente: die Nutzlast wird dort
-    // gebaut, wo sie getestet ist.
+    // Die Daten baut payload.ts, dort sind sie getestet.
     expect(code).not.toMatch(/estimated_delivery_date|delivery_country/);
   });
 

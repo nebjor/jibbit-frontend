@@ -12,14 +12,6 @@ import {
 import { productJsonLd, productUrl } from "./jsonld";
 import type { CategoryView, ProductVariantView, ProductView } from "../types";
 
-/**
- * Geprüft wird, was im Merchant Center teuer ist, wenn es falsch ist: eine
- * Zeile, die die Datei zerreisst (Tab im Titel), ein Preis mit Komma, eine
- * GTIN mit falscher Prüfziffer, ein `identifier_exists=no` bei einem
- * Markenartikel, ein Bild, das auf das Docker-Netz zeigt — und eine
- * Kategorie, die nicht stimmt.
- */
-
 const DOMAIN = "jibbit.ch";
 const HOST = "jibbit.ch";
 
@@ -219,7 +211,6 @@ describe("Bilder", () => {
   it("Variante mit eigenem Bild zeigt NUR dieses (Display -> die Box)", () => {
     const rows = rowsOf([product()]);
     expect(rows[1].image_link).toBe("https://jibbit.ch/media/jibbit.ch/angel-display.jpg");
-    // Das Einzelstück bekommt nicht das Bild des Displays.
     expect(rows[0].image_link).toBe("https://jibbit.ch/media/jibbit.ch/angel-slim.jpg");
   });
 
@@ -375,10 +366,7 @@ describe("Ausgabe", () => {
   });
 });
 
-/**
- * Varianten: Google fasst die Packungen eines Produkts über `item_group_id`
- * zusammen und will wissen, worin sie sich unterscheiden.
- */
+/** Google will wissen, worin sich die Packungen einer Gruppe unterscheiden. */
 describe("Varianten als Gruppe", () => {
   it("mehrere Packungen: item_group_id = Handle, size = Packung", () => {
     const rows = rowsOf([product()]);
@@ -387,7 +375,6 @@ describe("Varianten als Gruppe", () => {
       "angel-slim-filters-6mm-120stk",
     ]);
     expect(rows.map((r) => r.size)).toEqual(["Einzeln", "Display (34 Stk.)"]);
-    // Jede Packung unterscheidet sich von den anderen ihrer Gruppe.
     expect(new Set(rows.map((r) => r.size)).size).toBe(rows.length);
   });
 
@@ -402,7 +389,6 @@ describe("Varianten als Gruppe", () => {
     for (const row of rowsOf([product()])) {
       expect(row.canonical_link).toBe(canonical);
       expect(row.canonical_link).not.toContain("?");
-      // Der Link selbst zeigt dieselbe Seite, nur mit vorgewählter Packung.
       expect(row.link.split("?")[0]).toBe(canonical);
     }
     const [single] = rowsOf([product({ variants: [variant("v")] })]);
@@ -467,10 +453,7 @@ describe("Beschreibung und Kategorie", () => {
   });
 });
 
-/**
- * Feed und Seite müssen denselben Artikel unter derselben Kennung
- * beschreiben — sonst kann Google die Zeile dem Angebot nicht zuordnen.
- */
+/** Sonst kann Google die Zeile dem Angebot auf der Seite nicht zuordnen. */
 describe("Feed und JSON-LD sagen dasselbe", () => {
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   const packs = (p: ProductView): any[] => {

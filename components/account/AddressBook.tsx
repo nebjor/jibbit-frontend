@@ -7,15 +7,8 @@ import { Field, FormMessage, SubmitButton } from "./FormParts"
 import styles from "./account.module.css"
 
 /**
- * Adressbuch: Liste, Bearbeiten, Löschen, Neu.
- *
- * Jede Adresse bekommt ein eigenes <form> mit ihrer ID in einem versteckten
- * Feld. Das Backend prüft die Zugehörigkeit selbst — eine fremde ID führt zu
- * 401/404, nicht zu einem Zugriff auf fremde Daten.
- *
- * PLZ und Ort sind Pflicht, weil das Backend sie in `src/api/middlewares.ts`
- * für `POST /store/customers/me/addresses` erzwingt (min. 4 Zeichen PLZ). Ohne
- * sie käme eine englische 400er-Meldung zurück.
+ * Ob eine Adresse zum Konto gehört, prüft das Backend. PLZ und Ort verlangt es
+ * ebenfalls.
  */
 
 const LAENDER = [
@@ -71,12 +64,7 @@ function AddressFields({ address }: { address?: AddressView }) {
   )
 }
 
-/**
- * Nach dem Speichern bleibt das Formular offen und die Bestätigung stehen —
- * ein Formular, das sich selbst zuklappt, nimmt die Rückmeldung mit, bevor sie
- * jemand gelesen hat. Die Liste darüber ist durch `revalidatePath` in der
- * Action bereits aktuell.
- */
+/** Bleibt nach dem Speichern offen, sonst verschwände die Bestätigung ungelesen. */
 function AddressForm({ address }: { address?: AddressView }) {
   const [state, formAction] = useActionState(adresseSpeichern, IDLE_FORM_STATE)
 

@@ -1,8 +1,4 @@
-/**
- * Meta-Description: Whitespace zusammenziehen (Beschreibungen haben
- * Aufzählungen mit Zeilenumbrüchen) und bei 160 Zeichen an einer
- * Wortgrenze kürzen statt mitten im Wort.
- */
+/** Kürzt bei 160 Zeichen an einer Wortgrenze. */
 export function metaDescription(text: string, max = 160): string {
   const flat = text.replace(/\s+/g, " ").trim();
   if (flat.length <= max) return flat;

@@ -14,20 +14,13 @@ import styles from "@/components/checkout/checkout.module.css";
 
 export const metadata: Metadata = {
   title: "Bestellung bestätigt",
-  // The order id is the only thing protecting this page; it must never be
-  // indexed or followed.
   robots: { index: false, follow: false },
 };
 
 /**
- * Order confirmation.
- *
- * Reachable without a login on purpose, even now that the checkout can require
- * an account (`lib/checkout/account-requirement.ts`): the customer arrives here
- * straight from the payment provider, possibly after the session expired, and
- * with the switch off a guest's order id is their only handle on the order. The
- * id in the URL is what protects the page — hence `noindex, nofollow`, and
- * never linked from anywhere public.
+ * Absichtlich ohne Anmeldung erreichbar: man kommt von der Bezahlseite zurück,
+ * vielleicht mit abgelaufener Sitzung. Einziger Schutz ist die ID in der Adresse, darum
+ * `noindex, nofollow` und nirgends öffentlich verlinkt.
  */
 export default async function OrderConfirmationPage({
   params,
@@ -40,14 +33,11 @@ export default async function OrderConfirmationPage({
 
   return (
     <div className={styles.confirmation}>
-      {/* The cart lives in client state; the cookie is already gone. */}
+      {/* Das Cookie ist schon weg, der Zustand im Browser noch nicht. */}
       <ClearCartOnMount />
 
-      {/* Google Kundenrezensionen: «Möchtest du jibbit nach der Lieferung
-          bewerten?» — nur auf jibbit.ch, nur mit Einwilligung, und die
-          Merchant-ID zur Laufzeit aus der Umgebung. Anders als beim
-          Analyse-Ereignis gehört die E-Mail hier DAZU: ohne Adresse kann
-          Google niemanden einladen (components/GoogleKundenrezensionen.tsx). */}
+      {/* Anders als bei der Analyse gehört die E-Mail hier dazu: ohne sie kann Google
+          niemanden einladen. */}
       <GoogleKundenrezensionen
         merchantId={getKundenrezensionenMerchantId()}
         domain={tenant.theme.domain}
@@ -62,10 +52,8 @@ export default async function OrderConfirmationPage({
         }}
       />
 
-      {/* «Bestellung abgeschlossen» — mit Wert und Währung für Trichter und
-          Umsatz. Die Props werden hier Feld für Feld gebaut: order.email,
-          order.address und die Telefonnummer bleiben BEWUSST draussen
-          (Begründung: lib/analytics/events.ts). */}
+      {/* Nur einzelne Felder; E-Mail, Adresse und Telefon bleiben draussen
+          (lib/analytics/events.ts). */}
       <TrackOrderCompleted
         orderId={order.id}
         displayId={order.displayId}
@@ -137,9 +125,7 @@ export default async function OrderConfirmationPage({
       </section>
 
       {order.pickup ? (
-        // Die Lieferadresse der Bestellung ist bei Abholung der Laden selbst
-        // (lib/checkout/pickup.ts) — hier steht deshalb der Abholort, nicht
-        // eine «Lieferadresse».
+        // Bei Abholung ist die Lieferadresse der Laden selbst (lib/checkout/pickup.ts).
         <section className={styles.card} data-testid="pickup-info">
           <h2 className={styles.cardTitle}>{PICKUP.label}</h2>
           <address className={styles.address}>

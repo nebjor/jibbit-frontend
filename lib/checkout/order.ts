@@ -1,10 +1,6 @@
 /**
- * Placed orders, for the confirmation page — server-only.
- *
- * GUEST ORDERS: `GET /store/orders/:id` answers without any authentication,
- * verified against a live backend. That is what makes a guest confirmation page
- * possible at all. It also means the id is the only secret protecting it, so
- * never link to an order id from anywhere public and never put it in a sitemap.
+ * `GET /store/orders/:id` antwortet ohne Anmeldung. Die ID ist also das einzige
+ * Geheimnis: nie öffentlich verlinken, nie in die Sitemap.
  */
 
 import "server-only";
@@ -21,40 +17,25 @@ import { isPickup } from "./pickup";
 
 export interface OrderView {
   id: string;
-  /** The human-facing number ("Bestellung 2"), not the ULID. */
+  /** Die Nummer für Menschen, nicht die ULID. */
   displayId: number;
   email: string;
   currency: string;
   lines: CartLineView[];
-  /** Gross goods total. Same tax-inclusive convention as the cart. */
+  /** Brutto. */
   subtotal: number;
   shipping: number;
   total: number;
   address: CheckoutAddress | null;
-  /**
-   * Abholung im Laden statt Versand — aus `shipping_methods[].data.pickup`
-   * bzw. `metadata.pickup` (lib/checkout/pickup.ts). Dann ist `address` die
-   * Ladenadresse mit dem Namen der Kundin und darf nicht als Lieferadresse
-   * erscheinen.
-   */
+  /** Dann ist `address` die Ladenadresse und darf nicht als Lieferadresse erscheinen. */
   pickup: boolean;
-  /**
-   * Bestellzeitpunkt, ISO-8601 — Grundlage für das voraussichtliche
-   * Lieferdatum, das die Bestätigungsseite an Google Kundenrezensionen
-   * meldet (lib/google-kundenrezensionen/payload.ts). Leer, wenn Medusa
-   * keines liefert; die Komponente rendert dann nichts.
-   */
+  /** ISO-8601; Grundlage für das Lieferdatum bei Google Kundenrezensionen. */
   createdAt: string;
 }
 
 /**
- * Die Variante jeder Position: dort liegt die GTIN (`ean`/`upc`/`barcode`,
- * Begründung in lib/cart/adapter.ts). Medusa 2.18 liefert `*items.variant`
- * für diese Route bereits von Haus aus (defaultStoreRetrieveOrderFields);
- * ausdrücklich angefragt, damit das so bleibt, falls die Voreinstellung
- * einmal schrumpft. Nur `*`-Präfix, also ERGÄNZEND — ein Eintrag ohne
- * Präfix würde die Standardfelder ersetzen und die Seite verlöre Summen
- * und Adresse.
+ * Die GTIN liegt an der Variante. Nur `*` und `+`: ein Eintrag ohne Präfix ersetzte
+ * Medusas Standardfelder, und Summen und Adresse fehlten.
  */
 const ORDER_FIELDS = "*items.variant,*shipping_methods,+metadata";
 

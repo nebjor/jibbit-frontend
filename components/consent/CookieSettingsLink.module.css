@@ -1,5 +1,4 @@
-/* Sieht aus wie die übrigen Footer-Links (Footer.module.css `.col a`),
-   ist aber ein Button — er navigiert nicht, er öffnet den Dialog. */
+/* Wie die Links im Footer (Footer.module.css `.col a`), aber ein Button. */
 .link {
   background: none;
   border: 0;

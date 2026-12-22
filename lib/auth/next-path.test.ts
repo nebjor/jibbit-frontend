@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { isSafeNextPath, safeNextPath } from "./next-path"
 
-/**
- * `next` ist Benutzereingabe. Diese Tests sind das Gegenstück zu denen in
- * `actions.test.ts` — dort durch die echte Action hindurch, hier die reine
- * Funktion mit allen Rändern, inklusive des Rückschrägstrich-Falls, den eine
- * Prüfung nur auf `//` übersieht.
- */
 describe("safeNextPath", () => {
   it("nimmt relative Pfade an", () => {
     expect(safeNextPath("/checkout", "/konto")).toBe("/checkout")
@@ -19,7 +13,7 @@ describe("safeNextPath", () => {
       "https://boese.example",
       "http://boese.example/checkout",
       "//boese.example",
-      // Browser normalisieren `/\` zu `//` — fremder Host trotz führendem `/`.
+      // Browser machen aus `/\` ein `//`.
       "/\\boese.example",
       "javascript:alert(1)",
       "checkout", // relativ ohne führenden Slash: Ziel hinge von der Seite ab

@@ -1,19 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * End-to-end suite.
- *
- * The stack under test is a PRODUCTION build (`next build` + `next start`)
- * talking to `e2e/mock-backend`. Production mode is not incidental: under
- * `NODE_ENV !== "production"` an unreachable backend silently falls back to
- * `lib/mock-catalog.ts` (see lib/data.ts), so a broken data layer would still
- * render a green suite. It also disables the single-tenant dev fallback, which
- * forces the run through `STATIC_TENANTS` — the same path production uses.
- *
- * The tenant's `theme.domain` is `test.jibbit.ch` while its `host` is the
- * loopback address the server actually listens on. That split is what lets the
- * legacy-URL redirects (`lib/seo/legacy-redirects.ts`, gated on a jibbit.ch
- * domain) be exercised without a single request to the real site.
+ * Läuft gegen einen PRODUKTIONS-Build und e2e/mock-backend. In der Entwicklung fiele ein
+ * kaputtes Backend still auf Beispieldaten zurück, und die Tests blieben grün.
+ * Der Mandant heisst test.jibbit.ch, hört aber auf localhost: so sind die alten Adressen
+ * prüfbar, ohne die echte Seite anzufragen.
  */
 
 const APP_PORT = Number(process.env.E2E_PORT ?? 3100);
@@ -45,13 +36,10 @@ const appEnv = {
   CHECKOUT_REQUIRE_ACCOUNT: "true",
   LOCAL_TENANT_ENABLED: "false",
   POSTHOG_KEY: "",
-  // Bewusst GESETZT, obwohl der Mandant test.jibbit.ch heisst: so prüft
-  // e2e/bestellung.spec.ts die Domain-Sperre des Google-Opt-ins und nicht
-  // bloss eine fehlende Variable.
+  // Absichtlich GESETZT: e2e/bestellung.spec.ts prüft damit die Sperre nach Domain,
+  // nicht bloss eine fehlende Variable.
   GOOGLE_KUNDENREZENSIONEN_MERCHANT_ID: "5618479597",
-  // Vertrauenszeile im Shop-Kopf: die Google-Profilbewertung kommt aus dem
-  // Mock-Backend (Route /places/v1/places/…), nicht von Google — so wird
-  // die Sterne-Darstellung mit Zahl geprüft, ohne Netz und ohne Schlüssel.
+  // Die Bewertung kommt aus dem Mock-Backend, nicht von Google.
   GOOGLE_PLACES_API_KEY: "e2e-key",
   GOOGLE_PLACE_ID: "e2e-place",
   GOOGLE_PLACES_ENDPOINT: `${BACKEND_URL}/places/v1/places/`,
@@ -62,17 +50,15 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  // Der zweite Versuch dient nur der Diagnose (Trace). Grün wird die Suite damit
-  // nicht: ein Test, der erst im zweiten Anlauf klappt, macht den Lauf rot.
-  // Sonst bleibt ein wackliger Test wochenlang unbemerkt.
+  // Der zweite Versuch dient nur der Diagnose (Trace). Ein Test, der erst dann klappt,
+  // macht den Lauf trotzdem rot.
   retries: process.env.CI ? 1 : 0,
   failOnFlakyTests: Boolean(process.env.CI),
   workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   timeout: 60_000,
-  // Generous on purpose: every cart and checkout step is a Server Action, and
-  // on a loaded CI runner a round trip plus re-render can take several seconds.
-  // A tight budget here buys nothing and costs reruns.
+  // Absichtlich grosszügig: Warenkorb und Kasse laufen über Server Actions und brauchen
+  // auf einem vollen CI-Rechner einige Sekunden.
   expect: { timeout: 20_000 },
   use: {
     baseURL: BASE_URL,

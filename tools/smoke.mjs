@@ -1,23 +1,12 @@
 #!/usr/bin/env node
 /**
- * Environment health check.
- *
- *   npm run smoke -- --base-url=https://test.jibbit.ch
- *
- * READ-ONLY BY CONSTRUCTION. Every request below is a GET; nothing creates a
- * cart, an account or an order, so this is safe to point at production. Keep
- * it that way — the moment it writes, nobody will dare run it where it matters.
- *
- * No browser, no Playwright, no dependencies: plain `fetch` on Node 20, so it
- * runs anywhere Node runs, including a box that cannot install Chromium.
- *
- * Exit code 0 when everything passed, 1 otherwise. A WARN never fails the run.
- *
- * Options:
- *   --require-sitemap      an empty sitemap fails the run (indexable deployment)
- *   --skip-target-pages    check every Odoo redirect, but do not request the
- *                          product page behind it — for a stack whose catalogue
- *                          is a fixture (the end-to-end suite)
+ * Prüft eine laufende Umgebung: npm run smoke -- --base-url=https://test.jibbit.ch
+ * NUR LESEND: jede Anfrage ist ein GET, darum auch auf der Produktion gefahrlos. Das
+ * muss so bleiben.
+ * Exit-Code 1 bei Fehlern, eine Warnung zählt nicht. Ohne Abhängigkeiten.
+ * --require-sitemap: eine leere Sitemap ist ein Fehler (indexierbares Deployment).
+ * --skip-target-pages: Umleitungen prüfen, die Produktseiten dahinter nicht (Testkatalog
+ * der End-to-End-Tests).
  */
 
 import { readFile } from "node:fs/promises";
@@ -28,7 +17,7 @@ const DEFAULTS = {
   maxUrls: 200,
 };
 
-/** Pages that must always answer, on every environment. */
+/** Müssen in jeder Umgebung antworten. */
 const CORE_PATHS = [
   "/",
   "/impressum",
@@ -43,11 +32,7 @@ const CORE_PATHS = [
   "/robots.txt",
 ];
 
-/**
- * Old Odoo addresses that must still land somewhere sensible. Both targets
- * come from `lib/seo/legacy-redirects.ts` — this is the live mapping, not a
- * test fixture.
- */
+/** Alte Odoo-Adressen aus lib/seo/legacy-redirects.ts. */
 const REDIRECTS = [
   { from: "/shop", to: "/" },
   { from: "/fr_CH/shop/ocb-slim-filter-bio-10x120-tips-41?search=filter", to: "/products/ocb-slim-filter-bio-120-tips" },
@@ -56,14 +41,13 @@ const REDIRECTS = [
 const MISSING_PATH = "/products/dieses-produkt-gibt-es-nicht-smoke";
 
 /**
- * The full Odoo mapping — the same file `lib/seo/legacy-redirects.ts` reads.
- * Every target is requested, so a handle renamed in the admin shows up here
- * before Google finds the 404.
+ * Dieselbe Datei wie in lib/seo/legacy-redirects.ts. Jedes Ziel wird abgefragt, damit
+ * ein im Admin umbenannter Handle hier auffällt.
  */
 const LEGACY_DATA = new URL("../lib/seo/legacy-redirects.data.json", import.meta.url);
 
 const FEED_PATH = "/merchant-feed.tsv";
-/** Attributes Merchant Center refuses to work without. */
+/** Pflicht im Merchant Center. */
 const FEED_REQUIRED = ["id", "title", "link", "image_link", "availability", "price"];
 
 function parseArgs(argv) {
@@ -113,7 +97,7 @@ async function request(url, options, { redirect = "follow" } = {}) {
   }
 }
 
-/** Runs `worker` over `items`, at most `limit` at a time, keeping input order. */
+/** Höchstens `limit` gleichzeitig, Reihenfolge bleibt. */
 async function mapLimit(items, limit, worker) {
   const results = new Array(items.length);
   let next = 0;
@@ -149,7 +133,7 @@ async function checkRedirect(options, { from, to }) {
   }
   const location = response.headers.get("location");
   if (!location) return row("FAIL", from, "301 ohne Location-Header");
-  // Absolute target under the tenant's own domain — only the path is ours.
+  // Ziel auf der Domain des Mandanten, uns interessiert nur der Pfad.
   const target = new URL(location, options.baseUrl);
   return target.pathname === to
     ? row("PASS", `301 ${from}`, `→ ${target.pathname}`)
@@ -167,13 +151,8 @@ async function checkHomeContent(options) {
 }
 
 /**
- * Every old Odoo product address: one 301, onto the mapped handle, and the
- * page behind it answers 200.
- *
- * Targets listed under `unveroeffentlicht` are drafts in the admin. Their 404
- * is expected until the owner publishes them, so it is reported as ONE named
- * warning with the handles — visible, but not a failure. Any other target
- * that does not answer 200 fails the run.
+ * Ein 301 auf den richtigen Handle, und die Seite dahinter antwortet mit 200. Ziele
+ * unter `unveroeffentlicht` sind Entwürfe im Admin: ihr 404 ist nur eine Warnung.
  */
 async function checkLegacyTargets(options) {
   const label = "Odoo-Weiterleitungen";
@@ -251,10 +230,7 @@ async function checkLegacyTargets(options) {
   return rows;
 }
 
-/**
- * The Merchant Center feed: answers, carries the required columns, links
- * only to pages that exist — and lists every product the sitemap lists.
- */
+/** Pflichtspalten da, Links gehen, und jedes Produkt der Sitemap ist dabei. */
 async function checkFeed(options, sitemapPaths) {
   const { response, error } = await request(options.baseUrl + FEED_PATH, options);
   if (error) return [row("FAIL", FEED_PATH, `nicht erreichbar: ${error.message}`)];
@@ -310,7 +286,7 @@ async function checkFeed(options, sitemapPaths) {
       : row("PASS", "  Feed: link", `${paths.length} Produktseiten, alle 200`),
   );
 
-  // Nur mit Sitemap vergleichbar — auf einem gesperrten Deployment ist sie leer.
+  // Auf einem gesperrten Deployment ist die Sitemap leer.
   const listed = sitemapPaths.filter((path) => path.startsWith("/products/"));
   if (listed.length) {
     const inFeed = new Set(paths);
@@ -330,7 +306,6 @@ async function checkFeed(options, sitemapPaths) {
   return rows;
 }
 
-/** An indexable deployment must point crawlers at its sitemap. */
 async function checkRobotsSitemap(options) {
   const { response, error } = await request(options.baseUrl + "/robots.txt", options);
   if (error || !response.ok) return row("FAIL", "robots.txt: Sitemap", "nicht lesbar");
@@ -340,7 +315,7 @@ async function checkRobotsSitemap(options) {
     : row("FAIL", "robots.txt: Sitemap", "Zeile fehlt, obwohl die Sitemap URLs führt");
 }
 
-/** Sitemap URLs, rewritten onto the environment under test. */
+/** Auf die geprüfte Umgebung umgeschrieben. */
 async function readSitemap(options) {
   const { response, error } = await request(options.baseUrl + "/sitemap.xml", options);
   if (error || !response.ok) {

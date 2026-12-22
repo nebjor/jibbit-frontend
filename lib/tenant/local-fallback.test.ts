@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveLocalFallbackTenant } from "./local-fallback";
 
-// `vi.stubEnv` (rather than assigning `process.env.NODE_ENV` directly) both
-// sidesteps `NODE_ENV` being typed read-only in recent @types/node and
-// guarantees `vi.unstubAllEnvs()` restores everything after each test.
+// `vi.stubEnv`, weil NODE_ENV in @types/node schreibgeschützt ist und danach alles
+// zurückgesetzt wird.
 describe("resolveLocalFallbackTenant", () => {
   afterEach(() => {
     vi.unstubAllEnvs();

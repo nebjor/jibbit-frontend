@@ -1,28 +1,10 @@
 "use client";
 
 /**
- * THE KASSENSTRECKE — two steps on one page.
- *
- *   1. Kontakt + Lieferung: the customer picks Lieferung or Abholung im Laden
- *      (lib/checkout/pickup.ts) and gives the address — or, for pickup, only
- *      name and phone. The server maps the choice onto a Medusa option
- *      (lib/checkout/shipping-choice.ts); the customer never sees option ids.
- *   2. Übersicht + Bestellabschluss
- *
- * One page rather than routes: the basket, the price and the progress stay
- * visible the whole way. A cart that already carries address and delivery
- * method (returning customer, reload) opens straight on step 2.
- *
- * ══ WHERE THE MONEY COMES FROM ════════════════════════════════════════════
- * Every number rendered here comes out of `useCart()`, which mirrors the Medusa
- * cart. Each step's Server Action returns the updated cart and pushes it in via
- * `applyCart`, so the summary here and the drawer can never disagree. Until
- * the delivery method is on the cart, shipping is the storefront's estimate
- * and labelled as such; afterwards it is Medusa's binding `shipping_total`.
- *
- * ══ PAYMENT ═══════════════════════════════════════════════════════════════
- * `placeOrderAction` may answer `{ kind: "redirect" }` — that is the whole
- * change a redirect PSP needs on this side. See lib/checkout/payment.ts.
+ * Kasse in zwei Schritten auf einer Seite: Kontakt und Lieferung, dann Übersicht und
+ * Kauf. Steht beides schon auf dem Warenkorb, beginnt sie bei Schritt 2.
+ * Alle Beträge kommen aus `useCart()`. Jede Server Action liefert den neuen Warenkorb,
+ * der über `applyCart` hineingeht; so zeigen Schublade und Kasse immer dasselbe.
  */
 
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -75,7 +57,6 @@ export function CheckoutFlow({
   prefillAddress = null,
 }: {
   initialCart: CartState;
-  /** Aus dem Kundenkonto, wenn angemeldet — siehe app/checkout/page.tsx. */
   prefillEmail?: string | null;
   prefillAddress?: CheckoutAddress | null;
 }) {
@@ -83,17 +64,13 @@ export function CheckoutFlow({
   const router = useRouter();
 
   const [step, setStep] = useState<Step>(isReadyToBuy(initialCart) ? "review" : "address");
-  // Was der Cart schon trägt, gewinnt: eine halb ausgefüllte Kasse darf das
-  // Konto-Vorausfüllen nicht überschreiben.
+  // Was der Warenkorb schon trägt, geht vor.
   const [email, setEmail] = useState(initialCart.email ?? prefillEmail ?? "");
-  // Lieferung oder Abholung: was der Cart schon trägt (metadata.pickup),
-  // sonst Lieferung. Ohne freigeschaltete Abholung gibt es keine Wahl.
   const [delivery, setDelivery] = useState<DeliveryChoice>(
     PICKUP.enabled && initialCart.pickup ? "pickup" : "shipping",
   );
-  // Bei Abholung steht auf dem Cart die LADENADRESSE (lib/checkout/pickup.ts)
-  // — die darf das Formular nicht als Adresse der Kundin übernehmen. Name
-  // und Telefon stammen aber von ihr und bleiben.
+  // Bei Abholung trägt der Warenkorb die LADENADRESSE. Nur Name und Telefon stammen von
+  // der Kundin.
   const [address, setAddress] = useState<CheckoutAddress>(() => {
     if (initialCart.pickup && initialCart.address) {
       const { firstName, lastName, company, phone } = initialCart.address;
@@ -105,19 +82,13 @@ export function CheckoutFlow({
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-  // Die Lieferart, die gerade auf den Cart geschrieben wird — die Radiogruppe
-  // zeigt sie sofort als gewählt (optimistisch), bis der Server geantwortet hat.
+  // Zeigt die neue Wahl sofort, bis der Server antwortet.
   const [pendingChoice, setPendingChoice] = useState<DeliveryChoice | null>(null);
 
   /**
-   * Adopt the server-rendered cart ONLY when the provider is holding nothing.
-   *
-   * Deliberately one-way. The provider is updated by every mutation, so its
-   * state is normally the NEWER of the two; pushing a server snapshot over it
-   * unconditionally would let a cached RSC payload move the cart backwards —
-   * a customer adds an item, walks to the checkout, and it is gone again.
-   * The only case worth covering is a provider that never saw a cart at all
-   * (a cart started in another tab), and that is what the guard checks.
+   * Den Warenkorb vom Server nur übernehmen, wenn der Provider noch keinen hat (in einem
+   * anderen Tab begonnen). Sein Stand ist sonst der neuere; ein zwischengespeicherter
+   * liesse gerade gelegte Artikel wieder verschwinden.
    */
   const seeded = useRef(false);
   const { applyCart, cartId } = cart;
@@ -136,7 +107,7 @@ export function CheckoutFlow({
   const shippingAttemptFor = useRef<string | null>(null);
   useEffect(() => {
     if (!needsShipping || busy || cart.isPending) return;
-    // One attempt per cart state, so a failure cannot loop.
+    // Ein Versuch je Stand, damit ein Fehler keine Schleife auslöst.
     const key = `${cart.cartId}:${cart.count}:${cart.subtotal}`;
     if (shippingAttemptFor.current === key) return;
     shippingAttemptFor.current = key;
@@ -154,7 +125,7 @@ export function CheckoutFlow({
     startTransition(async () => {
       const result = await saveAddressAction(email, address, delivery);
       if (!result.ok) {
-        // A rebuilt cart (unavailable items dropped) replaces the stale summary.
+        // Neu aufgebaut, weil Artikel nicht mehr erhältlich sind.
         if (result.cart?.id) cart.applyCart(result.cart);
         setErrors(result.errors);
         setFormError(result.message ?? null);
@@ -168,11 +139,8 @@ export function CheckoutFlow({
   }
 
   /**
-   * Lieferart in der eingeklappten Kasse wechseln: dieselbe Server Action wie
-   * das Formular, mit der Adresse, die die Kasse schon kennt — der Server setzt
-   * die Medusa-Methode neu und liefert den Cart mit den neuen Summen zurück.
-   * Fehlen für die neue Art Angaben (Telefon für die Abholung, Strasse für die
-   * Lieferung), geht das Formular mit dieser Wahl auf, statt still zu scheitern.
+   * Fehlen für die neue Art Angaben (Telefon oder Strasse), geht das Formular auf, statt
+   * still zu scheitern.
    */
   function changeDelivery(choice: DeliveryChoice) {
     if (busy || choice === currentChoice) return;
@@ -216,29 +184,26 @@ export function CheckoutFlow({
       const result = await placeOrderAction();
 
       if (result.kind === "redirect") {
-        // ⚠️ PAYMENT SEAM: a PSP wants the customer on its own page. The cart
-        // stays intact — the order is only created once they come back.
+        // Der Warenkorb bleibt bestehen; die Bestellung entsteht erst nach der Rückkehr.
         window.location.href = result.url;
         return;
       }
 
       if (result.kind === "error") {
-        // Rabattcode entfallen: die Übersicht muss das neue Total zeigen.
+        // Rabattcode entfallen: neues Total zeigen.
         if (result.cart?.id) cart.applyCart(result.cart);
         setFormError(result.message);
         return;
       }
 
-      // The cookie is gone server-side; clear the client mirror before leaving,
-      // otherwise the header badge keeps showing a cart that no longer exists.
+      // Das Cookie ist auf dem Server schon weg, der Zähler im Header wüsste es sonst
+      // nicht.
       cart.applyCart(EMPTY_CART);
       router.push(`/checkout/bestellung/${result.orderId}`);
     });
   }
 
   const addressComplete = cart.hasShippingAddress && Boolean(cart.email);
-  // Lieferarten der eingeklappten Kasse. Beträge: Medusas für die gewählte Art,
-  // vor der Methode ist `cart.shipping` die Schätzung.
   const currentChoice: DeliveryChoice = cart.pickup ? "pickup" : "shipping";
   const shownChoice = pendingChoice ?? currentChoice;
   const deliveryViews = deliveryOptionViews({
@@ -347,7 +312,6 @@ export function CheckoutFlow({
             </p>
           )}
 
-          {/* ── Schritt 1 — Kontakt + Lieferung ───────────────────────── */}
           <section className={styles.card} aria-labelledby="step-address">
             <div className={styles.cardHead}>
               <h2 id="step-address" className={styles.cardTitle}>
@@ -376,10 +340,6 @@ export function CheckoutFlow({
                   )}
                 </label>
 
-                {/* Lieferung oder Abholung — die Kundin wählt die ART, die
-                    Medusa-Option dahinter wählt der Server. Ohne
-                    freigeschaltete Abholung gibt es nur die Lieferung, und
-                    die wird dann nicht als Wahl inszeniert. */}
                 {PICKUP.enabled && (
                   <fieldset className={styles.choices}>
                     <legend className={styles.label}>Lieferung oder Abholung *</legend>
@@ -594,7 +554,6 @@ export function CheckoutFlow({
             )}
           </section>
 
-          {/* ── Schritt 2 — Kaufen ─────────────────────────────────────── */}
           {step === "review" && (
             <section className={styles.card} aria-labelledby="step-review">
               <div className={styles.cardHead}>
@@ -622,7 +581,6 @@ export function CheckoutFlow({
           )}
         </div>
 
-        {/* ── Warenkorb-Übersicht ─────────────────────────────────────── */}
         <aside className={styles.summary} aria-label="Bestellübersicht">
           <h2 className={styles.cardTitle}>Deine Bestellung</h2>
           <ul className={styles.summaryList}>

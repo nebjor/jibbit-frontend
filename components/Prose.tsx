@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import styles from "./Prose.module.css";
 
-/** Shared text-page shell for legal and customer-service content. */
 export function Prose({
   title,
   intro,

@@ -1,5 +1,4 @@
-/* Hero-Block der Startseite: volle Inhaltsbreite, Markenrot (--c-accent). Auf
-   dem Handy gestapelt und höchstens ~40 % der Bildschirmhöhe. */
+/* Auf dem Handy höchstens etwa 40 % der Bildschirmhöhe. */
 .hero {
   display: flex;
   flex-direction: column;

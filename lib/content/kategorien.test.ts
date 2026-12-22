@@ -21,7 +21,7 @@ const KNOWN = [
   cat("aschenbecher", "Aschenbecher"),
 ];
 
-/** Wörter, die in Shoptexten nichts verloren haben (Betreiber-Vorgabe). */
+/** Vorgabe des Betreibers. */
 const VERBOTEN = [
   /\bcannabis\b/i,
   /\bhanf\b/i,
@@ -43,7 +43,7 @@ describe("categoryContent — Standardtexte", () => {
   it.each(KNOWN)("$handle hat Titel, Beschreibung, H1, Kurztext, Ratgeber und 3-5 FAQs", (c) => {
     const content = categoryContent(c);
     expect(content.title.length).toBeGreaterThan(10);
-    // Das Layout hängt « | <Shop>» an: Gesamtlänge bleibt im Rahmen der SERP.
+    // Mit « | <Shop>» muss der Titel noch in Googles Trefferliste passen.
     expect(content.title.length + " | jibbit".length).toBeLessThanOrEqual(62);
     expect(content.metaDescription.length).toBeGreaterThan(80);
     expect(content.metaDescription.length).toBeLessThanOrEqual(160);
@@ -116,7 +116,6 @@ describe("categoryContent — Überschreiben über Medusa-Metadaten", () => {
       { heading: "Eigene Überschrift", paragraphs: ["Absatz eins.", "Absatz zwei."] },
     ]);
     expect(content.faqs).toEqual([{ q: "Frage?", a: "Antwort." }]);
-    // Nicht gepflegt: Standard bleibt.
     expect(content.h1).toBe("Papers kaufen in der Schweiz");
   });
 

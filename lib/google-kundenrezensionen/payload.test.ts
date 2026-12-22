@@ -10,16 +10,6 @@ import {
   type GcrOrderInput,
 } from "./payload";
 
-/**
- * Die Zusagen der Nutzlast für Googles Opt-in-Modul:
- *
- *  1. Das Lieferdatum zählt WERKTAGE (Wochenenden übersprungen) und liegt
- *     nie in der Vergangenheit.
- *  2. `products` enthält nur geprüfte GTINs — und fehlt ganz, wenn keine da.
- *  3. Lieferland ISO-2 gross, Rückfall CH.
- *  4. Ohne E-Mail (oder Datum) gibt es KEINE Nutzlast.
- */
-
 const DELIVERY_6 = { handlingDaysMax: 3, transitDaysMax: 3 };
 
 const bestellung: GcrOrderInput = {
@@ -27,7 +17,7 @@ const bestellung: GcrOrderInput = {
   displayId: 42,
   email: "kundin@example.ch",
   countryCode: "ch",
-  // Montag, 5. Oktober 2026, 14:30 Uhr Zürich (12:30 UTC).
+  // Montag, 14:30 Uhr in Zürich.
   createdAt: "2026-10-05T12:30:00.000Z",
   gtins: [],
 };

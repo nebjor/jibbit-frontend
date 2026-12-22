@@ -7,19 +7,8 @@ import { Price, SaveBadge } from "./Price";
 import styles from "./PriceTable.module.css";
 
 /**
- * Quantity-discount table for the selected variant.
- *
- * Two jobs, in this order:
- *   1. Show the customer where they currently stand.
- *   2. Make the next step one click away, not a mental arithmetic exercise.
- *
- * Every row is a button: clicking "ab 24 Stk." sets the quantity to 24. That
- * is the whole point — a table you can only read makes the customer do the
- * work of translating a rate into a basket.
- *
- * Renders nothing for a single flat price. That is what makes the "Kontaktiere
- * uns für Händlerpreise" fallback work without any special casing: a variant
- * with one price simply has no table.
+ * Jede Zeile ist ein Knopf und setzt die Menge. Bei nur einem Preis rendert die Tabelle
+ * nichts.
  */
 export function PriceTable({
   tiers,

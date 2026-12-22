@@ -6,18 +6,8 @@ import { useTierSelection } from "./TierSelection";
 import styles from "@/app/products/[handle]/product.module.css";
 
 /**
- * Galerie für Produkte mit Stufenfotos (Admin-Widget «Preistabelle»).
- *
- * Es werden immer ALLE Produktbilder gezeigt. Wählt der Kunde eine Stufe mit
- * eigenem Foto (z.B. «24er Display»), rückt dieses Foto an die erste Stelle
- * und wird zum grossen Bild; die übrigen folgen in ihrer normalen
- * Reihenfolge. Ohne Stufenfoto bleibt alles, wie es ist.
- *
- * Kein Neuladen, kein Layoutsprung: alle Bilder sind als Server-Knoten
- * vorgerendert (Hero- und Vorschau-Fassung), hier wird nur umgeblendet bzw.
- * per CSS `order` umsortiert. Die Rahmen haben feste Seitenverhältnisse, ein
- * Wechsel ändert die Höhe nicht. Stufenfotos laden eager (siehe Seite),
- * damit der Wechsel ohne Wartezeit passiert.
+ * Wählt der Kunde eine Stufe mit eigenem Foto, rückt dieses nach vorn; ausgeblendet wird
+ * nichts. Alle Bilder sind vorgerendert und werden nur per CSS umsortiert.
  */
 export function TierGallery({
   images,
@@ -25,13 +15,12 @@ export function TierGallery({
   hero,
   thumb,
 }: {
-  /** Produktbilder in ihrer normalen Reihenfolge. */
   images: string[];
   /** «ab»-Menge -> Foto dieser Stufe. */
   imageByTier: Record<number, string>;
-  /** src -> vorgerendertes grosses Bild. */
+  /** Bildadresse -> vorgerendertes grosses Bild. */
   hero: Record<string, ReactNode>;
-  /** src -> vorgerendertes Vorschaubild. */
+  /** Bildadresse -> vorgerendertes Vorschaubild. */
   thumb: Record<string, ReactNode>;
 }) {
   const selection = useTierSelection();

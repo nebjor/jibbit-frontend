@@ -14,7 +14,7 @@ export function LoginForm({ next }: { next?: string }) {
     <form className={styles.form} action={formAction}>
       <FormMessage state={state} />
 
-      {/* Wohin nach der Anmeldung. Die Action nimmt nur relative Pfade an. */}
+      {/* Die Action nimmt nur relative Pfade an. */}
       {next ? <input type="hidden" name="next" value={next} /> : null}
 
       <Field

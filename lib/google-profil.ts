@@ -2,35 +2,14 @@ import { unstable_cache } from "next/cache";
 import { GOOGLE_PROFIL, profilOhneZahl, type GoogleProfil } from "./trust";
 
 /**
- * GOOGLE-UNTERNEHMENSPROFIL — Bewertung und Anzahl Rezensionen, live über
- * die Places API (New). Für die Vertrauenszeile im Shop-Kopf
- * (components/ShopTrust.tsx).
- *
- * NORMALWEG: `GET https://places.googleapis.com/v1/places/{placeId}?fields=rating,userRatingCount`
- * mit `X-Goog-Api-Key` (Place Details (New)), nur diese zwei Felder
- * (Feldmaske). Gecacht 6 Stunden (`unstable_cache`, Muster wie
- * app/merchant-feed.tsv/route.ts) — also rund 4 Abrufe pro Tag.
- *
- * UMGEBUNG (beide nötig, sonst wird OHNE Zahl gerendert):
- *   GOOGLE_PLACES_API_KEY — Schlüssel aus der Google Cloud Console,
- *     beschränkt auf «Places API (New)». Serverseitig, nie NEXT_PUBLIC_.
- *   GOOGLE_PLACE_ID — Place-ID des Profils; ermitteln mit
- *     `npm run google-profil:place-id` (scripts/google-place-id.mjs).
- *   GOOGLE_PLACES_ENDPOINT — nur für Tests (E2E-Mock); Standard ist Google.
- *
- * KEINE VERALTETE ZAHL, NIE: Es gibt keine von Hand gepflegte Zahl im Code.
- * Ohne Schlüssel/Place-ID zeigt die Zeile «Bewertungen auf Google» als Link
- * — ehrlich und prüfbar, aber ohne Note. Fällt die API AUS, während der
- * Shop läuft, bleibt der letzte erfolgreich abgerufene Wert stehen: zuerst
- * über den Cache (die gecachte Funktion WIRFT bei Fehlern, darum bleibt der
- * alte Eintrag im Next-Cache und wird weiter ausgeliefert), zusätzlich über
- * einen In-Memory-Merker je Prozess (`lastGood`, mit Zeitstempel) für den
- * Fall, dass der Cache-Eintrag selbst verfallen oder geleert ist. Erst wenn
- * es nie einen erfolgreichen Abruf gab, erscheint die Zeile ohne Zahl.
- *
- * Innerhalb des Cache-Scopes keine Request-APIs (cookies/headers) — hier
- * werden keine gebraucht; der Cache-Schlüssel enthält die Place-ID, NICHT
- * den API-Schlüssel (der würde sonst im Dateisystem-Cache landen).
+ * Bewertung des Google-Unternehmensprofils über die Places API, 6 Stunden gecacht.
+ * Braucht GOOGLE_PLACES_API_KEY und GOOGLE_PLACE_ID (docs/google-kundenrezensionen.md);
+ * GOOGLE_PLACES_ENDPOINT ist nur für Tests.
+ * Nie eine Zahl von Hand eintragen. Ohne Schlüssel erscheint nur der Link. Fällt die API
+ * aus, gilt der letzte abgerufene Wert: die gecachte Funktion WIRFT bei Fehlern, darum
+ * behält Next den alten Eintrag; `lastGood` hilft, wenn auch der weg ist.
+ * Der Cache-Schlüssel enthält nur die Place-ID, sonst läge der API-Schlüssel auf der
+ * Platte.
  */
 
 export const DEFAULT_PLACES_ENDPOINT = "https://places.googleapis.com/v1/places/";
@@ -41,7 +20,6 @@ export interface PlacesRating {
   count: number;
 }
 
-/** Googles Antwort auf `rating`, `userRatingCount` prüfen — streng. */
 export function parsePlacesResponse(json: unknown): PlacesRating | null {
   if (typeof json !== "object" || json === null) return null;
   const { rating, userRatingCount } = json as Record<string, unknown>;
@@ -60,7 +38,7 @@ export interface FetchOptions {
   fetchImpl?: typeof fetch;
 }
 
-/** Ein Abruf; `null` bei jedem Fehler (Netz, Status, Inhalt). Wirft nie. */
+/** `null` bei jedem Fehler, wirft nie. */
 export async function fetchGoogleProfilRating({
   apiKey,
   placeId,
@@ -101,7 +79,7 @@ export interface ProfilEnv {
   GOOGLE_PLACES_ENDPOINT?: string;
 }
 
-/** Live abrufen; WIRFT bei Fehler (damit ein Cache den alten Wert behält). */
+/** WIRFT bei Fehlern, damit der Cache den alten Wert behält. */
 export async function liveProfil(
   env: ProfilEnv,
   fetchImpl: typeof fetch = fetch,
@@ -131,16 +109,12 @@ export function isProfilConfigured(env: ProfilEnv): boolean {
 
 export interface LoaderDeps {
   env: () => ProfilEnv;
-  /** Die (gecachte) Live-Funktion — wirft bei Fehler. */
+  /** Wirft bei Fehlern. */
   live: (placeId: string) => Promise<GoogleProfil>;
   now?: () => number;
 }
 
-/**
- * Baut den Lader: Umgebung prüfen → gecachter Live-Abruf → bei Fehler der
- * letzte gute Wert aus dem Speicher → sonst ohne Zahl. Als Fabrik, damit
- * Tests einen eigenen Lader ohne Next-Cache und ohne Netz bauen können.
- */
+/** Fabrik, damit Tests ohne Next-Cache und Netz auskommen. */
 export function createGoogleProfilLoader({ env, live, now = Date.now }: LoaderDeps) {
   let lastGood: { profil: GoogleProfil; at: number } | null = null;
   let hinted = false;
@@ -185,11 +159,7 @@ function readEnv(): ProfilEnv {
   };
 }
 
-/**
- * Gecachter Live-Abruf, 6 h. Der Schlüssel enthält nur die Place-ID; der
- * API-Schlüssel wird INNERHALB gelesen. Wirft bei Fehler — dann bleibt der
- * vorherige Cache-Eintrag bestehen (Next liefert ihn weiter aus).
- */
+/** Der API-Schlüssel wird innerhalb gelesen und steht so nicht im Cache-Schlüssel. */
 const cachedLive = unstable_cache(
   (placeId: string) =>
     liveProfil({ ...readEnv(), GOOGLE_PLACE_ID: placeId }),
@@ -197,7 +167,6 @@ const cachedLive = unstable_cache(
   { revalidate: REVALIDATE_SECONDS, tags: ["google-profil"] },
 );
 
-/** Für den Shop-Kopf. */
 export const getGoogleProfil = createGoogleProfilLoader({
   env: readEnv,
   live: cachedLive,

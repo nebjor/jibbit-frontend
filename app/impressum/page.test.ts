@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateMetadata } from "./page";
 
 /**
- * Das Impressum setzt ein eigenes `robots` — und ein `robots` auf
- * Seitenebene ERSETZT das des Layouts. Ein festes `index: true` hätte die
- * Noindex-Sperre eines Staging-Deployments hier wieder aufgehoben.
+ * Ein `robots` der Seite ERSETZT das des Layouts; ein festes `index: true` höbe die
+ * Sperre auf Staging auf.
  */
 
 afterEach(() => {

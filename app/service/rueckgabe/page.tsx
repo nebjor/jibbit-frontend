@@ -4,15 +4,13 @@ import { Prose } from "@/components/Prose";
 import { BUSINESS, RETURNS } from "@/lib/config";
 
 /**
- * Ziel von `merchantReturnLink` (lib/seo/jsonld.ts); Google Merchant Center
- * prüft sie als Rückgaberichtlinie. Muss zu AGB Ziffer 9/10 und
- * `MerchantReturnNotPermitted` passen: keine Rückgabe bei Sinneswandel,
- * Kulanz ohne Anspruch, keine Erstattungsfrist.
+ * Google prüft diese Seite als Rückgaberichtlinie (`merchantReturnLink`). Muss zu AGB
+ * Ziffer 9 und 10 und `MerchantReturnNotPermitted` passen: keine Rückgabe bei
+ * Sinneswandel, Kulanz ohne Anspruch.
  */
 
 export const metadata: Metadata = {
   title: "Rückgaberecht & Reklamation",
-  // Eine Adresse je Seite, ohne Parameter (relativ zu `metadataBase`).
   alternates: { canonical: "/service/rueckgabe" },
   description:
     "Rückgaberegel von jibbit: keine Rückgabe bei Sinneswandel, defekte oder falsch gelieferte Ware nehmen wir auf unsere Kosten zurück. Ablauf, Ausnahmen und Rücksendeadresse.",

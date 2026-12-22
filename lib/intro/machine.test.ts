@@ -8,9 +8,8 @@ import {
 } from "./timings";
 
 /**
- * Die Phasenfolge und die Gesamtdauer sind hier festgeschraubt: dreht der
- * Betreiber an lib/intro/timings.ts, rechnen die Tests mit — bricht jemand
- * die REIHENFOLGE oder das Abbrechen, schlagen sie fehl.
+ * Dauern in lib/intro/timings.ts sind frei änderbar; geprüft werden Reihenfolge und
+ * Abbruch.
  */
 describe("createIntroMachine", () => {
   beforeEach(() => {
@@ -33,15 +32,12 @@ describe("createIntroMachine", () => {
   it("durchläuft alle Phasen in der definierten Reihenfolge", () => {
     const { machine, phases, done } = build();
     machine.start();
-    // Erste Phase sofort, ohne Timer.
     expect(phases).toEqual(["white"]);
 
     for (let i = 1; i < INTRO_PHASE_ORDER.length; i++) {
       const previous = INTRO_PHASE_ORDER[i - 1];
-      // Eine Millisekunde vor Phasenende passiert noch nichts …
       vi.advanceTimersByTime(INTRO_TIMINGS[previous] - 1);
       expect(phases).toHaveLength(i);
-      // … genau mit Ablauf der Phasendauer kommt die nächste.
       vi.advanceTimersByTime(1);
       expect(phases[i]).toBe(INTRO_PHASE_ORDER[i]);
     }

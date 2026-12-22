@@ -1,5 +1,3 @@
-/* Aktionsbanner — bewusst das auffälligste Element über dem Header: volle
-   Breite, Markenrot (--c-accent, dieselbe Farbe wie der Haupt-Button). */
 .banner {
   position: relative;
   background: var(--c-accent);
@@ -31,7 +29,6 @@
   opacity: 0.95;
 }
 
-/* 44px grosse Trefferfläche, rechts mittig. */
 .close {
   position: absolute;
   top: 50%;

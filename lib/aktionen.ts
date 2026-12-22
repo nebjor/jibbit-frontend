@@ -1,29 +1,21 @@
 import { SHOP } from "@/shop.config";
 
 /**
- * Aktionsbanner: reine Hilfsfunktionen (kein Server-, kein Browser-Zugriff).
- *
- * Die Aktionen kommen vom Backend (`GET /store/aktionen`, siehe lib/data.ts) —
- * hier steht nichts Festes: weder Daten noch Prozentsätze. Das Backend liefert
- * nur AUTOMATISCHE Promotionen, die gerade laufen; trotzdem wird das Fenster
- * hier nochmals geprüft, weil die Antwort bis zu 60 s alt sein darf und der
- * Banner sich am Ende selbst ausblenden muss.
- *
- * Abgerechnet wird der Rabatt allein von Medusa im Warenkorb. Der Banner ist
- * reine Anzeige.
+ * Nur Anzeige, den Rabatt rechnet Medusa im Warenkorb. Das Zeitfenster wird hier
+ * nochmals geprüft, weil die Antwort bis zu 60 s alt ist und der Banner sich selbst
+ * ausblenden muss.
  */
 
 export interface Aktion {
   code: string;
   titel: string;
-  /** Prozentrabatt, z. B. 20. */
   prozent?: number;
-  /** Fixbetrag in `waehrung`. */
+  /** In `waehrung`. */
   betrag?: number;
   waehrung?: string;
-  /** ISO-Zeitpunkt oder null (ohne Startdatum). */
+  /** ISO, `null` = ohne Startdatum. */
   giltAb: string | null;
-  /** ISO-Zeitpunkt oder null (unbefristet). */
+  /** ISO, `null` = unbefristet. */
   giltBis: string | null;
   nurTeilsortiment: boolean;
   aufArtikel: boolean;
@@ -46,9 +38,8 @@ function alsZahl(wert: unknown): number | undefined {
 }
 
 /**
- * Backend-Antwort (`{ aktionen: [...] }`, snake_case) → Aktionen, die JETZT
- * laufen. Unbrauchbare Einträge werden verworfen, nie geworfen: eine kaputte
- * Antwort heisst «kein Banner», nicht «Fehlerseite».
+ * Nur Aktionen, die JETZT laufen. Unbrauchbares wird verworfen, nie geworfen: lieber
+ * kein Banner als eine Fehlerseite.
  */
 export function parseAktionen(raw: unknown, jetzt: number): Aktion[] {
   const liste = (raw as { aktionen?: unknown } | null)?.aktionen;
@@ -78,14 +69,14 @@ export function parseAktionen(raw: unknown, jetzt: number): Aktion[] {
       giltAb: ab === null ? null : (r.gilt_ab as string),
       giltBis: bis === null ? null : (r.gilt_bis as string),
       nurTeilsortiment: r.nur_teilsortiment === true,
-      // Ältere Backends kennen das Feld nicht: dann gilt der Rabatt auf Artikel.
+      // Fehlt das Feld (älteres Backend), gilt der Rabatt auf Artikel.
       aufArtikel: r.auf_artikel !== false,
     });
   }
   return ergebnis;
 }
 
-/** Die Aktion für den Banner: die zuerst endende, unbefristete zuletzt. */
+/** Die zuerst endende, unbefristete zuletzt. */
 export function waehleBanner(aktionen: readonly Aktion[]): Aktion | undefined {
   return [...aktionen].sort((a, b) => {
     const x = a.giltBis ? Date.parse(a.giltBis) : Infinity;
@@ -98,8 +89,7 @@ function zahl(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
-/** Grosse Zeile: «Zusätzlich 20 % auf alles» — zusätzlich, weil die Mengenrabatte
- *  der Produkte unverändert gelten und der Aktionsrabatt obendrauf kommt. */
+/** «Zusätzlich», weil die Mengenrabatte daneben weiter gelten. */
 export function bannerUeberschrift(a: Aktion): string {
   const ziel = a.nurTeilsortiment ? "auf ausgewählte Artikel" : "auf alles";
   if (a.prozent !== undefined) return `Zusätzlich ${zahl(a.prozent)} % ${ziel}`;
@@ -111,9 +101,8 @@ export function bannerUeberschrift(a: Aktion): string {
 }
 
 /**
- * Hinweis für die Produktseite — nur bei einer Prozent-Aktion auf das ganze
- * Sortiment, die auf Artikel wirkt. Sonst null: bei einem Teilsortiment wüsste
- * die Produktseite nicht, ob DIESES Produkt gemeint ist.
+ * `null` bei einem Teilsortiment: die Produktseite wüsste nicht, ob dieses Produkt
+ * gemeint ist.
  */
 export function produktHinweis(aktionen: readonly Aktion[]): string | null {
   const a = waehleBanner(
@@ -124,7 +113,7 @@ export function produktHinweis(aktionen: readonly Aktion[]): string | null {
   return a ? `Zusätzlich ${zahl(a.prozent!)} % Aktionsrabatt wird an der Kasse abgezogen` : null;
 }
 
-/** Verbleibende Zeit bis `bis` (ms seit Epoche), oder null wenn abgelaufen/unbefristet. */
+/** In ms; `null`, wenn abgelaufen oder unbefristet. */
 export function restMillisekunden(
   giltBis: string | null,
   jetzt: number,
@@ -135,10 +124,7 @@ export function restMillisekunden(
   return rest > 0 ? rest : null;
 }
 
-/**
- * «23 h 12 min», «1 Tag 3 h», «45 min», «weniger als 1 min». Minuten werden
- * abgerundet, damit der Banner nie mehr verspricht, als noch da ist.
- */
+/** «23 h 12 min». Abgerundet, damit nie mehr versprochen wird, als noch da ist. */
 export function formatRestzeit(rest: number): string {
   if (rest < MINUTE) return "weniger als 1 min";
   const tage = Math.floor(rest / TAG);
@@ -152,16 +138,12 @@ export function formatRestzeit(rest: number): string {
   return `${minuten} min`;
 }
 
-/** Schlüssel des «weggeklickt»-Merkers (sessionStorage): je Aktion (Code). */
+/** Schlüssel in sessionStorage für «weggeklickt». */
 export function dismissKey(a: Pick<Aktion, "code">): string {
   return `${SHOP.id}-aktionsbanner:${a.code}`;
 }
 
-/**
- * Die Aktion für den grossen Hero-Block der Startseite: nur eine, die das
- * ganze Sortiment betrifft und auf Artikel wirkt («20 % auf alles»). Für
- * Teilsortimente bleibt es beim schmalen Banner.
- */
+/** Nur eine Aktion auf das ganze Sortiment. */
 export function heroAktion(aktionen: readonly Aktion[]): Aktion | undefined {
   return waehleBanner(aktionen.filter((a) => a.aufArtikel && !a.nurTeilsortiment));
 }
@@ -172,9 +154,8 @@ const MONATE = [
 ];
 
 /**
- * «30. Oktober, 19:30 Uhr» — Zeitpunkt in Schweizer Zeit (Europe/Zurich),
- * egal wo Server oder Besucher stehen. Der Monat kommt aus einer festen
- * Liste statt aus Intl, damit Server und Browser nie verschieden schreiben.
+ * «30. Oktober, 19:30 Uhr» in Schweizer Zeit. Monatsnamen aus einer festen Liste, damit
+ * Server und Browser nie verschieden schreiben.
  */
 export function formatGiltBis(iso: string): string | null {
   const t = Date.parse(iso);

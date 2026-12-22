@@ -2,10 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CategoryView, ProductView } from "@/lib/types";
 
 /**
- * Der Handler ist dünn: Mandant auflösen, Daten holen, TSV mit dem richtigen
- * Content-Type ausliefern. Geprüft wird hier genau das — und dass er den
- * Feed auch ohne SITE_INDEXABLE liefert (Staging muss abrufbar bleiben).
- * Die Zeilenlogik prüft lib/seo/merchant-feed.test.ts.
+ * Der Feed kommt auch ohne SITE_INDEXABLE: auf Staging muss er abrufbar sein. Die Zeilen
+ * prüft lib/seo/merchant-feed.test.ts.
  */
 
 const cacheCalls: unknown[][] = [];

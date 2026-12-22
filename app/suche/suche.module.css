@@ -1,6 +1,3 @@
-/* Search results page. Mirrors shop.module.css so both listings feel like
-   one system. Tokens only. */
-
 .wrap {
   padding-block: var(--s-6) var(--s-8);
 }
@@ -9,8 +6,6 @@
   margin-bottom: var(--s-5);
 }
 
-/* Der Titel bleibt schmal; die Vertrauenszeile (ShopTrust) darunter nutzt
-   die volle Breite — wie im Katalogkopf (app/page.module.css). */
 .title {
   max-width: 60ch;
   font-size: clamp(28px, 7vw, 48px);

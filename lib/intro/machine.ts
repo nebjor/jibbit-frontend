@@ -7,14 +7,9 @@ import {
 export type IntroEnd = "completed" | "skipped";
 
 /**
- * Die Phasen-Maschine des Intros — bewusst OHNE React und ohne DOM, damit
- * Phasenfolge, Dauern und das Abbrechen in Vitest (Node-Umgebung, wie alle
- * Tests hier) prüfbar sind. IntroOverlay.tsx ist nur die dünne Anbindung:
- * `onPhase` setzt dort ein `data-phase`-Attribut, die Übergänge macht CSS.
- *
- *   start()   beginnt bei der ersten Phase und schaltet per setTimeout weiter
- *   skip()    bricht SOFORT ab (Klick/Taste/Scrollen) -> onDone("skipped")
- *   dispose() räumt Timer ab ohne onDone — für React-Unmount-Cleanup
+ * Ohne React und DOM, damit Reihenfolge und Abbruch testbar sind.
+ * `skip()` bricht sofort ab und meldet `onDone("skipped")`; `dispose()` räumt nur die
+ * Timer ab.
  */
 export function createIntroMachine(opts: {
   onPhase: (phase: IntroPhase) => void;

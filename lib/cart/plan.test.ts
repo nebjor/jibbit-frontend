@@ -33,15 +33,8 @@ describe("planAdd", () => {
   });
 
   /**
-   * THE REGRESSION THIS WHOLE MODULE EXISTS FOR.
-   *
-   * Measured against Medusa 2.13.6 with a 1/10/24 quantity break
-   * (2.50 / 1.95 / 1.40): a SECOND `POST /line-items` for a variant already in
-   * the cart merges the lines but prices the merged line at the tier for the
-   * DELTA quantity. 20 + 4 therefore came back as 24 x 2.50 = CHF 60.00 for a
-   * basket worth 24 x 1.40 = CHF 33.60.
-   *
-   * An absolute-quantity update re-prices at 24 and charges 33.60.
+   * Ein zweites Anlegen rechnete 20 + 4 als 24 x 2.50 = CHF 60.00 statt CHF 33.60
+   * (./plan.ts).
    */
   it("updates to the merged absolute quantity instead of adding a second time", () => {
     expect(planAdd([line({ quantity: 20 })], "variant_papers", 4)).toEqual({
@@ -70,7 +63,6 @@ describe("planAdd", () => {
       variantId: "variant_papers",
       quantity: MAX_LINE_QUANTITY,
     });
-    // Already at the cap: adding more would be a write that changes nothing.
     expect(
       planAdd([line({ quantity: MAX_LINE_QUANTITY })], "variant_papers", 10).kind,
     ).toBe("noop");
@@ -124,12 +116,7 @@ describe("planCorrectionAfterCreate", () => {
     expect(planCorrectionAfterCreate(line({ quantity: 24 }), 24).kind).toBe("noop");
   });
 
-  /**
-   * The race `planAdd` cannot see: a line for the same variant appeared between
-   * the read and the write, so Medusa merged our create into it and priced the
-   * result at the delta. The tell needs no price data — a create that was not
-   * merged yields exactly the quantity we asked for.
-   */
+  /** Erkennbar daran, dass die Menge nicht der verlangten entspricht. */
   it("re-prices at the merged quantity when Medusa merged the create", () => {
     expect(planCorrectionAfterCreate(line({ quantity: 24 }), 4)).toEqual({
       kind: "update",
@@ -144,8 +131,7 @@ describe("planCorrectionAfterCreate", () => {
 });
 
 describe("stepQuantity (Warenkorb-Knöpfe)", () => {
-  // Regression: Wer über den Chip "50" in den Warenkorb kam, verlor mit "−"
-  // die ganze Zeile (50 - Schrittweite 50 = 0 -> löschen) statt 49 zu erhalten.
+  // «−» senkt um 1, nicht um die Stufe.
   it("minus senkt 50 auf 49, nicht auf 0", () => {
     expect(stepQuantity(50, -1)).toBe(49);
   });

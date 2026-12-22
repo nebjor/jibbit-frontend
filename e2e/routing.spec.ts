@@ -132,7 +132,6 @@ test.describe("Sitemap, robots.txt und Merchant-Feed", () => {
     const row = Object.fromEntries(feed[1].split("\t").map((cell, i) => [columns[i], cell]));
 
     const html = await (await request.get(new URL(row.canonical_link).pathname)).text();
-    // Steht nur im JSON-LD: die Seite selbst zeigt keine Artikelnummer.
     expect(html).toContain(`"sku":"${row.id}"`);
   });
 });

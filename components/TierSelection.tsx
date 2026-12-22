@@ -9,12 +9,8 @@ import {
 } from "react";
 
 /**
- * Gewählte Preisstufe («1 Stück», «24er Display», …) der Produktseite.
- *
- * Wie VariantSelection hebt dieser Provider nur EINE Zeile State an, damit
- * Galerie (Stufenfoto nach vorn) und Kaufbox (Chips, Menge) dieselbe Wahl
- * sehen, ohne die Seite zur Client-Komponente zu machen. Der Wert ist die
- * «ab»-Menge der Stufe; Vorauswahl ist 1 Stück.
+ * Geteilte Auswahl für Galerie und Kaufbox, damit die Seite eine Server-Komponente
+ * bleibt. Der Wert ist die «ab»-Menge der Stufe.
  */
 interface TierSelection {
   tier: number;
@@ -29,7 +25,7 @@ export function TierSelectionProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-/** `null` ausserhalb eines Providers — Aufrufer nutzen dann lokalen State. */
+/** `null` ausserhalb eines Providers. */
 export function useTierSelection(): TierSelection | null {
   return useContext(Ctx);
 }

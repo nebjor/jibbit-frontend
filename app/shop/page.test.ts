@@ -1,11 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * /shop läuft nicht ins Leere: die Adresse ist draussen verlinkt
- * (Suchmaschinen, gespeicherte Links) und leitet deshalb DAUERHAFT auf
- * die Startseite um, die jetzt den Katalog trägt. Der Query-String zieht
- * vollständig mit, damit alte Kategorielinks — auch mit Sonderzeichen im
- * Handle — weiter auf der gefilterten Ansicht landen.
+ * Frühere Adresse des Katalogs, aussen noch verlinkt: dauerhafte Umleitung samt Query,
+ * auch mit Sonderzeichen im Handle.
  */
 
 class RedirectSignal extends Error {

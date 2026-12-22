@@ -16,7 +16,7 @@ function istWeggeklickt(a: Aktion): boolean {
   try {
     return window.sessionStorage.getItem(dismissKey(a)) === "1";
   } catch {
-    // Storage gesperrt (private Fenster, Richtlinien): Banner bleibt sichtbar.
+    // Speicher gesperrt (privates Fenster): Banner bleibt sichtbar.
     return false;
   }
 }
@@ -25,28 +25,20 @@ function merkeWeggeklickt(a: Aktion) {
   try {
     window.sessionStorage.setItem(dismissKey(a), "1");
   } catch {
-    // Dann kommt er beim nächsten Seitenaufruf wieder — kein Drama.
+    // Dann kommt er beim nächsten Seitenaufruf wieder.
   }
 }
 
 /**
- * Aktionsbanner: ganze Breite, Markenrot. Die Aktion kommt vom Server
- * (lib/data.ts → getAktionen); hier läuft nur der Countdown.
- *
- * HYDRATION: Der Server weiss nicht, wie spät es beim Besucher ist. Er
- * liefert deshalb die Unterzeile OHNE Restzeit; sie kommt erst nach dem
- * Mounten dazu — so stimmen Server- und Client-HTML überein, und der
- * Banner steht trotzdem schon im ersten Bild.
- *
- * Ausgeblendet wird er (a) vom Besucher, gemerkt je Browser-Sitzung, und
- * (b) von selbst, sobald `giltBis` erreicht ist.
+ * Der Server kennt die Uhrzeit des Besuchers nicht. Die Restzeit kommt darum erst nach
+ * dem Mounten dazu, sonst stimmten Server- und Client-HTML nicht überein.
  */
 export function AktionsBanner({
   aktion,
   ausserStartseite = false,
 }: {
   aktion: Aktion;
-  /** true: auf der Startseite (ohne Kategorie) steht der Hero statt des Banners. */
+  /** Auf der Startseite steht stattdessen der Hero. */
   ausserStartseite?: boolean;
 }) {
   const [weg, setWeg] = useState(false);

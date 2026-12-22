@@ -48,7 +48,6 @@ test("Die Menge ist frei eintippbar, Stufe und Preis folgen sofort", async ({ pa
   const tiers = page.getByRole("group", { name: "Menge wählen" });
   const tierChip = (label: string) => tiers.getByRole("button", { name: new RegExp(label) });
 
-  // Auch nach einer Stufenwahl bleibt das Feld editierbar: 24 -> 23.
   await tierChip(papers.tierLabel).click();
   await expect(input).toHaveValue("24");
   await input.fill("23");
@@ -56,7 +55,7 @@ test("Die Menge ist frei eintippbar, Stufe und Preis folgen sofort", async ({ pa
   await expect(tierChip(papers.tierLabel)).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: /In den Warenkorb/ })).toBeVisible();
 
-  // Ziffern only; leer ist beim Tippen erlaubt, beim Verlassen wird es 1.
+  // Beim Tippen darf das Feld leer sein, beim Verlassen wird es 1.
   await input.fill("2a4");
   await expect(input).toHaveValue("24");
   await expect(tierChip(papers.tierLabel)).toHaveAttribute("aria-pressed", "true");
@@ -65,7 +64,6 @@ test("Die Menge ist frei eintippbar, Stufe und Preis folgen sofort", async ({ pa
   await input.blur();
   await expect(input).toHaveValue("1");
 
-  // Über dem Maximum wird auf 9999 begrenzt; "−" ist bei 1 gesperrt.
   await expect(page.getByRole("button", { name: "Menge verringern" })).toBeDisabled();
   await input.fill("50000");
   await expect(input).toHaveValue("9999");
@@ -81,13 +79,12 @@ test.describe("Variantenwahl bei Grössen", () => {
     await expect(select).toBeVisible();
     await expect(select.locator("option")).toHaveCount(4);
     await expect(select.locator("option").nth(0)).toHaveText(/100 g – CHF\s*6\.90/);
-    // Keine Gebinde-Knöpfe.
     await expect(page.getByRole("group", { name: "Verpackungseinheit" })).toHaveCount(0);
 
     const soldOut = select.locator("option", { hasText: "500 g" });
     await expect(soldOut).toBeDisabled();
     await expect(soldOut).toHaveText(/ausverkauft/);
-    // Vorauswahl: die erste lieferbare Grösse.
+    // Die erste lieferbare Grösse.
     await expect(select).toHaveValue("var_mate_100");
   });
 
@@ -131,7 +128,6 @@ test("Preis, Verfügbarkeit, Versand und Kaufknopf stehen ohne Scrollen im erste
   await expect(delivery).toContainText(/gratis ab\s+CHF\s*69/);
   await inFirstScreen(delivery);
 
-  // Kaufknopf mit Preis: auf dem Handy in der klebenden Leiste unten.
   const cta = page.getByRole("button", { name: /In den Warenkorb/ });
   await expect(cta).toContainText(chf(papers.singlePrice));
   await inFirstScreen(cta);

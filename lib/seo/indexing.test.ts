@@ -10,9 +10,8 @@ import {
 } from "./indexing";
 
 /**
- * Der Schalter ist absichtlich einseitig: NUR ein ausdrückliches «ein» macht
- * ein Deployment indexierbar. Jeder Test hier, der «alles andere => noindex»
- * prüft, schützt davor, dass Staging still im Google-Index landet.
+ * Alles ausser einem ausdrücklichen «ein» heisst noindex, damit Staging nie still im
+ * Index landet.
  */
 
 describe("isSiteIndexable", () => {
@@ -30,7 +29,7 @@ describe("isSiteIndexable", () => {
   });
 
   it("lässt sich NICHT über eine NEXT_PUBLIC_-Variante einschalten", () => {
-    // Die würde der Build einfrieren — sie darf gar keine Wirkung haben.
+    // Die fröre der Build ein, sie darf nicht wirken.
     expect(isSiteIndexable({ NEXT_PUBLIC_SITE_INDEXABLE: "true" })).toBe(false);
   });
 });

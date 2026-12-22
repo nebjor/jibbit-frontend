@@ -1,11 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Der Bildproxy als Ganzes, mit nachgestelltem Backend. Die Typregel selbst ist
- * in lib/media.test.ts abgedeckt — hier geht es darum, dass die Route sie auch
- * wirklich BENUTZT. Genau diese Lücke hat den Ausfall vom 20.09.2026 möglich
- * gemacht: die Liste der erlaubten Typen enthielt `image/avif`, nur kam dieser
- * Typ vom Backend nie an.
+ * Die Typregel prüft lib/media.test.ts; hier geht es darum, dass die Route sie auch
+ * BENUTZT.
  */
 vi.mock("@/lib/tenant/resolve-tenant", () => ({
   resolveTenantForHost: vi.fn(async (host: string) =>
@@ -50,11 +47,7 @@ describe("GET /media/<host>/<key>", () => {
     );
   });
 
-  /**
-   * Die Anfrage, die im Shop scheiterte. Medusas express.static kennt `.avif`
-   * nicht und antwortet mit `application/octet-stream`; vor der Korrektur kam
-   * hier 404 heraus und im Browser „Bild liess sich nicht laden".
-   */
+  /** Medusas express.static kennt `.avif` nicht. */
   it("liefert ein AVIF aus, das das Backend als octet-stream meldet", async () => {
     backendAnswers("application/octet-stream");
     const res = await get("test.jibbit.ch", "1789907161607-5053_ocb.avif");
@@ -84,10 +77,7 @@ describe("GET /media/<host>/<key>", () => {
   });
 
   /**
-   * Dateinamen aus dem Admin mit Leerzeichen und Klammern. Vorher 404 — und
-   * die Storefront gab solche Bilder deshalb gleich mit der Backend-Adresse
-   * aus. Die Route bekommt von Next den KLARTEXT (Next dekodiert die
-   * Parameter selbst, genau einmal); ans Backend geht der Name GENAU EINMAL
+   * Next übergibt der Route den dekodierten Namen; ans Backend geht er GENAU EINMAL
    * kodiert.
    */
   it.each([
@@ -122,9 +112,8 @@ describe("GET /media/<host>/<key>", () => {
   });
 
   /**
-   * Kommt bei der Route noch eine Prozentfolge an, war die Adresse doppelt
-   * kodiert (`/media/h/Name%2520(1).webp`). Ein zweites Dekodieren gibt es
-   * nicht — und damit auch keinen zweiten Weg zum selben Bild.
+   * Steht hier noch eine Prozentfolge, war die Adresse doppelt kodiert. Es darf keinen
+   * zweiten Weg zum selben Bild geben.
    */
   it("dekodiert eine doppelt kodierte Adresse nicht ein zweites Mal", async () => {
     const fetchMock = backendAnswers("image/webp");
@@ -134,11 +123,7 @@ describe("GET /media/<host>/<key>", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  /**
-   * Die Gegenprobe: nichts davon darf das Backend auch nur ERREICHEN. Geprüft
-   * wird deshalb nicht nur der Status, sondern dass gar keine Anfrage
-   * hinausgeht.
-   */
+  /** Nichts davon darf das Backend ERREICHEN, darum zählt nicht nur der Status. */
   it.each([
     ["Pfadwechsel", ["..", "medusa-config.js"]],
     ["kodierte Punkte", ["%2e%2e", "medusa-config.js"]],
@@ -171,7 +156,7 @@ describe("GET /media/<host>/<key>", () => {
   });
 
   it("lässt den Dateityp weiterhin nicht durch die Endung überstimmen", async () => {
-    // Beide Anfragen ERREICHEN das Backend — abgelehnt wird die Antwort.
+    // Beide Anfragen ERREICHEN das Backend, abgelehnt wird die Antwort.
     let fetchMock = backendAnswers("text/html");
     expect((await get("test.jibbit.ch", "1755-Name (1).avif")).status).toBe(404);
     expect(fetchMock).toHaveBeenCalledTimes(1);

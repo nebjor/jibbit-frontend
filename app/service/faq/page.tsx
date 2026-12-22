@@ -10,7 +10,6 @@ const PICKUP_HOURS = formatOpeningHours(PICKUP.hours);
 
 export const metadata: Metadata = {
   title: "Häufige Fragen",
-  // Eine Adresse je Seite, ohne Parameter (relativ zu `metadataBase`).
   alternates: { canonical: "/service/faq" },
   description:
     "Antworten zu Versand, Bezahlung, Mindestalter, Mengenrabatten und Rückgabe bei jibbit.",
@@ -62,10 +61,8 @@ const FAQS: { id?: string; q: string; a: string }[] = [
     a: "Solange das Paket nicht raus ist, meistens ja. Melde dich möglichst schnell über die Kontaktseite mit deiner Bestellnummer.",
   },
   {
-    // Zwei getrennte Dinge, ehrlich auseinandergehalten: das Google-
-    // Unternehmensprofil (Ladenlokal, Bewertung in der Vertrauensleiste,
-    // lib/trust.ts) und Google Kundenrezensionen aus dem Merchant Center
-    // (Opt-in nach der Bestellung, docs/google-kundenrezensionen.md).
+    // Zwei verschiedene Dinge: Google-Unternehmensprofil (lib/trust.ts) und Google
+    // Kundenrezensionen nach der Bestellung (docs/google-kundenrezensionen.md).
     id: "bewertungen",
     q: "Kann ich jibbit bewerten?",
     a: `Ja, auf zwei Wegen. Jederzeit über unser Google-Unternehmensprofil («Jibbit .ch - Headshop» auf Google Maps) — die Bewertung im Kopf des Shops stammt von dort. Und über Google Kundenrezensionen: Hast du im Cookie-Hinweis «Alle akzeptieren» gewählt, fragt dich Google nach der Bestellung auf der Bestätigungsseite, ob du den Shop nach der Lieferung bewerten möchtest; die Einladung kommt dann per E-Mail von Google. Beide Bewertungen sammelt Google unabhängig von uns — wir können sie weder auswählen noch bearbeiten.`,
@@ -73,12 +70,7 @@ const FAQS: { id?: string; q: string; a: string }[] = [
 ];
 
 export default function FaqPage() {
-  // FAQPage schema so the answers can surface directly in Google.
-  //
-  // Gerendert über <JsonLd>, nicht über ein eigenes <script>: dort wird `<`
-  // escaped. Die Antworten hier sind zwar redaktionell, aber der Ausgabeweg
-  // soll shopweit derselbe sein — sonst ist genau die eine Stelle, die
-  // später dynamischen Text bekommt, die ungeschützte.
+  // Über <JsonLd>, weil dort `<` maskiert wird.
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

@@ -12,34 +12,14 @@ import { formatPrice } from "@/lib/format";
 import styles from "./Header.module.css";
 
 /**
- * Site-Header. Kategorien kommen aus der Datenschicht (Backend zuerst,
- * Mock-Fallback) — nie hartkodiert.
- *
- * Aufbau auf ALLEN Breiten (Grid-Areas in Header.module.css):
- *
- *   Logo · Suche · Konto/Warenkorb
- *   Kategorien (eigene Zeile, scrollt bei Überlauf waagrecht)
- *
- * Es gibt genau EINE Kategorienavigation (`CategoryNav`), nicht mehr je eine
- * für Desktop, Mobile und die Shop-Seite: dieselben Links standen viermal im
- * HTML und füllten übereinander den halben Bildschirm. Kein Hamburger: die
- * Kategorien sind immer einen Tap entfernt, der Warenkorb immer sichtbar.
- *
- * Die Suche belegt mobil nur ein 44px-Lupensymbol (öffnet eine
- * bildschirmfüllende Suchschicht) und ab 900px das breite Inline-Feld —
- * beides in SearchBox.tsx/.module.css, der Header reserviert nur die
- * Grid-Area `search`. Die DOM-Reihenfolge unten (Logo, Suche, Aktionen,
- * Kategorien) entspricht der visuellen Ordnung, damit die Tab-Reihenfolge
- * nicht springt.
+ * Die Reihenfolge im DOM entspricht der sichtbaren, damit die Tab-Reihenfolge nicht
+ * springt. Angeordnet wird über Grid-Areas in Header.module.css.
  */
 export async function Header() {
   const categories = await getCategories();
 
   return (
     <>
-      {/* Utility-Streifen — Preis- und Versandversprechen, seitenweit. Die
-          Zusatzargumente sind mobil ausgeblendet, damit der Streifen dort
-          eine Zeile bleibt statt umzubrechen. */}
       <div className={styles.promo}>
         <p className="page">
           <strong>{PRICE_CLAIM.short}</strong> &middot; Gratisversand ab{" "}
@@ -53,8 +33,6 @@ export async function Header() {
         </p>
       </div>
 
-      {/* Aktionsbanner — nur solange das Backend eine automatische Aktion
-          meldet (lib/data.ts, getAktionen); sonst rendert er nichts. */}
       <AktionsBannerSlot />
 
       <header className={styles.header}>
@@ -62,18 +40,14 @@ export async function Header() {
           <Link
             href="/"
             className={styles.brand}
-            /* Landeplatz des Intro-Logos: IntroOverlay.tsx misst diese
-               Position zur LAUFZEIT (FLIP), intro-global.css versteckt
-               das Logo hier, bis das Intro-Logo gelandet ist. */
+            /* IntroOverlay.tsx misst diese Position; intro-global.css versteckt das
+               Logo, bis das Intro-Logo gelandet ist. */
             data-intro-logo-target
             aria-label={`${STORE.name} — Startseite`}
           >
             <Logo size="md" />
           </Link>
 
-          {/* Instant search — self-contained (own CSS module), deliberately a
-              single element here. Sizing lives in SearchBox.module.css, not
-              Header.css. */}
           <SearchBar />
 
           <div className={styles.actions}>
@@ -81,13 +55,8 @@ export async function Header() {
             <CartButton />
           </div>
 
-          {/*
-           * Suspense wegen useSearchParams in der Client-Komponente: bei
-           * dynamischem Rendern (alle Routen hier lesen Cookies) löst sie
-           * nie aus, aber ein statischer Prerender-Pfad darf den Build
-           * nicht brechen. Die Links stehen dadurch nicht doppelt im HTML:
-           * der Fallback würde nur bei tatsächlichem Suspendieren gestreamt.
-           */}
+          {/* Suspense wegen useSearchParams: ein statischer Prerender-Pfad bräche sonst
+              den Build. */}
           <Suspense fallback={null}>
             <CategoryNav categories={categories} />
           </Suspense>

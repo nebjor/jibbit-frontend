@@ -1,12 +1,7 @@
 /**
- * ADAPTER BOUNDARY — Medusa entities -> internal view types.
- *
- * This is the ONLY file that knows the shape of a Medusa product. Components
- * read `ProductView`, never `StoreProduct`. When the backend schema shifts,
- * this file changes and nothing else does.
- *
- * PRICING: Medusa v2 stores prices as decimals. CHF 27.00 arrives as `27`.
- * Never multiply or divide by 100.
+ * Die einzige Datei, die den Aufbau eines Medusa-Produkts kennt; Komponenten lesen
+ * `ProductView`.
+ * Medusa v2 speichert Dezimalbeträge: CHF 27.00 ist `27`, nie durch 100 teilen.
  */
 
 import type {
@@ -26,18 +21,14 @@ import { normalizeGtin } from "./gtin";
 import { availableQuantityOf } from "./stock";
 import { MOCK_CATEGORIES } from "./mock-catalog";
 
-/** variant id -> its quantity breaks, as returned by /store/price-tiers. */
+/** Varianten-ID -> Preisstufen aus /store/price-tiers. */
 export type TiersByVariant = Record<string, PriceTier[]>;
 
 const PACK_TYPES: PackType[] = ["single", "display", "box"];
 
 /**
- * Packaging info lives in `variant.metadata` (`units_per_pack`, `pack_type`),
- * written by the catalogue importer.
- *
- * Metadata is untyped JSON that anyone can edit in the Admin, so it is
- * validated here rather than trusted — a stray `units_per_pack: 0` must not
- * turn into a division by zero in `pricePerUnit`.
+ * Metadaten kann im Admin jeder ändern, darum geprüft: `units_per_pack: 0` ergäbe eine
+ * Division durch null.
  */
 function toPackaging(metadata: Record<string, unknown> | null | undefined): {
   unitsPerPack: number;
@@ -56,14 +47,9 @@ function toPackaging(metadata: Record<string, unknown> | null | undefined): {
 }
 
 /**
- * Handle normalisieren, NICHT auf eine bekannte Liste einkürzen.
- *
- * Die frühere Fassung hat jedes unbekannte Handle auf "zubehoer" gezwungen.
- * Folge im Shop: mehrere Backend-Kategorien behielten ihre Namen, zeigten
- * aber alle auf `?kategorie=zubehoer` — und bei gewählter Kategorie waren
- * alle diese Reiter gleichzeitig „aktiv". Unbekannte Handles laufen deshalb
- * unverändert durch; nur Produkte GANZ OHNE Kategorie landen im
- * Auffangkorb "zubehoer", damit sie im Mock-Filter auffindbar bleiben.
+ * Unbekannte Handles unverändert durchlassen: auf eines zusammengelegt, wären in der
+ * Navigation mehrere Kategorien zugleich aktiv. Nur Produkte ganz ohne Kategorie landen
+ * bei «zubehoer».
  */
 function toCategoryHandle(raw: string | null | undefined): CategoryHandle {
   const h = (raw ?? "").trim().toLowerCase().replace("zubehör", "zubehoer");
@@ -71,13 +57,8 @@ function toCategoryHandle(raw: string | null | undefined): CategoryHandle {
 }
 
 /**
- * Die GTIN einer Variante aus Medusas drei nativen Feldern.
- *
- * Der frühere Katalog-Import des Backends (im September 2026 entfernt) hat
- * jede GTIN — gleich welcher Länge — in `ean` abgelegt. `upc` und `barcode`
- * werden trotzdem gelesen, falls dort im Admin von Hand ein Code gepflegt
- * wurde. Es gewinnt der erste Wert, der die Prüfung besteht — nicht der erste,
- * der da ist: `barcode` darf im Admin auch ein hauseigener Lagercode sein.
+ * Der erste Wert mit gültiger Prüfziffer, nicht der erste vorhandene: `barcode` darf
+ * auch ein hauseigener Lagercode sein.
  */
 function toGtin(
   v: Pick<StoreProductVariant, "ean" | "upc" | "barcode">,
@@ -89,21 +70,15 @@ function toGtin(
   return undefined;
 }
 
-/** Ein gepflegter, nicht leerer Text — sonst undefined. */
 function nonEmpty(raw: unknown): string | undefined {
   return typeof raw === "string" && raw.trim() !== "" ? raw.trim() : undefined;
 }
 
-/** Optionsnamen, die als Farbe gelten (Admin: «Farbe», englisch «Color»). */
 const COLOR_OPTION = /^(farbe|colou?r)$/i;
 
 /**
- * Die Farbe einer Variante aus den Produktoptionen.
- *
- * `variant.options` trägt nur `option_id` und `value`; den Namen der Option
- * kennt `product.options`. Die Verpackungsoption («Packung»: Einzeln /
- * Display) ist KEINE Farbe und fällt hier durch — nur eine Option, die im
- * Admin «Farbe» heisst, zählt.
+ * `variant.options` kennt nur `option_id` und Wert, den Namen der Option hat
+ * `product.options`. Nur eine Option namens «Farbe» oder «Color» zählt.
  */
 function toColor(
   v: Pick<StoreProductVariant, "options">,
@@ -122,8 +97,7 @@ function toColor(
   return nonEmpty(hit?.value);
 }
 
-/** Exportiert fuer die Regressionstests der Verfuegbarkeit
- *  (lib/product-fields.test.ts) — sonst modulintern. */
+/** Für die Tests exportiert. */
 export function toVariantView(
   v: StoreProductVariant,
   tiers: PriceTier[] = [],
@@ -133,7 +107,6 @@ export function toVariantView(
   return {
     id: v.id,
     title: v.title ?? "Standard",
-    // Decimal CHF, used verbatim.
     price: calc?.calculated_amount ?? 0,
     compareAt:
       calc?.original_amount != null &&
@@ -146,8 +119,7 @@ export function toVariantView(
       v.allow_backorder === true ||
       (v.inventory_quantity ?? 0) > 0,
     availableQuantity: availableQuantityOf(v),
-    // Vorschaubild je Variante: der vorgesehene Haken für «Display zeigt die
-    // Box, Heftchen das Einzelstück». Leerstrings zählen als nicht gepflegt.
+    // Ein leerer Text gilt als nicht gepflegt.
     image:
       typeof v.thumbnail === "string" && v.thumbnail.trim() !== ""
         ? v.thumbnail
@@ -156,14 +128,13 @@ export function toVariantView(
     sku: nonEmpty(v.sku),
     color: toColor(v, productOptions),
     material: nonEmpty(v.material),
-    // A single tier is not a quantity discount — it is just the price. Drop it
-    // so the product page renders no table instead of a one-row table.
+    // Eine einzelne Stufe ist kein Mengenrabatt.
     tiers: tiers.length > 1 ? tiers : [],
     ...toPackaging(v.metadata as Record<string, unknown> | null | undefined),
   };
 }
 
-/** Name der einzigen Produktoption — bei keiner oder mehreren undefined. */
+/** Bei keiner oder mehreren Optionen undefined. */
 function toOptionTitle(productOptions: StoreProduct["options"]): string | undefined {
   return productOptions?.length === 1 ? nonEmpty(productOptions[0].title) : undefined;
 }
@@ -186,7 +157,6 @@ export function toProductView(
     id: p.id,
     handle: p.handle ?? p.id,
     title: p.title ?? "",
-    // `brand` is a jibbit-specific metadata field on the Medusa product.
     brand: String(p.metadata?.brand ?? ""),
     subtitle: p.subtitle ?? "",
     description: p.description ?? "",
@@ -206,16 +176,9 @@ export function toProductView(
 }
 
 /**
- * Letzte Änderung für `<lastmod>` der Sitemap: der jüngste Zeitstempel aus
- * Produkt und Varianten (Medusa `updated_at`), als ISO-Zeichenkette.
- *
- * Unlesbare Werte fallen weg; fehlt alles, bleibt das Feld leer und die
- * Sitemap nennt für diese Adresse kein Datum — Google wertet `<lastmod>` nur,
- * wenn es stimmt, ein geratenes Datum entwertet die Angabe für alle.
- *
- * GRENZE: Preise und Bestand liegen in eigenen Modulen; ändern sie sich,
- * bewegt sich `updated_at` nicht. Das Datum sagt also «Inhalt mindestens so
- * neu», nie zu neu — die harmlose Richtung.
+ * Jüngster `updated_at` von Produkt und Varianten, für `<lastmod>`. Fehlt er, bleibt das
+ * Feld leer: ein geratenes Datum entwertet die Angabe bei Google. Änderungen an Preis
+ * und Bestand bewegen ihn nicht.
  */
 function toUpdatedAt(
   p: Pick<StoreProduct, "updated_at" | "variants">,
@@ -229,12 +192,8 @@ function toUpdatedAt(
 }
 
 /**
- * product.metadata.preistabelle.stufen -> { [abMenge]: { label, image } }.
- *
- * Geschrieben vom Admin-Widget «Preistabelle»; das Foto ist die id eines
- * Produktbilds und wird hier auf dessen URL aufgelöst. Metadata ist
- * unvalidiertes JSON — alles Unbekannte fällt still weg, ein Foto, das nicht
- * (mehr) am Produkt hängt, ebenso.
+ * Aus dem Admin-Widget «Preistabelle» (`product.metadata.preistabelle`). Das Foto ist
+ * die ID eines Produktbilds; Unbekanntes fällt still weg.
  */
 function toTierExtras(
   p: Pick<StoreProduct, "metadata" | "images">,

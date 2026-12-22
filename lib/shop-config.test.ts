@@ -19,10 +19,8 @@ import { INTRO_SESSION_KEY } from "@/lib/intro/timings";
 import { dismissKey } from "@/lib/aktionen";
 
 /**
- * Die Shop-Konfiguration ist die Quelle aller jibbit-spezifischen Werte.
- * Diese Tests nageln fest, dass jibbit damit EXAKT das ist, was es vor der
- * Auslagerung war — vor allem die Cookie-Namen (bestehende Antworten
- * müssen gültig bleiben) und die Schalter.
+ * Hält vor allem die Cookie-Namen fest: mit neuen Namen gingen bestehende Antworten und
+ * Warenkörbe verloren.
  */
 describe("shop.config.ts — jibbit", () => {
   it("lib/config.ts reicht die Konfiguration unverändert durch", () => {

@@ -28,31 +28,14 @@ import type { FormState } from "./types"
 
 /**
  * Server Actions für Registrierung, Anmeldung, Passwort und Kontodaten.
- *
- * ══ DER PUNKT, AUF DEN ES HIER ANKOMMT ═══════════════════════════════════
- *
- * Zwei Abläufe dürfen NICHT verraten, ob es zu einer E-Mail-Adresse ein Konto
- * gibt: die Anmeldung und "Passwort vergessen". Medusa hält seine Seite der
- * Abmachung ein — `/auth/customer/emailpass` antwortet in beiden Fällen mit
- * 401 "Invalid email or password", und `/auth/.../reset-password` läuft mit
- * `throwOnError: false` und schickt immer 201.
- *
- * Kaputtmachen kann man das trotzdem, und zwar hier: ein `catch`, das einen
- * Netzwerkfehler anders beantwortet als den Erfolgsfall, baut das Orakel
- * wieder ein — wer nur lange genug probiert, sieht am Unterschied, welche
- * Adresse existiert. Deshalb gibt `passwortResetAnfordern` unter allen
- * Umständen dieselbe Antwort zurück: Konto vorhanden, Konto nicht vorhanden,
- * Backend nicht erreichbar, Ausnahme im SDK. Die Tests in
- * `lib/auth/actions.test.ts` prüfen genau diese vier Zweige gegeneinander.
- *
- * ══ WAS HIER NIE INS LOG DARF ════════════════════════════════════════════
- * Passwörter, Reset-Token, Sitzungstoken — und auch keine E-Mail-Adressen.
- * Deshalb steht in diesem Modul kein einziges `console.*`.
+ * Anmeldung und «Passwort vergessen» dürfen NICHT verraten, ob es zu einer Adresse ein
+ * Konto gibt. Auch ein anders beantworteter Netzwerkfehler wäre so ein Hinweis;
+ * lib/auth/actions.test.ts vergleicht die Zweige.
+ * Nie ins Log: Passwörter, Tokens, E-Mail-Adressen. Darum steht hier kein `console.*`.
  */
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** Status eines HTTP-Fehlers aus dem SDK, falls es einer ist. */
 function statusOf(err: unknown): number | undefined {
   const status = (err as { status?: unknown })?.status
   return typeof status === "number" ? status : undefined
@@ -69,30 +52,10 @@ async function sdkOrNull(): Promise<Medusa | null> {
   return getSdkForTenant(tenant)
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// Registrierung
-// ───────────────────────────────────────────────────────────────────────────
-
 /**
- * Drei Schritte, weil Medusa Identität und Kundenkonto getrennt führt:
- *
- *   1. `/auth/customer/emailpass/register` legt die Identität an und gibt ein
- *      Registrierungs-Token zurück. Es enthält noch KEINE `actor_id`.
- *   2. `/store/customers` legt mit diesem Token das Kundenkonto an und
- *      verknüpft es (`app_metadata.customer_id`).
- *   3. `/auth/token/refresh` holt ein Token, das die Verknüpfung kennt. Ohne
- *      diesen Schritt hätte die Sitzung keine `actor_id` und jeder Aufruf von
- *      `/store/customers/me` liefe auf 401 — die Anmeldung sähe erfolgreich
- *      aus und wäre es nicht.
- *
- * Absichtlich kein zweites Senden des Passworts: Schritt 3 kommt mit dem
- * Token aus Schritt 1 aus.
- *
- * `next` funktioniert wie bei der Anmeldung: wer aus der Kasse kommt
- * (`/konto/registrieren?next=/checkout`), landet nach dem Anlegen des Kontos
- * direkt wieder dort und bestellt weiter — die Registrierung darf keine
- * Sackgasse sein. Der Warenkorb hängt an seinem eigenen Cookie und bleibt
- * dabei unangetastet.
+ * Medusa trennt Identität und Kundenkonto: 1. Identität anlegen (Token ohne `actor_id`),
+ * 2. Kundenkonto damit verknüpfen, 3. Token erneuern. Ohne Schritt 3 sähe die Anmeldung
+ * erfolgreich aus, und jeder Kontoaufruf liefe auf 401.
  */
 export async function registrieren(
   _prev: FormState,
@@ -103,7 +66,6 @@ export async function registrieren(
   const passwordRepeat = String(formData.get("password_repeat") ?? "")
   const firstName = field(formData, "first_name")
   const lastName = field(formData, "last_name")
-  // Nur relative Ziele — dieselbe Prüfung wie bei `anmelden`, gleiche Gründe.
   const next = safeNextPath(field(formData, "next"), "/konto")
 
   const fieldErrors: Record<string, string> = {}
@@ -140,24 +102,16 @@ export async function registrieren(
     if (!refreshed?.token) return { ok: false, message: REGISTRIERUNG_FEHLGESCHLAGEN }
     token = refreshed.token
   } catch (err) {
-    // 401 aus Schritt 1 heisst bei emailpass genau eine Sache: "Identity with
-    // email already exists". Dass eine Registrierung die Existenz eines Kontos
-    // verrät, lässt sich ohne E-Mail-Bestätigung nicht vermeiden — das Konto
-    // kann ja nicht zweimal angelegt werden. Die Meldung führt deshalb zur
-    // Anmeldung statt in eine Sackgasse. Siehe PR-Text.
+    // 401 heisst hier: Adresse schon vergeben. Ohne E-Mail-Bestätigung lässt sich das
+    // nicht verbergen; die Meldung führt darum zur Anmeldung.
     if (statusOf(err) === 401) return { ok: false, message: KONTO_BESTEHT_BEREITS }
     return { ok: false, message: BACKEND_NICHT_ERREICHBAR }
   }
 
   await writeSessionToken(token)
-  // Ausserhalb des try — `redirect` arbeitet mit einer geworfenen Ausnahme
-  // und würde von einem umschliessenden catch verschluckt.
+  // Ausserhalb des try: `redirect` wirft, ein catch würde es verschlucken.
   redirect(next)
 }
-
-// ───────────────────────────────────────────────────────────────────────────
-// Anmeldung / Abmeldung
-// ───────────────────────────────────────────────────────────────────────────
 
 export async function anmelden(
   _prev: FormState,
@@ -165,9 +119,6 @@ export async function anmelden(
 ): Promise<FormState> {
   const email = field(formData, "email").toLowerCase()
   const password = String(formData.get("password") ?? "")
-  // Wohin nach der Anmeldung. Nur relative Pfade — warum, steht bei
-  // `safeNextPath` (lib/auth/next-path.ts), inklusive des
-  // Rückschrägstrich-Falls, den eine Prüfung nur auf `//` übersieht.
   const next = safeNextPath(field(formData, "next"), "/konto")
 
   if (!email || !password) {
@@ -179,8 +130,8 @@ export async function anmelden(
     const sdk = await sdkOrNull()
     if (!sdk) return { ok: false, message: BACKEND_NICHT_ERREICHBAR }
 
-    // Nicht `sdk.auth.login()`: die Methode legt das Token im gemeinsam
-    // genutzten Client ab — siehe lib/auth/session.ts.
+    // Nicht `sdk.auth.login()`: das legt das Token im gemeinsam genutzten Client ab
+    // (lib/auth/session.ts).
     const result = await sdk.client.fetch<{ token?: string }>(
       "/auth/customer/emailpass",
       { method: "POST", body: { email, password } },
@@ -188,9 +139,8 @@ export async function anmelden(
     if (!result?.token) return { ok: false, message: ANMELDUNG_FEHLGESCHLAGEN }
     token = result.token
   } catch (err) {
-    // 401 kommt bei unbekannter Adresse UND bei falschem Passwort — Medusas
-    // emailpass-Provider gibt in beiden Fällen wortgleich "Invalid email or
-    // password" zurück. Beides landet deshalb auf derselben Meldung.
+    // Medusa unterscheidet unbekannte Adresse und falsches Passwort nicht, wir auch
+    // nicht.
     if (statusOf(err) === 401) return { ok: false, message: ANMELDUNG_FEHLGESCHLAGEN }
     return { ok: false, message: BACKEND_NICHT_ERREICHBAR }
   }
@@ -200,28 +150,17 @@ export async function anmelden(
 }
 
 /**
- * Abmelden heisst hier: das Cookie wegwerfen.
- *
- * Es gibt nichts, was das Backend dabei zu tun hätte — die Sitzung ist ein
- * JWT, kein Serverzustand. Umgekehrt heisst das aber auch: das ausgegebene
- * Token bleibt bis zu seinem Ablauf technisch gültig. Wer es vorher abgegriffen
- * hat, ist von einer Abmeldung nicht betroffen. Ein echter Rückruf bräuchte
- * eine Sperrliste im Backend; das ist bewusst nicht gebaut und steht im PR.
+ * Wirft nur das Cookie weg. Das Token selbst bleibt bis zum Ablauf gültig; ein echter
+ * Widerruf bräuchte eine Sperrliste im Backend.
  */
 export async function abmelden(): Promise<void> {
   await clearSession()
   redirect("/")
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// Passwort zurücksetzen
-// ───────────────────────────────────────────────────────────────────────────
-
 /**
- * Fordert die E-Mail an — und antwortet IMMER gleich.
- *
- * Jeder Zweig unterhalb der Syntaxprüfung endet auf demselben Objekt. Wer hier
- * einen Fehlerfall gesondert beantwortet, baut das Konten-Orakel wieder ein.
+ * Antwortet IMMER gleich. Wer hier einen Fehlerfall gesondert beantwortet, verrät,
+ * welche Konten es gibt.
  */
 export async function passwortResetAnfordern(
   _prev: FormState,
@@ -229,8 +168,7 @@ export async function passwortResetAnfordern(
 ): Promise<FormState> {
   const email = field(formData, "email").toLowerCase()
 
-  // Die Syntaxprüfung darf abweichen: sie beurteilt die Eingabe, nicht das
-  // Konto. "keine gültige Adresse" sagt über keinen Kontobestand etwas aus.
+  // Darf abweichen: sie beurteilt die Eingabe, nicht das Konto.
   if (!EMAIL_RE.test(email)) {
     return { ok: false, fieldErrors: { email: EMAIL_UNGUELTIG } }
   }
@@ -241,21 +179,19 @@ export async function passwortResetAnfordern(
       await sdk.client.fetch("/auth/customer/emailpass/reset-password", {
         method: "POST",
         body: { identifier: email },
-        // Die Route antwortet mit 201 und leerem Body; ohne diesen Header
-        // versucht der Client, "Created" als JSON zu lesen.
+        // Die Route antwortet mit «Created»; ohne diesen Header liest der Client das als
+        // JSON.
         headers: { accept: "text/plain" },
       })
     }
   } catch {
-    // Absichtlich verschluckt und absichtlich nicht protokolliert. Ein
-    // fehlgeschlagener Versand darf sich nach aussen nicht von einem
-    // erfolgreichen unterscheiden.
+    // Absichtlich verschluckt und nicht geloggt: ein Fehlschlag darf sich nicht vom
+    // Erfolg unterscheiden.
   }
 
   return { ok: true, message: PASSWORT_RESET_ANGEFORDERT }
 }
 
-/** Setzt das neue Passwort mit dem Token aus der E-Mail. */
 export async function passwortNeuSetzen(
   _prev: FormState,
   formData: FormData,
@@ -281,32 +217,20 @@ export async function passwortNeuSetzen(
       headers: bearer(token),
     })
   } catch (err) {
-    // 401 heisst: Token abgelaufen (Medusa gibt ihm 15 Minuten), manipuliert,
-    // oder es gehört zu keiner Identität mehr.
+    // Token abgelaufen (15 Minuten), manipuliert oder ohne Identität.
     if (statusOf(err) === 401) return { ok: false, message: RESET_LINK_ABGELAUFEN }
     return { ok: false, message: BACKEND_NICHT_ERREICHBAR }
   }
 
-  // Bewusst KEINE automatische Anmeldung: das würde bedeuten, dass ein Link
-  // aus einem E-Mail-Postfach unmittelbar eine Sitzung erzeugt. Nach dem
-  // Setzen einmal das neue Passwort eingeben zu müssen, ist die
-  // Bestätigung, dass es auch angekommen ist.
+  // Keine automatische Anmeldung: ein Link aus einem Postfach soll keine Sitzung
+  // erzeugen.
   redirect("/konto/anmelden?gesetzt=1")
 }
 
 /**
- * "Passwort ändern" aus dem eingeloggten Kontobereich — führt bewusst über
- * dieselbe E-Mail wie "Passwort vergessen".
- *
- * WARUM NICHT DIREKT: Medusas `/auth/customer/emailpass/update` verlangt ein
- * Token mit dem Feld `entity_id`. Das Sitzungs-Token hat dieses Feld nicht —
- * `generateJwtTokenForAuthIdentity` schreibt `actor_id`, `actor_type`,
- * `auth_identity_id`, `app_metadata`, `user_metadata` und sonst nichts. Die
- * Middleware `validateToken()` lehnt es deshalb ab. Ein Passwortwechsel im
- * Konto geht in Medusa v2.13 nur über den Reset-Weg.
- *
- * Nebenbei ist das die sicherere Variante: ein an einem offenen Laptop
- * geändertes Passwort bräuchte sonst kein zweites Merkmal.
+ * Führt über dieselbe E-Mail wie «Passwort vergessen»: Medusas Update-Route verlangt ein
+ * Token mit `entity_id`, das die Sitzung nicht hat. Zugleich ein zweites Merkmal, falls
+ * jemand an einem offenen Laptop sitzt.
  */
 export async function passwortAendernAnfordern(): Promise<FormState> {
   const token = await readSessionToken()
@@ -334,10 +258,6 @@ export async function passwortAendernAnfordern(): Promise<FormState> {
   return { ok: true, message: PASSWORT_RESET_ANGEFORDERT }
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// Profil
-// ───────────────────────────────────────────────────────────────────────────
-
 export async function profilSpeichern(
   _prev: FormState,
   formData: FormData,
@@ -345,12 +265,8 @@ export async function profilSpeichern(
   const token = await readSessionToken()
   if (!token) return { ok: false, message: NICHT_ANGEMELDET }
 
-  // Die E-Mail-Adresse ist hier bewusst NICHT änderbar: sie ist zugleich die
-  // `entity_id` der Auth-Identität. Sie am Kunden zu ändern, ohne die
-  // Identität mitzuziehen, führt zu einem Konto, an dem die Anmeldung noch mit
-  // der alten Adresse geht und der Reset-Link an die neue — ein Zustand, den
-  // niemand mehr sauber auflöst. Adresswechsel gehört in einen eigenen,
-  // bestätigten Ablauf.
+  // Die E-Mail ist nicht änderbar: sie ist die `entity_id` der Anmeldung. Nur am Kunden
+  // geändert, ginge die Anmeldung mit der alten und der Reset-Link an die neue Adresse.
   const body = {
     first_name: field(formData, "first_name") || null,
     last_name: field(formData, "last_name") || null,
@@ -372,17 +288,9 @@ export async function profilSpeichern(
   return { ok: true, message: PROFIL_GESPEICHERT }
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// Adressbuch
-// ───────────────────────────────────────────────────────────────────────────
-
 /**
- * Anlegen oder Ändern, je nachdem ob das Formular eine `address_id` mitbringt.
- *
- * PLZ und Ort sind Pflicht — nicht nur der Form halber: das Backend hat in
- * `src/api/middlewares.ts` eine eigene Prüfung auf `postal_code` (min. 4) und
- * `city` für `POST /store/customers/me/addresses`. Ohne die beiden Felder
- * antwortet es mit 400, und zwar auf Englisch.
+ * PLZ und Ort sind Pflicht, das Backend prüft sie selbst und antwortet sonst auf
+ * Englisch mit 400.
  */
 export async function adresseSpeichern(
   _prev: FormState,
@@ -411,9 +319,7 @@ export async function adresseSpeichern(
     address_2: field(formData, "address_2") || undefined,
     postal_code: postalCode,
     city,
-    // Die Storefront liefert in die Schweiz und ins Fürstentum Liechtenstein.
-    // Das Feld ist ein <select>, der Wert wird trotzdem geprüft: ein
-    // Formularfeld ist eine Behauptung des Browsers, keine Zusicherung.
+    // Trotz <select> prüfen: ein Formularfeld ist nur eine Behauptung des Browsers.
     country_code: ["ch", "li"].includes(field(formData, "country_code").toLowerCase())
       ? field(formData, "country_code").toLowerCase()
       : "ch",
@@ -453,9 +359,7 @@ export async function adresseLoeschen(
   try {
     const sdk = await sdkOrNull()
     if (!sdk) return { ok: false, message: BACKEND_NICHT_ERREICHBAR }
-    // Das Backend prüft die Zugehörigkeit selbst — eine fremde Adress-ID
-    // führt zu 404/401, nicht zum Löschen. Verlassen wir uns darauf, aber
-    // nicht blind: die ID kommt aus dem Formular und ist damit beliebig.
+    // Das Backend prüft, ob die Adresse zum Konto gehört.
     await sdk.store.customer.deleteAddress(addressId, bearer(token))
   } catch (err) {
     if (statusOf(err) === 401) return { ok: false, message: NICHT_ANGEMELDET }

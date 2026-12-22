@@ -6,7 +6,7 @@ import {
   shippingDisplay,
 } from "./shipping-display";
 
-// Intl setzt zwischen «CHF» und Betrag ein geschütztes Leerzeichen.
+// Intl setzt nach «CHF» ein geschütztes Leerzeichen.
 const plain = (text: string | null) => text?.replaceAll(" ", " ") ?? null;
 
 describe("shippingDisplay", () => {

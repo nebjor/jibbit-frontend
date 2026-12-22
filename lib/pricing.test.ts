@@ -12,7 +12,6 @@ import {
 } from "./pricing";
 import type { CartLine, PriceTier, ProductVariantView } from "./types";
 
-/** Greengo Unbleached Slim Rolls, single — the real catalogue data. */
 const GREENGO: PriceTier[] = [
   { minQuantity: 1, maxQuantity: 9, price: 1.95 },
   { minQuantity: 10, maxQuantity: 23, price: 1.85 },
@@ -71,7 +70,7 @@ describe("nextTier", () => {
   });
 
   it("skips a step that is not actually cheaper", () => {
-    // What rounding to 5 Rappen can produce: two tiers at the same price.
+    // Kann beim Runden auf 5 Rappen entstehen.
     const flat: PriceTier[] = [
       { minQuantity: 1, maxQuantity: 9, price: 1.1 },
       { minQuantity: 10, maxQuantity: 23, price: 1.1 },
@@ -84,7 +83,7 @@ describe("nextTier", () => {
 describe("upgradeHint", () => {
   it("counts the units missing and the saving on the larger basket", () => {
     const hint = upgradeHint(GREENGO, 10);
-    // 24 units at 1.85 = 44.40, at 1.40 = 33.60 -> saves 10.80
+    // 24 × 1.85 = 44.40, 24 × 1.40 = 33.60: spart 10.80
     expect(hint).toEqual({
       missing: 14,
       nextPrice: 1.4,
@@ -157,7 +156,7 @@ describe("packAdvantagePercent", () => {
   const single = variant();
 
   it("stays silent when the pack is priced exactly like the singles", () => {
-    // Greengo display: 33.60 for 24 -> 1.40/unit, same as the 24+ tier.
+    // Display 33.60 für 24 = 1.40 je Stück, gleich wie die Stufe ab 24.
     const display = variant({
       id: "d",
       packType: "display",
@@ -169,7 +168,7 @@ describe("packAdvantagePercent", () => {
   });
 
   it("flags a pack that really is cheaper per unit", () => {
-    // RAW Black: display 50.00 for 50 -> 1.00/unit against 1.79 single.
+    // Display 50.00 für 50 = 1.00 je Stück gegen 1.79 einzeln.
     const rawSingle = variant({
       price: 1.89,
       tiers: [

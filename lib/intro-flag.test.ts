@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-/**
- * Quelltext-Verträge für die Schalter, die in Server-Komponenten sitzen
- * (vitest läuft ohne React — gleiches Muster wie ShopTrust.test.ts).
- */
+/** Prüft den QUELLTEXT, weil vitest ohne React läuft. */
 const read = (rel: string) =>
   readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), "utf8");
 

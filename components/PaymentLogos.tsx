@@ -1,34 +1,16 @@
 import type { SVGProps } from "react";
 
 /**
- * Die sechs Zahlungsmarken als Inline-SVG — reine Server-Komponenten, kein
- * Client-JS, keine Bild-Requests. Jede Marke in ihren Originalfarben; die
- * Grösse kommt ausschliesslich per CSS (kein width/height am <svg>).
- *
- * Quellen (abgerufen 2026-10-02, Pfade/Ids bereinigt, Geometrie unverändert):
- *  - TWINT: Logo-SVG von twint.ch (Seitenkopf; das Markenportal
- *    brand.twint.ch verlangt ein Login). Schwarze Kachel, weisse Wortmarke,
- *    T-Signet mit den Original-Radialverläufen.
- *  - Visa: aaronfagan/svg-credit-card-payment-icons (Apache-2.0), logo/visa.svg,
- *    Visa-Blau #1434CB. Das Visa Brand Center verlangt ein Login.
- *  - Mastercard: aaronfagan/svg-credit-card-payment-icons (Apache-2.0),
- *    logo/mastercard.svg; Orange auf den offiziellen Wert #FF5F00 gesetzt.
- *    brand.mastercard.com liefert ohne Login 403.
- *  - PostFinance: Signet-SVG von postfinance.ch (Seitenkopf) auf dem
- *    offiziellen App-Icon-Gelb #FFCC00, Signet in Petrol #004B5A wie im
- *    App-Icon. Die volle Wortmarke (Seitenverhältnis ~7:1) wäre auf einer
- *    56-px-Kachel unleserlich, darum das Signet-Quadrat.
- *  - Apple Pay: offizielle «Apple Pay Mark» (Apple_Pay_Mark_RGB_041619.svg)
- *    aus developer.apple.com/apple-pay/marketing/Apple-Pay-Mark.zip; nicht
- *    verändert (Apple-Richtlinie), nur Editor-Metadaten entfernt.
- *  - Google Pay: offizielle «Google Pay Mark» (google-pay-mark_800.svg) aus
- *    developers.google.com/static/pay/api/download-assets/Google-Pay-Acceptance.zip;
- *    viewBox auf die Marke zugeschnitten (der Freiraum kommt von der Kachel).
- *
- * Die Marken sind geschützte Kennzeichen der jeweiligen Inhaber; die Nutzung
- * als Hinweis auf akzeptierte Zahlungsmittel entspricht deren Akzeptanz-
- * Richtlinien. Ids sind mit `pl-` geprefixt, damit sie bei mehrfacher
- * Einbindung auf einer Seite nicht mit anderem SVG kollidieren.
+ * Quellen (abgerufen 2026-10-02, Geometrie unverändert):
+ * TWINT: twint.ch, Seitenkopf. Visa und Mastercard:
+ * aaronfagan/svg-credit-card-payment-icons (Apache-2.0), Orange auf #FF5F00 gesetzt.
+ * PostFinance: Signet von postfinance.ch auf #FFCC00; die Wortmarke wäre auf der Kachel
+ * unleserlich.
+ * Apple Pay: «Apple Pay Mark» von developer.apple.com, darf laut Richtlinie nicht
+ * verändert werden. Google Pay: «Google Pay Mark» von developers.google.com, nur die
+ * viewBox zugeschnitten.
+ * Die Marken gehören ihren Inhabern und stehen hier nur als Hinweis auf akzeptierte
+ * Zahlungsmittel. Ids tragen `pl-`, damit sie nicht mit anderem SVG kollidieren.
  */
 
 type Props = Omit<SVGProps<SVGSVGElement>, "role" | "aria-label">;
@@ -126,8 +108,7 @@ export function PostFinanceLogo(props: Props) {
     <svg viewBox="0 0 18 18" role="img" aria-label="PostFinance" {...props}>
       <title>PostFinance</title>
       <rect width="18" height="18" rx="2" fill="#FFCC00" />
-      {/* Signet 17.08×18 aus dem Seitenkopf, mittig auf dem Quadrat; das
-          Original füllt die Fläche bis an den Rand, darum leicht verkleinert. */}
+      {/* Etwas verkleinert, das Original füllt die Fläche bis an den Rand. */}
       <path
         transform="translate(3.3 3) scale(0.67)"
         d="M16.8641 6.30447C16.6127 6.2861 16.3602 6.2861 16.1089 6.2861C13.6969 6.2861 11.5741 6.80892 9.85516 7.82518C11.2948 5.91388 12.0182 3.4063 11.9731 0.467724V0H6.50138L6.5087 0.539964C6.54408 2.53697 6.07682 4.03075 5.124 4.94783C3.88326 6.1355 1.87026 6.31549 0.395281 6.24325L0 6.22243V11.6821L0.215941 11.6955C0.467261 11.7139 0.719801 11.7139 0.971121 11.7139C3.38306 11.7139 5.50586 11.1911 7.22484 10.1748C5.78524 12.0861 5.06178 14.5937 5.10692 17.5323V18H10.5786L10.5713 17.46C10.5359 15.463 11.0032 13.9693 11.956 13.0522C13.1967 11.8645 15.2097 11.6845 16.6847 11.7568L17.08 11.7776V6.31794L16.8641 6.30447Z"

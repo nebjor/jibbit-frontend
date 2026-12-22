@@ -1,14 +1,7 @@
 /**
- * Aktion im Warenkorb nachziehen — Server-Teil (Entscheidung: ./aktion.ts).
- *
- * Der Eingriff ist ein Update ohne fachliche Wirkung: nur `metadata` bekommt
- * den Prüfmarker. Medusa 2.13.6 führt dabei trotzdem `updateCartWorkflow` →
- * `refreshCartItemsWorkflow` → `updateCartPromotionsWorkflow` (REPLACE) aus;
- * das nimmt alle laufenden automatischen Promotionen neu auf und entfernt
- * abgelaufene. `metadata` ist im Store-Update erlaubt.
- *
- * Fällt NIE aus: jeder Fehler ergibt den unveränderten Warenkorb — die
- * Anzeige darf nicht an der Aktion hängen, Medusa rechnet bei `complete` ohnehin.
+ * Zieht die Aktion nach (Entscheidung: ./aktion.ts), mit einem Update, das nur
+ * `metadata` ändert: Medusa rechnet dabei die automatischen Rabatte neu.
+ * Fällt nie aus: ein Fehler ergibt den unveränderten Warenkorb.
  */
 
 import "server-only";
@@ -18,10 +11,7 @@ import type { HttpTypes } from "@medusajs/types";
 import { getAktionen } from "@/lib/data";
 import { AKTION_MARKER, AKTION_MARKER_ZEIT, pruefeAktion } from "./aktion";
 
-/**
- * Höchstens ein Update pro Aufruf; nur wenn nötig (leerer Warenkorb: gar nichts,
- * auch kein `getAktionen`). `fields` = dieselbe Feldliste wie beim Lesen.
- */
+/** `fields` ist dieselbe Feldliste wie beim Lesen. */
 export async function refreshAktionIfNeeded(
   sdk: Medusa,
   cart: HttpTypes.StoreCart,

@@ -59,9 +59,8 @@ describe("pruefeAktion", () => {
       items: MIT_ARTIKEL,
       promotions: [{ code: "EROEFFNUNG20", is_automatic: true }],
     };
-    // Backend meldet nichts mehr ...
     expect(pruefeAktion(cart, [], JETZT)).toEqual({ nachziehen: true, stand: "-" });
-    // ... und auch eine noch gecachte Antwort zählt nicht, wenn das Ende vorbei ist.
+    // Auch eine noch gecachte Aktion zählt nach ihrem Ende nicht mehr.
     const abgelaufen = aktion({ giltBis: "2026-10-30T11:59:00Z" });
     expect(pruefeAktion(cart, [abgelaufen], JETZT).nachziehen).toBe(true);
   });
@@ -73,7 +72,7 @@ describe("pruefeAktion", () => {
   });
 
   it("zieht nicht erneut nach, wenn dieser Stand schon geprüft wurde", () => {
-    // Medusa hat nach dem Update keinen Rabatt gegeben (Regeln nicht erfüllt).
+    // Medusa hat trotz Update keinen Rabatt gegeben.
     const cart: AktionCartLike = {
       items: MIT_ARTIKEL,
       promotions: [],

@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GOOGLE_PROFIL } from "./trust";
 
-/**
- * Places-API-Anbindung: gemockter fetch, kein Netz, kein Next-Cache.
- * Geprüft werden Abruf (URL, Schlüssel-Header, Feldmaske), strenge
- * Antwortprüfung und der Lader: ohne Konfiguration OHNE Zahl, bei Ausfall
- * der letzte gute Wert, erst ohne jeden früheren Wert die Zeile ohne Zahl.
- * Es gibt KEINE Zahl im Code, auf die zurückgefallen werden könnte.
- */
+/** Ohne Netz. Es gibt keine Zahl im Code, auf die zurückgefallen werden könnte. */
 
 const cacheKeys: unknown[][] = [];
 vi.mock("next/cache", () => ({

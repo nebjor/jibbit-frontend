@@ -1,22 +1,10 @@
 /**
- * Which delivery method goes on the cart.
- *
- * The customer chooses between two things only — Lieferung or Abholung im
- * Laden (lib/checkout/pickup.ts). WHICH Medusa option implements the choice
- * is decided here, not by the customer:
- *
- *   pickup   -> the one option carrying the pickup marker (metadata/data/type),
- *               or null when the backend offers none.
- *   shipping -> among the NON-pickup options, the jibbit `swiss-shipping`
- *               provider wins; without one, the cheapest eligible option.
- *               Prices come from Medusa only.
- *
- * The pickup option is excluded from the shipping pool explicitly: it is a
- * CHF 0 flat option on the same provider, and "cheapest wins" would otherwise
- * put every parcel order on "Abholung" the day the option exists.
- *
- * Calculated options (the Swiss one is) carry no `amount` in the option list,
- * so a price is asked for only when there is actually something to compare.
+ * Die Kundin wählt nur Lieferung oder Abholung; welche Medusa-Lieferart dahintersteht,
+ * entscheidet diese Datei. Versand: der Provider `swiss-shipping`, sonst die günstigste.
+ * Abholung (CHF 0) ist vom Versand ausdrücklich ausgeschlossen, sonst gewönne sie als
+ * günstigste jedes Paket.
+ * Berechnete Lieferarten haben keinen `amount` in der Liste; der Preis wird nur geholt,
+ * wenn es etwas zu vergleichen gibt.
  */
 
 import { isPickupOption, type DeliveryChoice, type PickupOptionLike } from "./pickup";

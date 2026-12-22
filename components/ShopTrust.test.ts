@@ -3,15 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Vertragstests auf dem QUELLTEXT (vitest läuft in Node, ohne React —
- * dasselbe Muster wie GoogleKundenrezensionen.test.ts):
- *
- *  1. Async Server-Komponente ohne Client-JS; Texte NUR aus lib/trust.ts,
- *     die Google-Zahl NUR aus lib/google-profil.ts (nie hartkodiert).
- *  2. Ohne Zahl keine Sterne-Grafik (nur ein Umriss-Stern als Symbol).
- *  3. Externer Profil-Link mit target=_blank und rel=noopener.
- *  4. Eingebaut im Shop-Kopf (app/page.tsx, app/suche/page.tsx), NICHT im
- *     Layout; der Promo-Streifen im Header steht wie auf main.
+ * Prüft den QUELLTEXT, weil vitest ohne React läuft: Texte nur aus lib/trust.ts, die
+ * Zahl nur aus lib/google-profil.ts, ohne Zahl keine Sterne.
  */
 
 function read(rel: string): string {
@@ -43,7 +36,6 @@ describe("ShopTrust — Aufbau", () => {
     expect(code).toMatch(/TRUST_FACTS\.map\(/);
     expect(code).toMatch(/\{google\.text\}/);
     expect(code).toMatch(/\{fact\.text\}/);
-    // Kein hartkodierter Werbetext und keine Zahl in der Komponente.
     expect(code).not.toMatch(/Versand|Gratis|TWINT|CHF|Bewertung|bei Google/);
     expect(code).not.toMatch(/\d\s*[.,]\s*\d\s*(\/|von|bei)/);
   });
@@ -51,7 +43,7 @@ describe("ShopTrust — Aufbau", () => {
   it("zeigt Sterne nur mit Zahl — sonst einen einzelnen Umriss-Stern", () => {
     expect(code).toMatch(/google\.rating === null\s*\?\s*\(\s*<Star className=\{styles\.starSingle\} filled=\{false\}/);
     expect(code).toMatch(/<Stars rating=\{google\.rating\} \/>/);
-    // Füllung proportional zur Bewertung, nicht gerundet.
+    // Im Verhältnis zur Bewertung, nicht gerundet.
     expect(code).toMatch(/\(rating \/ 5\) \* 100/);
     expect(cssCode).toMatch(/\.starFill\s*\{[^}]*overflow:\s*hidden/);
     expect(code).not.toMatch(/[★☆⭐]/);

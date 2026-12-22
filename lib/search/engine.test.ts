@@ -1,8 +1,6 @@
 /**
- * Engine tests against the REAL catalogue: all 26 product names come verbatim
- * from the backend's former `data/catalog.json` (removed in September 2026).
- * The typo queries are the ones the search must survive in production — do
- * not swap these for invented names.
+ * Mit den ECHTEN Produktnamen und Tippfehlern, die die Suche aushalten muss. Nicht durch
+ * erfundene ersetzen.
  */
 
 import { describe, expect, it } from "vitest";
@@ -37,7 +35,6 @@ const PAPERS = "Papers";
 const FILTER = "Filter";
 const ZUBEHOER = "Zubehör & Glas";
 
-/** The 26 real names from the backend's former data/catalog.json. */
 const CATALOG: SearchDoc[] = [
   doc("Angel Slim Filters 6mm 120stk", "Angel", FILTER),
   doc("dubi Aktivkohlefilter ø7mm", "dubi", FILTER),
@@ -48,7 +45,7 @@ const CATALOG: SearchDoc[] = [
     "Greengo Unbleached Slim Rolls",
     "Greengo",
     PAPERS,
-    // Realistic copy for the ranking test: mentions RAW only in the text.
+    // Erwähnt RAW nur im Text.
     "Ungebleichte Slim Rolls — die günstigere Alternative zu RAW.",
   ),
   doc("Kailar Filter 5.9mm 65stk pink", "Kailar", FILTER),
@@ -167,9 +164,7 @@ describe("numbers and units", () => {
 describe("ranking", () => {
   it("brand hit outranks a description-only mention (raw)", () => {
     const t = titles("raw");
-    // All five RAW-brand products come first…
     expect(t.slice(0, 5).every((x) => x.startsWith("RAW"))).toBe(true);
-    // …and the description mention still surfaces, but last.
     expect(t[5]).toBe("Greengo Unbleached Slim Rolls");
   });
 

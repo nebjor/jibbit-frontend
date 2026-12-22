@@ -1,19 +1,10 @@
 #!/usr/bin/env node
 /**
- * Place-ID des Google-Unternehmensprofils ermitteln.
- *
- *   GOOGLE_PLACES_API_KEY=… npm run google-profil:place-id
- *   GOOGLE_PLACES_API_KEY=… npm run google-profil:place-id -- "Jibbit Unterwegli 1 Winterthur"
- *
- * Fragt die Places API (New) Text Search
- * (POST https://places.googleapis.com/v1/places:searchText) mit dem Suchtext
- * ab und gibt je Treffer Place-ID, Name, Adresse, Bewertung und Anzahl
- * Rezensionen aus. Die Place-ID des richtigen Treffers kommt als
- * GOOGLE_PLACE_ID in die Umgebung des Storefronts (docs/google-kundenrezensionen.md,
- * «Zeile im Shop-Kopf»). Nur Node 20+ (fetch), keine Abhängigkeiten, nur lesend.
- *
- * Google Maps zeigt im Link nur die Knowledge-Graph-Kennung (/g/11p1f3mtw4) —
- * das ist KEINE Place-ID; darum dieses Script.
+ * Place-ID des Google-Unternehmensprofils ermitteln (nur lesend).
+ * GOOGLE_PLACES_API_KEY=… npm run google-profil:place-id [-- "Suchtext"]
+ * Die ID des richtigen Treffers kommt als GOOGLE_PLACE_ID in die Umgebung
+ * (docs/google-kundenrezensionen.md). Die Kennung im Google-Maps-Link (/g/…) ist KEINE
+ * Place-ID.
  */
 
 const ENDPOINT = "https://places.googleapis.com/v1/places:searchText";

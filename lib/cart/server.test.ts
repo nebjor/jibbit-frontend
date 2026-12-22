@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The drawer path of the same trap as lib/checkout/server.test.ts: a cart
- * holding an item that is no longer sold rejects EVERY write, so before this
- * fix a customer could not even add something new or empty the cart.
- */
+/** Ein nicht mehr verkaufter Artikel blockiert JEDE Änderung, auch das Leeren. */
 
 const mocks = vi.hoisted(() => ({
   cookieCartId: "cart_old" as string | null,
@@ -74,7 +70,7 @@ function fakeMedusa(initial: ReturnType<typeof item>[]) {
         }),
         createLineItem: vi.fn(async (id: string, b: { variant_id: string; quantity: number }) => {
           if (DEAD.has(b.variant_id)) throw deadError(b.variant_id);
-          assertLive(id); // Medusa refreshes every existing line on add
+          assertLive(id); // Medusa prüft dabei alle vorhandenen Zeilen
           carts.get(id)!.items.push(item(b.variant_id, b.quantity, b.variant_id));
           return clone(id);
         }),

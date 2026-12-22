@@ -3,16 +3,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Vertragstests der Schubladen-Animation auf dem QUELLTEXT (vitest läuft in
- * Node, kein DOM). Abgesichert wird, was die Bewegung trägt:
- *
- *  1. Beide Zustände (`data-state` open/closed) sind im CSS beschrieben,
- *     und zwar ausschliesslich über transform und opacity.
- *  2. Die Komponente hält die Schublade während des Austritts im DOM
- *     (usePresence) und sperrt das Scrollen über den gemeinsamen Hook —
- *     kein eigenes `document.body.style.overflow` mehr (das war der
- *     Layout-Shift).
- *  3. Reduzierte Bewegung schiebt nicht.
+ * Prüft den QUELLTEXT, weil vitest ohne DOM läuft: nur transform und opacity animieren,
+ * während des Austritts im DOM bleiben, gemeinsame Scroll-Sperre, kein Schieben bei
+ * reduzierter Bewegung.
  */
 
 function read(rel: string): string {
@@ -74,7 +67,7 @@ describe("CartDrawer — Öffnen/Schliessen", () => {
 
   it("bleibt während des Austritts im DOM und ist dabei inert", () => {
     expect(tsx).toMatch(/usePresence\(isOpen, panelRef\)/);
-    // Seitenwechsel beendet den Austritt (die Kasse zeigte sonst zwei Zusammenfassungen).
+    // Die Kasse zeigte sonst zwei Zusammenfassungen.
     expect(tsx).toMatch(/usePathname\(\)/);
     expect(tsx).toMatch(/finishRef\.current\(\);\s*\}, \[pathname\]\)/);
     expect(tsx).toMatch(/if \(!presence\.mounted\) return null/);
@@ -84,11 +77,10 @@ describe("CartDrawer — Öffnen/Schliessen", () => {
   });
 
   it("sperrt das Scrollen über den gemeinsamen Hook, nicht per Hand", () => {
-    // Gesperrt bis zum Aushängen, nicht nur bis isOpen=false — sonst springt
-    // das hinausfahrende Panel, wenn die Scrollleiste zurückkommt.
+    // Nicht nur bis isOpen=false, sonst springt das Panel, wenn die Scrollleiste
+    // zurückkommt.
     expect(tsx).toMatch(/useScrollLock\(presence\.mounted\)/);
     expect(tsx).not.toMatch(/document\.body\.style/);
-    // Auch die anderen Overlays teilen die Sperre.
     expect(read("./search/SearchBox.tsx")).not.toMatch(/document\.body\.style/);
     expect(read("./consent/ConsentGate.tsx")).not.toMatch(/document\.body\.style/);
   });

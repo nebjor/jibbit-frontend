@@ -1,12 +1,7 @@
 /**
- * Starts the storefront the way the container does.
- *
- * `next.config.ts` sets `output: "standalone"`, and `next start` refuses to
- * serve that build ("next start does not work with output: standalone"). The
- * runnable artifact is `.next/standalone/server.js`, which expects the static
- * assets and `public/` beside it — exactly the two COPY lines the Dockerfile
- * performs. Doing the same here means the suite exercises the artifact that
- * actually ships, not a second, differently assembled one.
+ * `next start` verweigert einen Build mit `output: "standalone"`. Gestartet wird darum
+ * wie im Container `.next/standalone/server.js`, mit Assets und `public/` daneben (wie
+ * im Dockerfile).
  */
 
 import { spawn } from "node:child_process";

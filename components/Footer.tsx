@@ -7,13 +7,7 @@ import { FOOTER_GROUPS, SUPPORT } from "@/lib/content/kundenservice";
 import { displayPhone, formatPrice } from "@/lib/format";
 import styles from "./Footer.module.css";
 
-/**
- * Bewusst keine Kategorieliste — die Kategorienavigation steht einmal, im
- * Header; Crawler finden die Kategorien über die Sitemap.
- *
- * Kontaktangaben (`BUSINESS`) nur auf jibbits eigener Domain, wie in
- * `organizationJsonLd`.
- */
+/** Kontaktangaben nur auf der eigenen Domain, wie in `organizationJsonLd`. */
 export function Footer({ domain }: { domain: string }) {
   const own = domain === STORE.domain;
 
@@ -59,10 +53,8 @@ export function Footer({ domain }: { domain: string }) {
                   <Link href={l.href}>{l.label}</Link>
                 </li>
               ))}
-              {/* Widerruf der Cookie-Einwilligung: muss so leicht sein wie
-                  das Erteilen (DSG-Transparenz / DSGVO Art. 7 Abs. 3) —
-                  deshalb dauerhaft hier, einen Klick entfernt, auf jeder
-                  Seite. */}
+              {/* Der Widerruf muss so leicht sein wie das Erteilen (DSGVO Art. 7 Abs. 3),
+                  darum auf jeder Seite. */}
               {group.title === "Rechtliches" && (
                 <li>
                   <CookieSettingsLink />

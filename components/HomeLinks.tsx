@@ -6,17 +6,12 @@ import { categoryPath } from "@/lib/seo/category-url";
 import type { CategoryView, ProductView } from "@/lib/types";
 import styles from "@/app/page.module.css";
 
-/** Beliebte Produkte für den Text unter dem Raster: «featured», sonst die ersten. */
+/** «featured», sonst die ersten. */
 function bestProducts(products: ProductView[], max = 6): ProductView[] {
   const featured = products.filter((p) => p.featured);
   return (featured.length >= 3 ? featured : products).slice(0, max);
 }
 
-/**
- * Kurzer Text unter dem Raster mit Links auf Kategorien und beliebte
- * Produkte. Die Linktexte sind die Namen der Kategorien bzw. Produkte —
- * beschreibend, kein «hier klicken».
- */
 export function HomeText({
   categories,
   products,

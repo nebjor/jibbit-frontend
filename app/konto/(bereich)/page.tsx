@@ -11,8 +11,7 @@ export const metadata: Metadata = {
 
 export default async function KontoUebersicht() {
   const customer = await getCurrentCustomer()
-  // Cookie da, Backend sagt aber "kennt dich nicht": Token abgelaufen oder
-  // Konto entfernt. Zurück zur Anmeldung, statt eine halbe Seite zu zeigen.
+  // Cookie da, aber Token abgelaufen oder Konto entfernt.
   if (!customer) redirect("/konto/anmelden")
 
   const name = customer.firstName || customer.email

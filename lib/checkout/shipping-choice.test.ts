@@ -63,7 +63,7 @@ describe("pickShippingOption", () => {
 });
 
 describe("pickShippingOption — Abholung im Laden", () => {
-  // Wie im Staging-Admin: Abholung ist flat CHF 0 auf demselben Provider.
+  // Abholung kostet CHF 0 und läuft über denselben Provider.
   const options = [
     { id: "so_swiss", providerId: SWISS, amount: null },
     {
@@ -79,7 +79,6 @@ describe("pickShippingOption — Abholung im Laden", () => {
   it("Lieferung: die gratis Abholung gewinnt NICHT als «günstigste» Option", async () => {
     const priceOf = vi.fn(async () => 4.5);
     expect(await pickShippingOption(options, priceOf)).toBe("so_swiss");
-    // Nur eine Versandoption übrig — kein Preisvergleich nötig.
     expect(priceOf).not.toHaveBeenCalled();
   });
 

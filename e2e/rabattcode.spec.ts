@@ -1,6 +1,6 @@
 import { test, expect, SHOP, chf, registerAccount, uniqueEmail } from "./fixtures";
 
-/** JIBBIT20 im Mock-Backend: 20 %, einmal pro Konto, gezählt beim Abschluss. */
+/** JIBBIT20 im Mock-Backend: 20 %, einmal je Konto, gezählt beim Abschluss. */
 const { papers } = SHOP;
 const BACKEND = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT ?? 9100}`;
 
@@ -51,13 +51,12 @@ test("Rabattcode: einlösen, entfernen, bestellen — und nur einmal pro Konto",
   await expect(page.getByRole("button", { name: /Jetzt kaufen/ })).toBeEnabled();
   await expect(summary.getByText("Rabatt mit Code JIBBIT20 (bereits abgezogen)")).toBeVisible();
 
-  // Der Produktions-Build nimmt keine Bestellung ohne Zahlung an: den Abschluss
-  // macht der Test deshalb direkt am Mock-Backend, wie nach der Bezahlseite.
+  // Der Produktions-Build nimmt keine Bestellung ohne Zahlung an, darum schliesst der
+  // Test direkt am Mock-Backend ab.
   const cartId = (await context.cookies()).find((c) => c.name === "jibbit_cart_id")?.value;
   const res = await request.post(`${BACKEND}/store/carts/${cartId}/complete`);
   expect((await res.json()).type).toBe("order");
 
-  // Zweite Bestellung mit demselben Konto: kein Rabatt mehr.
   await zurKasse(page);
   await feld.fill("JIBBIT20");
   await einloesen.click();

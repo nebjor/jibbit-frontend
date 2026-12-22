@@ -1,15 +1,9 @@
-/* Vollständig DECKENDE Fläche (kein durchscheinender Scrim): der Besucher
-   darf den Shop vor der Antwort gar nicht erst sehen — auch nicht
-   angedeutet. Wirkt als pures CSS schon vor der Hydration. */
+/* Vollständig deckend: der Shop darf vor der Antwort nicht einmal angedeutet sein. */
 .overlay {
   position: fixed;
   inset: 0;
-  /* Über ALLEM — auch über Intro-Overlay (410) und Vor-Hydrations-Deckel
-     (400): die Abfrage ist Bedingung, das Intro nur Inszenierung. Regulär
-     koexistieren die beiden nie (der Startwächter lib/intro/starter.ts
-     wartet, bis die Abfrage zu ist); liefe das Intro je fälschlich an,
-     bliebe die Abfrage trotzdem vollständig sichtbar und bedienbar, statt
-     mitten in der Animation hervorzuploppen. */
+  /* Über allem, auch über dem Intro (410) und dessen Deckel (400): liefe es je zu früh
+     an, bliebe die Abfrage bedienbar. */
   z-index: 500;
   background: var(--c-ground);
   display: grid;
@@ -48,8 +42,7 @@
   margin-top: var(--s-2);
 }
 
-/* Beide Knöpfe gleich gross und daumentauglich (>=48px). Das «Ja» ist der
-   eine primäre CTA dieser Ansicht und darf den Akzent tragen. */
+/* Beide Knöpfe gleich gross. */
 .confirm,
 .decline {
   min-height: 48px;

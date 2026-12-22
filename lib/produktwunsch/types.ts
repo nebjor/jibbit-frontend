@@ -1,4 +1,3 @@
-/** Rückgabe der Server Action des Produktwunsch-Formulars. */
 export interface WunschState {
   /** `null` = noch nichts abgeschickt. */
   ok: boolean | null

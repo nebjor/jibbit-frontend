@@ -10,7 +10,6 @@
   font-weight: 700;
 }
 
-/* Mobil nur das Kernversprechen — eine Zeile, kein Umbruch. */
 .promoExtra {
   display: none;
 }
@@ -29,20 +28,8 @@
   border-bottom: var(--border-w) solid var(--c-line);
 }
 
-/* Kopfleiste als Grid, auf ALLEN Breiten zweizeilig:
-
-     brand   search   actions
-     nav     nav      nav
-
-   Die Kategorienav (Grid-Area `nav`, gestylt in CategoryNav.module.css) ist
-   EIN DOM-Element und hat ihre eigene Zeile — sie konkurriert nirgends mehr
-   mit dem Suchfeld um Platz. Vorher teilten sich Nav und Suche ab 900px eine
-   Zeile: mit sechs Kategorien UND einem brauchbar breiten Feld geht sich das
-   auf 1366px schlicht nicht aus, eines von beiden wird abgeschnitten.
-
-   `search` trägt mobil nur das 44px-Lupensymbol (die Suche selbst ist eine
-   bildschirmfüllende Schicht, siehe SearchBox.module.css) und ab 900px das
-   breite Inline-Feld, mittig in der Leiste. */
+/* Auf allen Breiten zweizeilig, die Kategorien haben ihre eigene Zeile. `search` trägt
+   mobil nur die Lupe, ab 900 px das Feld. */
 .bar {
   display: grid;
   grid-template-areas:
@@ -64,7 +51,6 @@
   text-decoration: none;
 }
 
-/* Kontolink und Warenkorb rücken zusammen an den rechten Rand. */
 .actions {
   grid-area: actions;
   display: flex;

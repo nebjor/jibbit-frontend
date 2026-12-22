@@ -1,46 +1,8 @@
 /**
- * JSON-LD (schema.org) für den Shop — reine Funktionen, kein React, kein Netz.
- *
- * WARUM HIER UND NICHT IN DEN SEITEN
- * Die Produktseite trug das Schema bisher inline. Das war für ein `name` und
- * einen Preis in Ordnung; sobald Varianten, Staffelpreise, Versand und
- * Rückgabe dazukommen, ist es eine Seite Logik mitten in einer Seite Layout —
- * und nichts davon wäre prüfbar, ohne die Seite zu rendern. Hier sind es
- * Funktionen mit Eingabe und Ausgabe, und lib/seo/jsonld.test.ts prüft genau
- * die Aussagen, die draussen teuer sind, wenn sie falsch sind: Preise,
- * Verfügbarkeit, Rückgaberecht.
- *
- * WAS GOOGLE DARAUS MACHT
- * Das `Product`-Schema ist die Eintrittskarte für die Shopping-/Rich-Results-
- * Kacheln (Bild, Preis, Verfügbarkeit, Rückgabehinweis). Zwei Dinge, die
- * dieses Modul NICHT erfinden kann und die der Betreiber liefern muss:
- *
- *   1. GTIN/EAN je Variante. Ohne Produktkennung kann Google ein Angebot
- *      keinem identischen Artikel der Mitbewerber zuordnen — es steht dann
- *      neben statt bei ihnen. Die Nummern stehen auf jeder Box. Der Weg ist
- *      gebaut (Katalog -> Medusa-Variante -> `ProductVariantView.gtin` ->
- *      `gtinNode` unten, am `Product` der jeweiligen Packung); was fehlt,
- *      sind die Nummern selbst für den Rest des Sortiments.
- *   2. Ein echtes Logo (components/Logo.tsx ist noch ein Platzhalter).
- *      Solange keins existiert, steht hier kein `logo` — eine erkennbare
- *      Lücke ist besser als eine URL, die auf nichts zeigt.
- *
- * WELCHES FORMAT, UND WARUM
- * Recherche, Zielformen, Pflicht-/Empfehlungsfelder mit Quellen und die
- * offenen Punkte stehen in docs/seo/jsonld-format.md. Kurzfassung: mehrere
- * Packungen -> `ProductGroup` + `hasVariant` (je Packung ein `Product` mit
- * eigener GTIN, eigenem `Offer`, eigener URL); eine Packung -> blankes
- * `Product`. Kein `AggregateOffer` mehr — Google: «Don't use AggregateOffer
- * to describe a set of product variants», und Händlereinträge verlangen ein
- * `Offer`.
- *
- * EHRLICHKEIT IST HIER KEINE STILFRAGE
- * Weicht das Schema von dem ab, was an der Kasse wirklich passiert, ist das
- * kein SEO-Vorteil, sondern ein Grund für Google, den Shop abzuwerten oder
- * aus Shopping zu nehmen. Deshalb steht unten `MerchantReturnNotPermitted`
- * und nicht die 7-Tage-Frist, mit der Mitbewerber werben: jibbit gewährt
- * kein Rückgaberecht bei Sinneswandel (/service/rueckgabe), und ein Schema,
- * das eines verspricht, wäre schlicht gelogen.
+ * JSON-LD (schema.org) für den Shop: reine Funktionen, kein React, kein Netz. Format,
+ * Begründungen und Quellen: docs/seo/jsonld-format.md.
+ * Das Markup muss sagen, was an der Kasse wirklich passiert (Preis, Verfügbarkeit, keine
+ * Rückgabe bei Sinneswandel). Abweichungen kosten die Shopping-Eignung.
  */
 
 import {
@@ -67,15 +29,9 @@ const DAY = "DAY";
 
 const SCHEMA = "https://schema.org";
 
-/* ─── Bausteine ──────────────────────────────────────────────────── */
-
 /**
- * Entfernt `undefined`, `null` und leere Arrays — rekursiv, weil die
- * Bausteine unten verschachtelt sind.
- *
- * Ein Feld wegzulassen ist in JSON-LD etwas anderes, als es leer zu setzen:
- * `"brand": null` ist eine Aussage («dieses Produkt hat keine Marke») und
- * wird von Prüfwerkzeugen angestrichen, ein fehlendes Feld nicht.
+ * Lässt leere Felder rekursiv weg: `"brand": null` wäre in JSON-LD eine Aussage, ein
+ * fehlendes Feld nicht.
  */
 export function prune<T>(value: T): T {
   if (Array.isArray(value)) {
@@ -98,11 +54,8 @@ export function prune<T>(value: T): T {
 }
 
 /**
- * Beträge gehen als Zeichenkette mit zwei Nachkommastellen raus.
- *
- * Nicht aus Formatierungsliebe: Staffelpreise werden gerechnet
- * (`40.8 / 34`), und eine Gleitkommazahl landet dann als
- * `1.2000000000000002` im Schema. Google liest das als Preis.
+ * Als Zeichenkette mit zwei Stellen: gerechnete Staffelpreise landeten sonst als
+ * `1.2000000000000002` bei Google.
  */
 export function money(value: number): string {
   return value.toFixed(2);
@@ -123,7 +76,6 @@ const quantity = (
     unitCode,
   });
 
-/** Basis-URL eines Mandanten. Überall `https` — die Storefront läuft nur so. */
 const origin = (domain: string) => `https://${domain}`;
 
 export const organizationId = (domain: string) =>
@@ -136,25 +88,17 @@ export const shippingServiceId = (domain: string) =>
 export const productUrl = (domain: string, handle: string) =>
   `${origin(domain)}/products/${handle}`;
 /**
- * Die URL, die eine Variante VORAUSWÄHLT — `…/products/<handle>?variant=<id>`.
- *
- * Google (Produktvarianten, «single-page»): jede Variante braucht eine eigene
- * URL über Query-Parameter, die Seite dahinter zeigt Bild, Preis und
- * Verfügbarkeit genau dieser Variante. Kanonisch bleibt die Adresse OHNE
- * Parameter — die gehört der `ProductGroup`.
+ * Adresse, die eine Variante vorwählt. Google verlangt je Variante eine eigene;
+ * kanonisch bleibt die ohne Parameter.
  */
 export const variantUrl = (domain: string, handle: string, variantId: string) =>
   `${productUrl(domain, handle)}?${VARIANT_PARAM}=${encodeURIComponent(variantId)}`;
 
 /**
- * Die Rückgaberegel — eine einzige für den ganzen Shop, deshalb mit `@id`
- * versehen und überall referenziert statt kopiert.
- *
- * `MerchantReturnNotPermitted` bezieht sich auf die freiwillige Rückgabe.
- * Die gesetzliche Sachgewährleistung (zwei Jahre, Art. 197 ff. OR) besteht
- * davon unberührt; schema.org kennt dafür kein Feld, und sie als
- * Rückgabefenster auszugeben wäre falsch — sie deckt Mängel, nicht
- * Sinneswandel.
+ * Eine Rückgaberegel für den ganzen Shop, überall per `@id` referenziert.
+ * `MerchantReturnNotPermitted` meint die freiwillige Rückgabe. Die gesetzliche
+ * Gewährleistung (Art. 197 ff. OR) ist kein Rückgabefenster; schema.org kennt dafür kein
+ * Feld.
  */
 export function returnPolicyJsonLd(domain: string): JsonLdObject {
   return {
@@ -168,18 +112,14 @@ export function returnPolicyJsonLd(domain: string): JsonLdObject {
   };
 }
 
-/** Montag bis Freitag — an diesen Tagen wird gepackt und zugestellt. */
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map(
   (d) => `${SCHEMA}/${d}`,
 );
 
 /**
- * Versandangaben je Angebot: der eine Versandpreis, oder 0, wenn die Packung
- * allein schon den Gratisversand-Betrag erreicht. Die Schwelle für den ganzen
- * Warenkorb steht auf Organisationsebene (`shippingServiceJsonLd`).
- *
- * Google liest auf Angebotsebene nur `shippingRate`, `shippingDestination`
- * und `deliveryTime`; das Angebot schlägt die Organisationsebene.
+ * Versand je Angebot: der eine Versandpreis oder 0, wenn die Packung allein die
+ * Gratisversand-Grenze erreicht. Die Grenze für den Warenkorb steht an der Organisation
+ * (`shippingServiceJsonLd`); das Angebot geht bei Google vor.
  */
 export function shippingDetailsJsonLd(
   currency: string,
@@ -208,8 +148,8 @@ export function shippingDetailsJsonLd(
         DELIVERY.transitDaysMax,
         DAY,
       ),
-      // «Tage» heisst Werktage. Google führt das Feld auf Angebotsebene nicht
-      // mehr (nur noch am `ShippingService`), schema.org kennt es weiterhin.
+      // «Tage» heisst Werktage. Google liest das Feld nur noch am `ShippingService`,
+      // schema.org kennt es weiterhin.
       businessDays: {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: WEEKDAYS,
@@ -219,19 +159,9 @@ export function shippingDetailsJsonLd(
 }
 
 /**
- * Die Versandregel des ganzen Shops, auf Organisationsebene.
- *
- * Google empfiehlt seit 2025, die allgemeine Versandregel als
- * `ShippingService` unter `Organization.hasShippingService` zu führen und
- * `Offer.shippingDetails` nur für Abweichungen zu nutzen. Hier steht, was
- * sich am einzelnen Angebot NICHT sagen lässt: die Schwelle für den
- * Gratisversand (`orderValue`). Treffen mehrere Bedingungen zu, nimmt Google
- * die günstigste; deshalb überlappen die beiden Fenster nicht.
- *
- * Rangfolge bei Google (stark -> schwach): Merchant-Center-Feed, Content API,
- * Einstellungen in Merchant Center/Search Console, Markup am Angebot, Markup
- * an der Organisation. Dieser Knoten ist also die schwächste Quelle — und
- * die einzige, die ohne Merchant Center überhaupt existiert.
+ * Versandregel des Shops an der Organisation, samt Gratisversand-Grenze. Treffen mehrere
+ * Bedingungen zu, nimmt Google die günstigste; die zwei Fenster dürfen sich deshalb
+ * nicht überlappen.
  */
 export function shippingServiceJsonLd(
   domain: string,
@@ -246,7 +176,7 @@ export function shippingServiceJsonLd(
     duration: quantity(DELIVERY.transitDaysMin, DELIVERY.transitDaysMax, DAY),
     businessDays: WEEKDAYS,
   };
-  // Beträge sind auf 5 Rappen gerundet; «unter 69.00» endet bei 68.99.
+  // Beträge sind auf 5 Rappen gerundet, darum endet «unter 69.00» bei 68.99.
   const belowThreshold = SHIPPING.freeThreshold - 0.01;
 
   return {
@@ -297,32 +227,16 @@ export function shippingServiceJsonLd(
   };
 }
 
-/* ─── Organisation & Website ─────────────────────────────────────── */
-
 export interface SiteIdentity {
-  /** Öffentliche Domain des Mandanten (TenantTheme.domain). */
   domain: string;
-  /** Anzeigename des Shops (TenantTheme.storeName). */
   storeName: string;
 }
 
 /**
- * Der Betrieb hinter dem Shop.
- *
- * MULTI-TENANT: Name und Domain kommen vom aufgelösten Mandanten, die
- * ANBIETERKENNZEICHNUNG (Firma, Adresse, Telefon, E-Mail, Rückgaberegel)
- * aber nur auf jibbits eigener Domain. Das Layout teilt sich zwar die
- * Marketing-Zeile über alle Mandanten (dokumentierter Kompromiss in
- * app/layout.tsx); eine fremde Storefront mit jibbits Adresse und
- * Telefonnummer auszuzeichnen, ist jedoch etwas anderes als ein geteilter
- * Slogan: sie benennt maschinenlesbar den falschen Verkäufer.
- *
- * LADEN: jibbit hat ein Ladenlokal (Abholung im Laden, `PICKUP`). Auf der
- * eigenen Domain ist die Organisation deshalb zusätzlich ein `Store`
- * (LocalBusiness) mit `openingHoursSpecification` — dieselben Zeiten wie im
- * Google-Unternehmensprofil, sonst widerspricht sich der Betrieb selbst.
- * Ohne bekannte Zeiten (`PICKUP.hours === null`) bleibt der `Store`-Typ weg:
- * ein LocalBusiness ohne Öffnungszeiten ist für Google ein halber Eintrag.
+ * Der Betrieb hinter dem Shop. Firma, Adresse, Telefon und Rückgaberegel nur auf jibbits
+ * eigener Domain, sonst nennte ein fremder Shop maschinenlesbar den falschen Verkäufer.
+ * `Store` (LocalBusiness) nur mit bekannten Öffnungszeiten; sie müssen dem
+ * Google-Unternehmensprofil entsprechen.
  */
 export function organizationJsonLd({
   domain,
@@ -339,12 +253,8 @@ export function organizationJsonLd({
     url: base,
     description: STORE.tagline,
     areaServed: { "@type": "Country", name: BUSINESS.countryCode },
-    // Kein `currenciesAccepted`/`paymentAccepted`: Zahlarten stehen auf
-    // /service/zahlungsarten und gehören nicht ins Schema, solange sie nicht
-    // als Enum sauber abbildbar sind (TWINT ist keins).
-    // `logo` fehlt absichtlich — es gibt noch keine Logodatei, nur den
-    // Platzhalter in components/Logo.tsx. Sobald sie unter public/ liegt:
-    // logo: `${base}/logo.png` (Google will mindestens 112 × 112 px).
+    // `logo` fehlt, weil es noch keine Logodatei gibt (Google will mindestens 112 × 112
+    // px).
     openingHoursSpecification: hours,
     legalName: own ? BUSINESS.legalName : undefined,
     founder: own ? { "@type": "Person", name: BUSINESS.owner } : undefined,
@@ -359,22 +269,14 @@ export function organizationJsonLd({
           addressCountry: BUSINESS.countryCode,
         }
       : undefined,
-    // Beide Regeln hängen an der Organisation — dort will Google die
-    // «globale» Fassung haben; die Angebote verweisen per `@id` (Rückgabe)
-    // bzw. tragen den genaueren Satz je Packung (Versand). Bei Google schlägt
-    // das Angebot die Organisation, Merchant Center/Search Console beide.
     hasMerchantReturnPolicy: own ? returnPolicyJsonLd(domain) : undefined,
     hasShippingService: own ? shippingServiceJsonLd(domain) : undefined,
   });
 }
 
 /**
- * Die Website selbst.
- *
- * Die `SearchAction` beschreibt /suche. Google hat die Sitelinks-Suchbox
- * 2024 eingestellt, wertlos ist das Markup damit aber nicht: es ist die
- * einzige maschinenlesbare Auskunft darüber, wie man diesen Katalog abfragt
- * — und genau das lesen inzwischen die Einkaufsassistenten.
+ * Die Sitelinks-Suchbox hat Google 2024 eingestellt; die `SearchAction` sagt anderen
+ * Lesern weiterhin, wie man den Katalog abfragt.
  */
 export function webSiteJsonLd({
   domain,
@@ -399,27 +301,19 @@ export function webSiteJsonLd({
   };
 }
 
-/* ─── Produkt ────────────────────────────────────────────────────── */
-
 export interface ProductJsonLdOptions {
   product: ProductView;
-  /** Öffentliche Domain des Mandanten (TenantTheme.domain). */
   domain: string;
   /** Normalisierter Host des Mandanten — für die Bildproxy-Pfade. */
   host: string;
-  /** Anzeigename der Kategorie, wenn bekannt. */
   categoryName?: string;
-  /** Nur für `priceValidUntil`. Injizierbar, damit Tests nicht altern. */
+  /** Injizierbar, damit Tests nicht altern. */
   now?: Date;
 }
 
 /**
- * Bis wann der Preis gilt.
- *
- * Google mag das Feld an Angeboten; ein Datum in der Vergangenheit lässt ein
- * Angebot als veraltet gelten. Ein Jahr ist die übliche und hier ehrliche
- * Angabe: die Preise hängen an Mengenstaffeln, nicht an einem Enddatum —
- * die Zusage lautet «mindestens so lange», nicht «nur bis dahin».
+ * Ein Jahr voraus: ein Datum in der Vergangenheit liesse das Angebot als veraltet
+ * gelten.
  */
 export function priceValidUntil(now: Date): string {
   const d = new Date(
@@ -429,15 +323,9 @@ export function priceValidUntil(now: Date): string {
 }
 
 /**
- * Bild-URLs, absolut und über die eigene Domain.
- *
- * Die URL aus Medusa zeigt auf die Backend-Adresse des Mandanten, die von
- * aussen meist gar nicht erreichbar ist (im Compose `http://medusa:9000`).
- * Ein Crawler, der ihr folgt, bekommt nichts. Siehe lib/media.ts.
- *
- * Exportiert, weil der Merchant-Center-Feed (lib/seo/merchant-feed.ts)
- * dieselben Adressen führen muss: Google gleicht `image_link` im Feed mit
- * dem `image` der Landingpage ab.
+ * Absolute Bildadressen über die eigene Domain, weil die Backend-Adresse aus Medusa von
+ * aussen meist nicht erreichbar ist (lib/media.ts). Auch der Merchant-Feed nutzt sie:
+ * Google gleicht `image_link` mit `image` ab.
  */
 export function absoluteImages(
   urls: string[],
@@ -450,15 +338,8 @@ export function absoluteImages(
 }
 
 /**
- * Die Bilder EINER Packung, noch relativ (Backend-URLs).
- *
- * Hat die Packung ein eigenes (Display -> die Box), steht NUR das da; das
- * Bild des Einzelstücks am Display wäre das falsche Produktfoto. Ohne
- * eigenes Bild: die Produktbilder — aber nicht die, die einer ANDEREN
- * Packung gehören. Bleibt nichts übrig, dann lieber alle als keines
- * (`image` ist für Händlereinträge Pflicht).
- *
- * Eine Funktion für JSON-LD und Feed, damit beide dasselbe Bild nennen.
+ * Bilder einer Packung: ihr eigenes, sonst die Produktbilder ohne die Bilder anderer
+ * Packungen, zur Not alle (`image` ist Pflicht). Gemeinsam für JSON-LD und Feed.
  */
 export function imagesForVariant(
   product: ProductView,
@@ -475,10 +356,9 @@ export function imagesForVariant(
       : product.images;
 }
 
-/** Was jeder Knoten einer Produktseite wissen muss. */
 interface ProductContext {
   product: ProductView;
-  /** Kanonische Adresse der Seite — ohne Variantenparameter. */
+  /** Ohne Variantenparameter. */
   url: string;
   currency: string;
   domain: string;
@@ -487,32 +367,13 @@ interface ProductContext {
 }
 
 /**
- * Mengenrabatte als `UnitPriceSpecification` mit `eligibleQuantity`.
- *
- * Das ist der Teil, den kein Standard-Shop-Schema mitbringt und der bei
- * jibbit das halbe Sortiment erklärt: ein Angebot hat nicht EINEN Preis,
- * sondern einen pro Menge. schema.org sieht dafür genau diese Form vor
- * (`eligibleQuantity` an der `PriceSpecification`: «ordering quantities for
- * which the … price specification is valid»; `maxValue` fehlt in der
- * obersten Stufe — die ist nach oben offen).
- *
- * WAS GOOGLE DAMIT MACHT: nichts, und das ist Absicht. Google kennt genau
- * drei Preise — aktiv, durchgestrichen, Mitgliederpreis — und liest den
- * aktiven aus `Offer.price`; stehen `price` UND `priceSpecification` da,
- * gewinnt `price` («…and ignore the offers.priceSpecification property»).
- * Damit das auch dann stimmt, wenn ein Leser es anders hält:
- *
- *   - Die ERSTE Stufe (ab 1 Stück) steht NICHT hier, sondern nur an
- *     `Offer.price`. Es gibt also keinen zweiten «aktiven» Preis ohne
- *     Mengenbedingung, der dem ersten widersprechen könnte.
- *   - Jede Stufe hier trägt `eligibleQuantity.minValue >= 2`.
- *   - Kein `referenceQuantity`: Google liest das Feld als Grundpreisangabe
- *     (ml, g, m … mit `valueReference`) und kennt «Stück» (H87) dort nicht.
- *     «Pro Stück» sagt stattdessen `unitCode` an der Preisangabe selbst.
- *
- * `valueAddedTaxIncluded: true` heisst hier: es kommt nichts mehr dazu. Der
- * Betrieb ist nicht mehrwertsteuerpflichtig (siehe /impressum), der
- * angezeigte Betrag ist der Endbetrag.
+ * Mengenrabatte. Google liest nur `Offer.price`; andere Leser verstehen
+ * `eligibleQuantity`.
+ * Die erste Stufe (ab 1 Stück) fehlt hier absichtlich, sonst gäbe es einen zweiten Preis
+ * ohne Mengenbedingung. Kein `referenceQuantity`: das liest Google als Grundpreis und
+ * kennt «Stück» dort nicht.
+ * `valueAddedTaxIncluded` heisst hier «es kommt nichts dazu», der Betrieb ist nicht
+ * mehrwertsteuerpflichtig.
  */
 function tierSpecs(
   variant: ProductVariantView,
@@ -532,13 +393,7 @@ function tierSpecs(
     );
 }
 
-/**
- * Der durchgestrichene «statt»-Preis, falls es einen gibt.
- *
- * `StrikethroughPrice` ist der einzige `priceType`, den Google liest
- * (`ListPrice` nur noch «for a transition period»). Der aktive Preis trägt
- * KEINEN `priceType` — er steht an `Offer.price`.
- */
+/** «Statt»-Preis. `StrikethroughPrice` ist der einzige `priceType`, den Google liest. */
 function strikethroughSpec(
   variant: ProductVariantView,
   currency: string,
@@ -553,17 +408,8 @@ function strikethroughSpec(
 }
 
 /**
- * `{ gtin13: "…" }` — die zur Länge passende, genaueste Eigenschaft, wie
- * Google sie empfiehlt («use the most specific GTIN»). Ungültig oder nicht
- * gepflegt -> `{}`: lieber keine Kennung als eine, die auf einen fremden
- * Artikel zeigt. Der Adapter prüft bereits; hier noch einmal, weil ein
- * ProductView auch anderswo entstehen kann (Mock-Katalog, Tests) und diese
- * Zeile die letzte vor Google ist.
- *
- * Die Nummer steht IMMER am `Product` der Packung, nie am `Offer`: Googles
- * Händlereintrags-Doku führt `gtin*` nur unter `Product`. Genau deshalb ist
- * jede Packung jetzt ein eigenes `Product` — Einzelstück und Display sind
- * zwei Handelsartikel mit zwei Nummern.
+ * GTIN in der genauesten Form. Ungültig oder leer ergibt `{}`: lieber keine Kennung als
+ * eine fremde. Gehört ans `Product` der Packung, am `Offer` liest Google sie nicht.
  */
 function gtinNode(raw: string | undefined): JsonLdObject {
   const gtin = normalizeGtin(raw);
@@ -571,31 +417,18 @@ function gtinNode(raw: string | undefined): JsonLdObject {
 }
 
 /**
- * Die Kennung EINER Packung — `sku` im JSON-LD und `id` im Merchant-Feed.
- *
- * Beide MÜSSEN derselbe Wert sein: stehen mehrere Angebote auf einer Seite
- * (Einzeln + Display), ordnet Google die Feed-Zeile dem Angebot über genau
- * diese Kennung zu («each offer present on the page is annotated with a SKU
- * or a GTIN and the respective offer in your product data … has the same
- * SKU or GTIN»). Vorher trug das Schema die Medusa-ID und der Feed die
- * Artikelnummer — zwei Kennungen für denselben Artikel.
- *
- * Die Artikelnummer aus Medusa, wenn gepflegt (stabil über Umbenennungen,
- * sprechend); sonst die Varianten-ID. Leerraum fällt weg: Google verlangt
- * die Kennung ohne.
+ * Kennung einer Packung: Artikelnummer, sonst Varianten-ID, ohne Leerraum. Muss als
+ * `sku` im JSON-LD und als `id` im Merchant-Feed gleich lauten, sonst ordnet Google die
+ * Zeile nicht zu.
  */
 export function offerId(variant: Pick<ProductVariantView, "id" | "sku">): string {
   return (variant.sku ?? "").replace(/\s+/g, "") || variant.id;
 }
 
 /**
- * Die Marke eines Produkts — für JSON-LD und Feed dieselbe.
- *
- * `metadata.brand` aus dem Admin gewinnt. Ist es leer (Stand 2026-09-29: bei
- * allen Produkten), greift die Herstellerliste aus lib/placeholder.ts — aber
- * nur, wenn der Titel mit einem Hersteller daraus BEGINNT. Kein Raten aus dem
- * ersten Wort: «Silikon Dose» hat keine Marke und bekommt keine. Google:
- * «When in doubt don't provide a brand».
+ * Marke für JSON-LD und Feed: `metadata.brand`, sonst ein Hersteller aus
+ * lib/placeholder.ts, mit dem der Titel BEGINNT. Nie raten; Google: «When in doubt don't
+ * provide a brand».
  */
 export function brandOf(product: Pick<ProductView, "brand" | "title">): string {
   return product.brand.trim() || knownBrand(product.title) || "";
@@ -605,12 +438,8 @@ const variantNodeId = (ctx: ProductContext, variant: ProductVariantView) =>
   `${ctx.url}#variant-${variant.id}`;
 
 /**
- * Das Angebot EINER Packung.
- *
- * `price` ist der Preis für ein Stück dieser Packung — dieselbe Zahl, die
- * die Seite beim Öffnen von `url` zeigt. Das ist die Zahl, die Google liest
- * und gegen die Seite abgleicht; die Rabattstufen darunter sagen, was bei
- * mehr gilt, ohne ihr zu widersprechen (siehe `tierSpecs`).
+ * `price` ist der Preis für ein Stück dieser Packung, so wie ihn die Seite unter `url`
+ * zeigt.
  */
 function offerFor(
   variant: ProductVariantView,
@@ -618,8 +447,8 @@ function offerFor(
   url: string,
 ): JsonLdObject {
   const unit = unitPriceFor(variant.tiers, 1, variant.price);
-  // Was im Display steckt: das Einzelstück DIESES Produkts, wenn es eines
-  // gibt — sonst nur der Name. Nie ein Verweis auf sich selbst.
+  // Das Einzelstück desselben Produkts, sonst nur der Name; nie ein Verweis auf sich
+  // selbst.
   const single = ctx.product.variants.find(
     (v) => v.unitsPerPack === 1 && v.id !== variant.id,
   );
@@ -638,9 +467,6 @@ function offerFor(
       ...tierSpecs(variant, ctx.currency),
       strikethroughSpec(variant, ctx.currency),
     ],
-    // Ein Display ist EIN Angebot über 34 Stück, nicht ein Angebot über ein
-    // Stück zum 34-fachen Preis. Google liest das nicht (Herstellergebinde
-    // erkennt es an der eigenen GTIN), andere Leser schon.
     includesObject:
       variant.unitsPerPack > 1
         ? {
@@ -653,26 +479,20 @@ function offerFor(
           }
         : undefined,
     shippingDetails: shippingDetailsJsonLd(ctx.currency, unit),
-    // Paketversand UND Abholung im Laden. Google liest das Feld nicht
-    // (Händlereinträge kennen nur `shippingDetails`), schema.org kennt es als
-    // `DeliveryMethod`-Aufzählung — und es ist die einzige maschinenlesbare
-    // Stelle, die sagt, dass man hier auch abholen kann. Die Versanddetails
-    // bleiben unverändert: Google hat kein Markup für Abholung.
+    // Google liest das Feld nicht und kennt kein Markup für Abholung; andere Leser
+    // schon.
     availableDeliveryMethod: deliveryMethods(ctx.domain),
-    // Nur der Verweis — die Regel selbst hängt an der Organisation. Genau
-    // diese Form («using only the @id keyword») beschreibt Google.
     hasMerchantReturnPolicy: { "@id": returnPolicyId(ctx.domain) },
   });
 }
 
-/** schema.org `DeliveryMethod`: Post immer; Abholung nur auf jibbits Domain. */
+/** Abholung nur auf jibbits Domain. */
 export function deliveryMethods(domain: string): string[] {
   const methods = [`${SCHEMA}/ParcelService`];
   if (domain === STORE.domain && PICKUP.enabled) methods.push(`${SCHEMA}/OnSitePickup`);
   return methods;
 }
 
-/** Marke, Kategorie, Altershinweis — was für ALLE Packungen gleich ist. */
 function sharedProperties(
   ctx: ProductContext,
   categoryName: string | undefined,
@@ -683,10 +503,8 @@ function sharedProperties(
       ? { "@type": "Brand", name: brandOf(product) }
       : undefined,
     category: categoryName,
-    // 18+. Bewusst NICHT `TobaccoNicotineConsideration`: jibbit führt weder
-    // Tabak noch Nikotin (siehe /impressum) — die Altersgrenze gilt trotzdem.
-    // Google wertet an diesem Feld nur `SexualContentConsideration` aus und
-    // übergeht den Rest; der Wert steht hier für alle anderen Leser.
+    // Absichtlich nicht `TobaccoNicotineConsideration`: jibbit führt weder Tabak noch
+    // Nikotin. Google wertet den Wert nicht aus, andere Leser schon.
     hasAdultConsideration: `${SCHEMA}/ReducedRelevanceForChildrenConsideration`,
     additionalProperty: product.subtitle
       ? {
@@ -699,15 +517,8 @@ function sharedProperties(
 }
 
 /**
- * EINE Packung als `Product` innerhalb der Gruppe.
- *
- * Google verlangt je Variante eine eindeutige Kennung (`sku` oder `gtin`),
- * einen Namen, der GENAUER ist als der der Gruppe, und eine eigene URL.
- * `size` trägt die Packungseinheit («Einzeln», «Display (34 Stk.)») — siehe
- * `productJsonLd` zur Wahl von `variesBy`.
- *
- * Bild: hat die Packung ein eigenes (Display -> die Box), steht NUR das da;
- * das Bild des Einzelstücks am Display wäre das falsche Produktfoto.
+ * Google verlangt je Variante eine eindeutige Kennung, einen genaueren Namen als den der
+ * Gruppe und eine eigene Adresse.
  */
 function variantNode(
   variant: ProductVariantView,
@@ -723,7 +534,7 @@ function variantNode(
     description: base ? `${variant.title}: ${base}` : undefined,
     sku: offerId(variant),
     ...gtinNode(variant.gtin),
-    // Dieselbe Gruppe wie `productGroupID` oben und `item_group_id` im Feed.
+    // Gleich `productGroupID` und `item_group_id` im Feed.
     inProductGroupWithID: product.handle,
     image: absoluteImages(images, ctx.domain, ctx.host),
     size: variant.title,
@@ -736,37 +547,10 @@ function variantNode(
 }
 
 /**
- * Die strukturierten Daten einer Produktseite.
- *
- * ZWEI FORMEN, je nach Sortiment:
- *
- *   - Mehrere Packungen («Einzeln» + «Display (34 Stk.)») -> `ProductGroup`
- *     mit `hasVariant`: je Packung ein `Product` mit eigener `sku`, eigener
- *     GTIN, eigenem Bild und eigenem `Offer`, dessen `url` die Packung
- *     vorauswählt (`?variant=<id>`). Das ist Googles «single-page»-Modell:
- *     EINE kanonische Seite (`ProductGroup.url`, ohne Parameter), Varianten
- *     über Query-Parameter. Gemeinsames (Marke, Beschreibung, Kategorie)
- *     steht einmal an der Gruppe.
- *   - Genau eine Packung -> blankes `Product` mit GTIN und einem `Offer`.
- *
- * `variesBy` = `size`. Google liest dort eine GESCHLOSSENE Liste (color,
- * size, suggestedAge, suggestedGender, material, pattern); die
- * Verpackungseinheit ist davon einzig als Grösse sinnvoll lesbar — so führt
- * sie auch Merchant Center bei Nicht-Bekleidung («sizes … often aren't
- * standardized … still submit each variant … same item group ID»).
- *
- * `productGroupID` = Handle: stabil, ohne Leerzeichen, und derselbe Wert,
- * den ein späterer Merchant-Center-Feed als `item_group_id` führen muss.
- *
- * Kein `AggregateOffer`: Google — «Don't use AggregateOffer to describe a
- * set of product variants», und Händlereinträge verlangen ein `Offer`.
- * Kein `aggregateRating` und keine `review` — weder hier noch bei der
- * Organization: Produktbewertungen gibt es keine, und die Bewertung des
- * Google-Unternehmensprofils (Vertrauensleiste, lib/trust.ts) ist Googles
- * eigene — die darf ein Shop nicht als eigene strukturierte Daten
- * ausgeben (Richtlinie Rezensions-Snippets). Erfundene oder abgeschriebene
- * Sterne sind der kürzeste Weg zu einer manuellen Massnahme; lib/trust.test.ts
- * wacht darüber.
+ * Mehrere Packungen ergeben eine `ProductGroup`, eine einzelne ein `Product`. `variesBy:
+ * size`, weil Googles Liste geschlossen ist und nur das passt.
+ * Kein `aggregateRating`/`review`: Googles eigene Bewertungen darf ein Shop nicht als
+ * strukturierte Daten ausgeben (geprüft in lib/trust.test.ts).
  */
 export function productJsonLd({
   product,
@@ -804,9 +588,6 @@ export function productJsonLd({
     });
   }
 
-  // Eine Packung (oder — im Mock-Katalog denkbar — gar keine): Produkt und
-  // Packung sind dasselbe, Kennungen und Angebot gehören direkt ans Produkt.
-  // Die kanonische Adresse IST hier die Adresse des Angebots.
   const [only] = product.variants;
   return prune({
     "@type": "Product",
@@ -817,11 +598,9 @@ export function productJsonLd({
   });
 }
 
-/* ─── Navigation & Listen ────────────────────────────────────────── */
-
 export interface Crumb {
   name: string;
-  /** Absolut. Der letzte Eintrag (die aktuelle Seite) darf ihn weglassen. */
+  /** Absolut. Der letzte Eintrag (die aktuelle Seite) darf fehlen. */
   url?: string;
 }
 
@@ -839,14 +618,6 @@ export function breadcrumbJsonLd(items: Crumb[]): JsonLdObject {
   };
 }
 
-/**
- * Die Katalogansicht als Liste.
- *
- * Sagt einem Crawler, dass die Startseite eine Auswahl von Produkten ZEIGT,
- * statt selbst ein Produkt zu sein — und in welcher Reihenfolge. Die
- * Einträge verweisen nur; die Produktdaten stehen auf den Produktseiten und
- * werden hier nicht ein zweites Mal gepflegt.
- */
 export function itemListJsonLd({
   products,
   domain,
@@ -869,9 +640,6 @@ export function itemListJsonLd({
   };
 }
 
-/* ─── Ausgabe ────────────────────────────────────────────────────── */
-
-/** Mehrere Knoten einer Seite in EINEM Block — `@id` verbindet sie. */
 export function graph(...nodes: (JsonLdObject | undefined)[]): JsonLdObject {
   return {
     "@context": SCHEMA,
@@ -880,13 +648,8 @@ export function graph(...nodes: (JsonLdObject | undefined)[]): JsonLdObject {
 }
 
 /**
- * JSON für ein `<script type="application/ld+json">`.
- *
- * `<` wird escaped, und das ist kein Zierrat: in den Daten stehen frei
- * gepflegte Produkttexte aus dem Admin. Enthält einer die Zeichenfolge
- * `</script>`, beendet der Browser das Skript-Element mitten im JSON — der
- * Rest landet als HTML im Dokument. Das ist die Standardform von XSS über
- * JSON-LD, und Nexts eigene Anleitung schreibt genau diesen Ersatz vor.
+ * `<` wird escaped: ein `</script>` in einem Produkttext aus dem Admin beendete sonst
+ * das Skript-Element (XSS).
  */
 export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");

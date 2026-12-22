@@ -5,7 +5,6 @@ import { STORE, BUSINESS } from "@/lib/config";
 
 export const metadata: Metadata = {
   title: "Datenschutzerklärung",
-  // Eine Adresse je Seite, ohne Parameter (relativ zu `metadataBase`).
   alternates: { canonical: "/datenschutz" },
   description: `Wie ${STORE.domain} Personendaten bearbeitet — nach dem Schweizer Datenschutzgesetz (DSG).`,
 };
@@ -43,10 +42,8 @@ export default function DatenschutzPage() {
         erfüllen.
       </p>
       <h3>Kundenkonto</h3>
-      {/* Ob ein Konto Pflicht ist, steuert lib/checkout/account-requirement.ts.
-          Dieser Absatz MUSS dem Schalter folgen — «freiwillig» zu behaupten,
-          während die Kasse ein Konto verlangt, wäre falsch. Die Seite rendert
-          dynamisch; der Text stellt also zusammen mit der Kasse um. */}
+      {/* ⚠️ Muss dem Schalter in lib/checkout/account-requirement.ts folgen: «freiwillig»
+          wäre falsch, wenn die Kasse ein Konto verlangt. */}
       {requiresAccount() ? (
         <p>
           Für eine Bestellung brauchst du ein Kundenkonto. Wir speichern dann

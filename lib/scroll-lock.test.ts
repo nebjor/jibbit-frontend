@@ -6,10 +6,8 @@ import {
 } from "./scroll-lock";
 
 /**
- * Nachbau eines Desktop-Browsers mit klassischer Scrollleiste: solange der
- * body nicht `overflow: hidden` trägt, ist das Wurzelelement um die
- * Leistenbreite schmaler als das Fenster — genau die Differenz, die beim
- * Sperren ausgeglichen werden muss.
+ * Browser mit klassischer Scrollleiste: ohne `overflow: hidden` ist das Wurzelelement um
+ * die Leiste schmaler als das Fenster.
  */
 function fakeTarget(scrollbar: number) {
   const root = new Map<string, string>();
@@ -64,8 +62,7 @@ describe("scrollLock", () => {
     const target = fakeTarget(15);
     const lock = createScrollLock();
     const releaseA = lock.lock(target);
-    // Zweite Sperre misst NICHT neu (die Leiste ist schon weg) und darf das
-    // padding nicht auf 0 setzen.
+    // Die zweite Sperre darf nicht neu messen, die Leiste ist schon weg.
     const releaseB = lock.lock(target);
     expect(lock.depth()).toBe(2);
     expect(target.body.paddingRight).toBe("15px");

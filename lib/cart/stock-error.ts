@@ -1,8 +1,6 @@
 /**
- * Medusa lehnt Warenkorb-Änderung, Zahlungsvorbereitung und Abschluss ab, wenn
- * der Bestand nicht reicht («Variant with id: … does not have the required
- * inventory», «insufficient inventory»). Hier wird daraus eine deutsche
- * Meldung, die Artikel und verfügbare Menge nennt.
+ * Macht aus Medusas englischem Bestandsfehler eine Meldung mit Artikel und verfügbarer
+ * Menge.
  */
 
 import type { CartLineView } from "./types";
@@ -38,7 +36,6 @@ function label(line: StockLine): string {
   return line.variantTitle ? `${line.title} (${line.variantTitle})` : line.title;
 }
 
-/** Ein vollständiger Satz je Position. */
 function lineSentence(line: StockLine): string {
   const avail = line.availableQuantity;
   if (typeof avail !== "number") {
@@ -50,9 +47,8 @@ function lineSentence(line: StockLine): string {
 }
 
 /**
- * Die Meldung zu einem Bestandsfehler, sonst null. Nennt Medusa die Variante,
- * wird genau diese Position beschrieben; sonst alle, die über dem Bestand
- * liegen.
+ * `null` bei anderen Fehlern. Nennt Medusa keine Variante, werden alle Positionen über
+ * dem Bestand aufgezählt.
  */
 export function describeInsufficientInventory(
   error: unknown,

@@ -1,28 +1,12 @@
 /**
- * SEO-TEXTE JE KATEGORIE — Titel, Meta-Beschreibung, H1, Kurztext über dem
- * Raster, längerer Ratgebertext und FAQ unter dem Raster.
- *
- * QUELLEN, in dieser Reihenfolge:
- *   1. Medusa-Admin: `metadata` der Produktkategorie (Schlüssel unten). Wer
- *      dort etwas einträgt, überschreibt den jeweiligen Baustein, ohne dass
- *      jemand den Code anfasst.
- *   2. Standardtexte in diesem Modul, je Handle (`DEFAULTS`).
- *   3. Allgemeiner Rückfall für jede andere Kategorie (neue Kategorien im
- *      Admin müssen ohne Code-Änderung eine brauchbare Seite ergeben).
- *
- * METADATA-SCHLÜSSEL (alle optional, Text):
- *   seo_title        Titel ohne Shopnamen («Papers kaufen Schweiz»)
- *   seo_description  Meta-Beschreibung, höchstens ca. 155 Zeichen
- *   seo_h1           Überschrift der Seite
- *   seo_intro        Kurztext über dem Produktraster
- *   seo_text         Ratgebertext unter dem Raster. Absätze durch eine
- *                    Leerzeile, Zwischenüberschriften als «## Überschrift»
- *   seo_faq          JSON: [{"q":"Frage?","a":"Antwort."}, …] (3–5 Einträge)
- *
- * TEXTREGELN (Betreiber-Vorgabe): keine Gesundheitsversprechen, keine
- * Drogenbezüge, keine Superlative ohne Beleg (UWG Art. 3 Abs. 1 lit. e).
- * Schweizer Schreibweise, «ss» statt «ß». Versandwerte kommen aus der
- * Shop-Konfiguration, nicht aus dem Text.
+ * Texte je Kategorie. Jeder Baustein kommt aus den Metadaten der Medusa-Kategorie, sonst
+ * aus `DEFAULTS`, sonst aus dem allgemeinen Rückfall.
+ * Schlüssel im Admin (alle freiwillig): seo_title (ohne Shopnamen), seo_description (bis
+ * etwa 155 Zeichen), seo_h1, seo_intro, seo_text (Absätze durch Leerzeile, Zwischentitel
+ * mit «## »), seo_faq (JSON: [{"q":"…","a":"…"}]).
+ * Regeln für die Texte: keine Gesundheitsversprechen, keine Drogenbezüge, keine
+ * Superlative ohne Beleg (UWG Art. 3 Abs. 1 lit. e). Versandwerte aus der Konfiguration,
+ * nie fest im Text.
  */
 
 import { MIN_AGE, SHIPPING } from "@/lib/config";
@@ -39,25 +23,23 @@ export interface CategorySection {
 }
 
 export interface CategoryContent {
-  /** Titel OHNE Shopnamen (das Layout hängt « | <Shop>» an). */
+  /** Ohne Shopnamen, den hängt das Layout an. */
   title: string;
   metaDescription: string;
   h1: string;
   intro: string;
   sections: CategorySection[];
   faqs: CategoryFaq[];
-  /** Linktext für Verweise auf diese Kategorie («Papers kaufen»). */
+  /** Linktext für Verweise («Papers kaufen»). */
   anchor: string;
 }
 
 type Defaults = Partial<CategoryContent>;
 
-/** «CHF 69» bzw. «CHF 4.50» — ganze Beträge ohne Rappen, normales Leerzeichen. */
+/** Ganze Beträge ohne Rappen: «CHF 69», sonst «CHF 4.50». */
 function franken(amount: number): string {
   return `CHF ${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 }
-
-/* ─── Bausteine, die in jeder FAQ vorkommen dürfen ─────────────────── */
 
 function shippingFaq(): CategoryFaq {
   return {
@@ -79,8 +61,6 @@ function ageFaq(): CategoryFaq {
     a: `Wir geben unsere Artikel nur an Personen ab ${MIN_AGE} Jahren ab.`,
   };
 }
-
-/* ─── Standardtexte je Kategorie-Handle ────────────────────────────── */
 
 function defaults(): Record<string, Defaults> {
   const frei = franken(SHIPPING.freeThreshold);
@@ -232,8 +212,6 @@ function defaults(): Record<string, Defaults> {
   };
 }
 
-/* ─── Allgemeiner Rückfall ─────────────────────────────────────────── */
-
 function generic(category: CategoryView): CategoryContent {
   const name = category.name;
   const frei = franken(SHIPPING.freeThreshold);
@@ -250,13 +228,10 @@ function generic(category: CategoryView): CategoryContent {
   };
 }
 
-/* ─── Medusa-Metadaten lesen ───────────────────────────────────────── */
-
 function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
-/** «## Überschrift» und Absätze (Leerzeile) werden zu Abschnitten. */
 export function parseSeoText(raw: string): CategorySection[] {
   const sections: CategorySection[] = [];
   let current: CategorySection = { paragraphs: [] };
@@ -275,7 +250,7 @@ export function parseSeoText(raw: string): CategorySection[] {
   return sections;
 }
 
-/** Ungültiges oder leeres JSON ergibt `undefined` — dann gilt der Standard. */
+/** Bei ungültigem JSON `undefined`, dann gilt der Standardtext. */
 export function parseSeoFaq(raw: unknown): CategoryFaq[] | undefined {
   let value = raw;
   if (typeof raw === "string") {
@@ -294,10 +269,6 @@ export function parseSeoFaq(raw: unknown): CategoryFaq[] | undefined {
   return faqs.length ? faqs : undefined;
 }
 
-/**
- * Die Inhalte einer Kategorie: Admin-Metadaten vor Standardtext vor
- * Rückfall, Baustein für Baustein.
- */
 export function categoryContent(category: CategoryView): CategoryContent {
   const base = generic(category);
   const known = defaults()[category.handle] ?? {};
@@ -317,7 +288,6 @@ export function categoryContent(category: CategoryView): CategoryContent {
   };
 }
 
-/** Linktext für Verweise auf eine Kategorie («Papers kaufen»). */
 export function categoryAnchor(category: CategoryView): string {
   return defaults()[category.handle]?.anchor ?? `${category.name} kaufen`;
 }

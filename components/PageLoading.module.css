@@ -1,6 +1,5 @@
 .wrap {
-  /* Genug reservierte Höhe, dass die Fusszeile nicht in die Seitenmitte
-     springt und beim Eintreffen des Inhalts alles an Ort bleibt. */
+  /* Hält den Platz frei, damit die Fusszeile nicht springt. */
   min-height: 60dvh;
   display: flex;
   align-items: center;
@@ -8,10 +7,8 @@
   padding-block: var(--s-8);
 }
 
-/* Erscheint erst nach --loader-delay — Begründung in app/tokens.css. Getrennt
-   von der Sprite-Animation im Kind: reduced-motion hält dort die Bilder an,
-   das Erscheinen hier bleibt (die globale reduced-motion-Regel kürzt die
-   Rampe auf 0.01 ms — dann steht der Joint nach der Wartezeit einfach da). */
+/* Erst nach --loader-delay. Getrennt von der Sprite-Animation im Kind, die
+   reduced-motion anhält. */
 .reveal {
   display: flex;
   flex-direction: column;

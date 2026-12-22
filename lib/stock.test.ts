@@ -50,7 +50,7 @@ describe("Bestand und Menge", () => {
     expect(clampToStock(50, 7)).toBe(7);
     expect(clampToStock(5, 7)).toBe(5);
     expect(clampToStock(50, null)).toBe(50);
-    // Bestand 0: Menge bleibt mindestens 1 (der Knopf ist ohnehin gesperrt).
+    // Der Knopf ist dann ohnehin gesperrt.
     expect(clampToStock(5, 0)).toBe(1);
   });
 

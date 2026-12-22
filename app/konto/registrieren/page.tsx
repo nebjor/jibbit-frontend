@@ -18,12 +18,11 @@ export default async function RegistrierenPage({
   searchParams: Promise<{ next?: string }>
 }) {
   const params = await searchParams
-  // Nur relative Ziele weiterreichen — die Action prüft es noch einmal.
+  // Die Action prüft nochmals.
   const next = isSafeNextPath(params.next) ? params.next : undefined
 
   if (await readSessionToken()) redirect(next ?? "/konto")
 
-  // Aus der Kasse hergeschickt? Dann ist das kein Umweg, sondern der Weg.
   const ausDerKasse = next?.startsWith("/checkout") === true
 
   return (

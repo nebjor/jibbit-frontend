@@ -4,11 +4,7 @@ import { EMPTY_CART } from "./types";
 import { lineTotal as localLineTotal } from "@/lib/pricing";
 import type { CartLine } from "@/lib/types";
 
-/**
- * A cart of 24 x RAW Classic. Medusa applied the 24+ quantity break: unit 1.40,
- * line total 33.60. The numbers are the ones a live Medusa 2.13.6 returned for
- * exactly this basket.
- */
+/** 24 x RAW Classic zur Stufe ab 24, mit den Werten eines echten Medusa 2.13.6. */
 function medusaCart(over: Partial<MedusaCartLike> = {}): MedusaCartLike {
   return {
     id: "cart_1",
@@ -56,16 +52,8 @@ describe("toCartState", () => {
   });
 
   /**
-   * ══ THE REGRESSION THIS PROJECT ALREADY HAD ONCE ═══════════════════════
-   *
-   * The old cart recomputed line totals client-side from tier data copied onto
-   * the line. When a line carried no tiers — which is what the product LISTING
-   * hands over, since `/store/products` prices everything at quantity 1 — that
-   * computation produced 24 x 2.50 = CHF 60.00 for a basket Medusa charges
-   * CHF 33.60 for.
-   *
-   * The adapter must report Medusa's number, whatever the storefront would
-   * have computed on its own.
+   * Selbst gerechnet ergäben sich 24 x 2.50 = CHF 60.00 statt CHF 33.60, sobald die
+   * Stufen fehlen. Es zählt nur Medusas Zahl.
    */
   it("reports Medusa's totals, not what the storefront would compute", () => {
     const clientSideLine: CartLine = {
@@ -73,29 +61,25 @@ describe("toCartState", () => {
       productHandle: "raw-classic-king-size-slim",
       title: "RAW Classic King Size Slim",
       variantTitle: "1 Heftchen",
-      price: 2.5, // the quantity-1 price, all a listing page ever knows
+      price: 2.5, // Preis ab 1 Stück, mehr kennt eine Liste nicht
       quantity: 24,
-      tiers: [], // no tiers loaded — the case that produced the bug
+      tiers: [], // Stufen nicht geladen
     };
-    // What the old client-side computation would have said:
+    // Selbst gerechnet:
     expect(localLineTotal(clientSideLine)).toBe(60);
 
-    // What Medusa actually charges, and therefore what the cart must show:
+    // Von Medusa verrechnet:
     const state = toCartState(medusaCart());
     expect(state.subtotal).toBe(33.6);
     expect(state.lines[0].lineTotal).toBe(33.6);
   });
 
-  /**
-   * Prices are maintained tax-inclusive for CHF, so `item_total` is the gross
-   * figure and `item_subtotal` the net one. Quoting the net figure would
-   * understate the price by the 8.1% VAT.
-   */
+  /** `item_subtotal` ist der Nettobetrag. */
   it("uses the gross item_total and never the net item_subtotal", () => {
     const state = toCartState({
       ...medusaCart(),
       item_total: 33.6,
-      // The net value Medusa reports alongside it; must not surface anywhere.
+      // Der Nettobetrag darf nirgends erscheinen.
       ...({ item_subtotal: 31.082331174838114 } as Partial<MedusaCartLike>),
     });
     expect(state.subtotal).toBe(33.6);
@@ -157,7 +141,7 @@ describe("toCartState", () => {
     expect(state.address).toMatchObject({
       firstName: "Max",
       postalCode: "8001",
-      // Lowercased, because that is what Medusa expects on the way back in.
+      // Medusa erwartet Kleinbuchstaben.
       countryCode: "ch",
     });
   });
@@ -174,7 +158,7 @@ describe("toCartState", () => {
       toCartState(medusaCart({ shipping_methods: [{ id: "sm", data: { pickup: true } }] })).pickup,
     ).toBe(true);
     expect(toCartState(medusaCart({ metadata: { pickup: true } })).pickup).toBe(true);
-    // Eine Versandmethode ohne Marker schlägt ein veraltetes Metadatum.
+    // Eine Lieferart ohne Marker schlägt veraltete Metadaten.
     expect(
       toCartState(
         medusaCart({ shipping_methods: [{ id: "sm", data: {} }], metadata: { pickup: true } }),
@@ -202,7 +186,7 @@ describe("toCartLineView — GTIN der Position", () => {
         variant: { ean: "8 595134 501285", upc: null, barcode: "LAGER-7" },
       }).gtin,
     ).toBe("8595134501285");
-    // `barcode` darf ein hauseigener Lagercode sein — der fällt durch.
+    // Hauseigener Lagercode.
     expect(
       toCartLineView({ ...item, variant: { barcode: "LAGER-7" } }).gtin,
     ).toBeUndefined();

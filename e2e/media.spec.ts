@@ -2,14 +2,8 @@ import { test, expect } from "./fixtures";
 import { SPECIAL_IMAGE_NAMES } from "./mock-backend/catalog.mjs";
 
 /**
- * Bilder, deren Dateiname aus dem Admin stammt: Leerzeichen, Klammern, Komma,
- * Umlaut. Der Bildproxy lehnte solche Namen früher ab, und die Storefront gab
- * die Bilder deshalb mit der Backend-Adresse aus — an Proxy und Optimierung
- * vorbei, und mit einem Host in Seite, Sitemap, JSON-LD und Feed, der beim
- * Wechsel der API-Adresse ins Leere zeigt.
- *
- * Zwei Produkte des Testkatalogs tragen solche Namen
- * (e2e/mock-backend/catalog.mjs, SPECIAL_IMAGE_NAMES).
+ * Bilder mit Leerzeichen, Klammern, Komma und Umlauten im Namen, wie sie aus dem Admin
+ * kommen (e2e/mock-backend/catalog.mjs, SPECIAL_IMAGE_NAMES).
  */
 
 const HOST = "127.0.0.1";
@@ -27,9 +21,8 @@ const SPACES = {
 };
 
 /**
- * Die Backend-Adresse des Testlaufs — sie darf in keiner Ausgabe stehen.
- * Erkannt an Medusas `/static/`; `/_next/static/` sind die eigenen Dateien
- * der Storefront und nicht gemeint.
+ * Die Adresse des Backends darf in keiner Ausgabe stehen. Erkannt an Medusas `/static/`,
+ * nicht an `/_next/static/`.
  */
 const BACKEND = new RegExp(
   `127\\.0\\.0\\.1:${process.env.E2E_BACKEND_PORT ?? 9100}|(?<!/_next)/static/`,
@@ -78,11 +71,8 @@ test.describe("Bildproxy: Dateinamen mit Leerzeichen und Klammern", () => {
       );
       expect(new URL(src).searchParams.get("url")).toBe(image.path);
 
-      // Überall, wo eine Adresse GELADEN oder von einem Crawler GELESEN wird:
-      // Bilder, Preloads, Open Graph, JSON-LD. Der ganze Quelltext lässt sich
-      // so nicht prüfen — im RSC-Payload steht die Produktansicht samt der
-      // Medusa-URL als Eigenschaft für die Client-Komponenten (AddToCart,
-      // TierGallery). Das ist ein Schlüssel, keine Adresse, die jemand abruft.
+      // Nur Stellen, an denen eine Adresse geladen oder von Crawlern gelesen wird. Im
+      // RSC-Payload steht die Medusa-Adresse als Schlüssel für Client-Komponenten.
       const emitted = await page.evaluate(() => [
         ...[...document.querySelectorAll("img, source")].flatMap((el) => [
           el.getAttribute("src") ?? "",
@@ -105,9 +95,8 @@ test.describe("Bildproxy: Dateinamen mit Leerzeichen und Klammern", () => {
   }
 
   /**
-   * Fehlt im Standalone-Bundle die native Bibliothek von `sharp`, liefert Next
-   * das Original aus — mit Status 200 und `image/png`, der Test oben bliebe
-   * grün. WebP gibt es nur, wenn wirklich umgerechnet wurde.
+   * Fehlt im Standalone-Bundle die Bibliothek von `sharp`, liefert Next still das
+   * Original mit Status 200.
    */
   test("Der Bildoptimizer rechnet wirklich um (WebP statt Original)", async ({ request }) => {
     test.skip(
@@ -147,17 +136,16 @@ test.describe("Bildproxy: Dateinamen mit Leerzeichen und Klammern", () => {
   });
 
   /**
-   * Die Gegenprobe am laufenden Server: hier sieht man, was Next selbst aus
-   * einer solchen Adresse macht, bevor die Route sie überhaupt bekommt.
-   * `/health` gibt es beim nachgestellten Backend wirklich — käme ein
-   * Pfadwechsel durch, wäre die Antwort kein 404.
+   * Am laufenden Server, weil Next solche Adressen schon vor der Route verändert.
+   * `/health` gibt es im Mock-Backend wirklich: käme ein Pfadwechsel durch, wäre die
+   * Antwort kein 404.
    */
   for (const path of [
     `/media/${HOST}/..%2Fhealth`,
     `/media/${HOST}/%2e%2e/health`,
     `/media/${HOST}/%2e%2e%2fhealth`,
     `/media/${HOST}/%252e%252e%252fhealth`,
-    // Doppelt kodiert, aber harmlos gemeint: kein zweiter Weg zum selben Bild.
+    // Doppelt kodiert: kein zweiter Weg zum selben Bild.
     `/media/${HOST}/ocb-heftchen%252Epng`,
     `/media/${HOST}/1789907393708-%255B6%255D%2520PURIZE%2520White%252C%252050er%2520Pack.png`,
     `/media/${HOST}/a%2F..%2F..%2Fhealth`,

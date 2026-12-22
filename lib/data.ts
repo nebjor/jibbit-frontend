@@ -1,25 +1,9 @@
 /**
- * DATA LAYER — the only place components get products/categories from.
- *
- * Every function tries the Medusa backend via the SDK. Outside production
- * (dev, test) an unreachable backend falls back to the mock catalog. In
- * production it never does: products throw `CatalogUnavailableError` (the
- * segment's error boundary shows an honest error state), categories degrade
- * to an empty list so the header still renders.
- *
- * Rule for callers: never import `mock-catalog` or `medusa` directly from a
- * component. Import from here.
- *
- * MULTI-TENANT: every exported function below resolves its own tenant via
- * `getTenantContext()` and gets that tenant's SDK client via
- * `getSdkForTenant()` — component call sites (`getCategories()`,
- * `getProducts()`, ...) are unchanged and stay tenant-agnostic on purpose.
- * The two module-level caches here (`regionIdPromises`, `warnedFor`) are
- * `Map`s keyed by tenant id, not bare variables — a bare `let regionIdPromise`
- * shared across all tenants (which is what this file used to have) would mean
- * tenant A's first request could pin tenant B's region id for the rest of the
- * process. Keep that in mind before "simplifying" either cache back to a
- * single slot.
+ * Einzige Stelle, die Komponenten Katalogdaten liefert.
+ * In Dev und Test ersetzt der Beispielkatalog ein fehlendes Backend. In Produktion nie:
+ * Produkte werfen `CatalogUnavailableError`, Kategorien werden zur leeren Liste.
+ * Die Zwischenspeicher sind nach Mandant getrennt. Ein gemeinsamer Wert gäbe einem
+ * Mandanten die Region eines anderen.
  */
 
 import "server-only";
@@ -36,19 +20,9 @@ import { parseAktionen, type Aktion } from "./aktionen";
 import type Medusa from "@medusajs/js-sdk";
 
 /**
- * KATALOG-CACHE (Core Web Vitals / TTFB)
- *
- * Alle Seiten sind wegen `headers()` (Mandantenauflösung) und Cookies
- * (Warenkorb) dynamisch und können nicht ISR-statisch sein. Ohne Cache lief
- * aber jede Anfrage durch mehrere Backend-Roundtrips (Region, Kategorien,
- * Produktliste seitenweise, Preisstaffeln) — der Hauptanteil der ~550 ms
- * TTFB. Die Katalogabfragen laufen deshalb durch den Next-Datencache
- * (`unstable_cache`): höchstens CATALOG_REVALIDATE_SECONDS alt, pro Mandant
- * getrennt (Schlüssel enthält die Tenant-ID), Tag `catalog` für gezieltes
- * `revalidateTag`. Fehler (Exceptions) werden NICHT gecacht.
- *
- * Nur in Produktion: in Dev/Test soll eine Backend-Änderung sofort sichtbar
- * sein, und `unstable_cache` braucht dort die Next-Laufzeit.
+ * Die Seiten sind wegen `headers()` und Cookies immer dynamisch, darum liegen die
+ * Katalogabfragen im Datencache von Next (je Mandant, Tag `catalog`). Fehler werden
+ * nicht gecacht. Nur in Produktion: `unstable_cache` braucht die Next-Laufzeit.
  */
 export const CATALOG_REVALIDATE_SECONDS = 60;
 
@@ -67,18 +41,15 @@ export class CatalogUnavailableError extends Error {
   }
 }
 
-/** The mock catalog is a dev/test aid only — never shown to real customers. */
 function mockAllowed(): boolean {
   return process.env.NODE_ENV !== "production";
 }
 
-/** The mock value outside production; otherwise throws so the page can say so. */
 function mockOrThrow<T>(mock: T, where: string): T {
   if (mockAllowed()) return mock;
   throw new CatalogUnavailableError(where);
 }
 
-/** Per-tenant, so the build/runtime log shows the fallback once per tenant, not once ever. */
 const warnedFor = new Set<string>();
 function warnFallback(tenant: TenantConfig, where: string, err: unknown) {
   const msg = err instanceof Error ? err.message : String(err);
@@ -92,11 +63,7 @@ function warnFallback(tenant: TenantConfig, where: string, err: unknown) {
   }
 }
 
-/**
- * The region determines currency and pricing. Resolved lazily and cached per
- * tenant — but only once found; a miss is retried on the next request.
- * Keyed by tenant id — see module doc comment.
- */
+/** Nur Treffer bleiben im Cache, ein Fehlschlag wird bei der nächsten Anfrage wiederholt. */
 const regionIdPromises = new Map<string, Promise<string | undefined>>();
 
 async function getRegionId(tenant: TenantConfig, sdk: Medusa): Promise<string | undefined> {
@@ -127,29 +94,17 @@ async function getRegionId(tenant: TenantConfig, sdk: Medusa): Promise<string | 
 }
 
 /**
- * The current tenant's region id — the same per-tenant cached lookup the
- * product functions use.
- *
- * Exported for the cart layer (`lib/cart/server.ts`): creating a Medusa cart
- * needs a region, and a SECOND region cache keyed by nothing would reintroduce
- * exactly the cross-tenant leak this module's header warns about. One cache,
- * one place.
+ * Auch für den Warenkorb: eine zweite Regionsabfrage mit eigenem Cache soll es nicht
+ * geben.
  */
 export async function getCurrentRegionId(): Promise<string | undefined> {
   const tenant = await getTenantContext();
   return getRegionId(tenant, getSdkForTenant(tenant));
 }
 
-// ---------------------------------------------------------------------------
-// Categories
-// ---------------------------------------------------------------------------
-
 /**
- * Categories straight from the backend, or `null` when it is unreachable.
- *
- * Kept separate from `getCategories` because the mock catalogue's ids are not
- * real Medusa ids — passing one back to the API as a filter would silently
- * return nothing. Callers that need a *real* id must use this.
+ * `null`, wenn das Backend fehlt. Getrennt von `getCategories`, weil die IDs des
+ * Beispielkatalogs keine Medusa-IDs sind und als Filter still nichts fänden.
  */
 async function fetchBackendCategories(
   tenant: TenantConfig,
@@ -163,9 +118,8 @@ async function fetchBackendCategories(
       limit: 200,
     });
     if (!product_categories?.length) return null;
-    // Inaktive Kategorien (z. B. das in «Filter & Tips» aufgegangene «Filter»)
-    // gehören nicht in Navigation und Sitemap. Die Store-API filtert schon
-    // selbst; das hier hält es auch dann ein, wenn sie es einmal nicht tut.
+    // Die Store-API filtert inaktive Kategorien schon selbst; das hier ist die
+    // Absicherung.
     const aktiv = product_categories.filter(
       (c) => (c as { is_active?: boolean }).is_active !== false,
     );
@@ -181,9 +135,8 @@ export async function getCategories(): Promise<CategoryView[]> {
 }
 
 /**
- * Wie `getCategories`, aber für einen BEREITS aufgelösten Mandanten — ohne
- * `headers()`. Für Aufrufer in einem Cache-Scope (`unstable_cache`), in dem
- * Request-APIs nicht erlaubt sind; siehe app/merchant-feed.tsv/route.ts.
+ * Für einen bereits aufgelösten Mandanten: in `unstable_cache` ist `headers()` nicht
+ * erlaubt.
  */
 export async function getCategoriesForTenant(
   tenant: TenantConfig,
@@ -203,43 +156,20 @@ export async function getCategory(
   return all.find((c) => c.handle === handle);
 }
 
-// ---------------------------------------------------------------------------
-// Products
-// ---------------------------------------------------------------------------
-
 /**
- * Feldliste fuer die Store-API.
- *
- * ⚠️ `inventory_quantity`, `manage_inventory` und `allow_backorder` MUESSEN
- * hier ausdruecklich stehen. Medusa v2 liefert sie sonst nicht mit, und
- * `toVariantView()` in lib/adapters.ts entscheidet genau daran, ob ein Artikel
- * vorraetig ist:
- *
- *     inStock = manage_inventory === false
- *            || allow_backorder === true
- *            || (inventory_quantity ?? 0) > 0
- *
- * Fehlen die Felder, sind alle drei Bedingungen falsch beziehungsweise
- * `undefined ?? 0`, und der Shop zeigt JEDEN Artikel als «ausverkauft» — auch
- * wenn im Admin tausend Stueck liegen. Der Fehler ist still: keine Warnung,
- * keine Fehlermeldung, nur ein Laden ohne Ware.
- *
- * `+` haengt ein Feld an die Standardauswahl an, `*` expandiert eine Relation.
+ * ⚠️ `inventory_quantity`, `manage_inventory` und `allow_backorder` müssen hier stehen.
+ * Medusa liefert sie sonst nicht mit, und der Shop zeigt still JEDEN Artikel als
+ * ausverkauft (`toVariantView` in lib/adapters.ts).
+ * `+` ergänzt ein Feld, `*` lädt eine Relation mit.
  */
 export const PRODUCT_FIELDS =
   "*variants.calculated_price,*images,*categories,*tags,+metadata," +
-  // Optionsname («Grösse») für die Variantenwahl der Produktseite.
   "*options,*variants.options," +
   "+variants.inventory_quantity,+variants.manage_inventory," +
-  // `thumbnail` je Variante: Bildzuordnung «Display -> Box, Heftchen ->
-  // Einzelstück» auf der Produktseite. Fehlt das Feld in der Antwort, zeigt
-  // jede Variante still das erste Produktbild — kein Fehler, nur wieder das
-  // alte Verhalten.
+  // Bild je Variante; fehlt das Feld, zeigt still jede Variante das erste Produktbild.
   "+variants.allow_backorder,+variants.thumbnail," +
-  // GTIN je Variante fürs Produkt-Schema (lib/adapters.ts `toGtin`). Die drei
-  // Felder stecken heute schon in `*variants`; sie stehen trotzdem hier,
-  // damit die Nummern nicht still aus dem Schema verschwinden, wenn jemand
-  // die Standardauswahl einmal enger fasst.
+  // Steckt schon in `*variants`, steht aber hier, damit die GTINs bei einer engeren
+  // Auswahl nicht still verschwinden.
   "+variants.ean,+variants.upc,+variants.barcode";
 
 export async function getProducts(opts?: {
@@ -250,10 +180,8 @@ export async function getProducts(opts?: {
 }
 
 /**
- * Wie `getProducts`, aber für einen BEREITS aufgelösten Mandanten — ohne
- * `headers()`. Für Aufrufer in einem Cache-Scope (`unstable_cache`), in dem
- * Request-APIs nicht erlaubt sind; siehe app/merchant-feed.tsv/route.ts.
- * Das Mandantenobjekt kommt von `getTenantContext()` AUSSERHALB des Scopes.
+ * Für einen bereits aufgelösten Mandanten: in `unstable_cache` ist `headers()` nicht
+ * erlaubt.
  */
 export function getProductsForTenant(
   tenant: TenantConfig,
@@ -288,10 +216,8 @@ async function fetchProductsForTenant(
   if (!regionId) return mockOrThrow(filterMock(MOCK_PRODUCTS), "regions");
 
   try {
-    // `opts.category` is our internal handle, not a Medusa category id, so it
-    // cannot be passed to the API directly. Resolve the real id first and
-    // filter server-side — otherwise `limit` would be applied before the
-    // category filter and silently drop matching products.
+    // Zuerst die echte Kategorie-ID: `limit` griffe sonst vor dem Kategoriefilter und
+    // verschluckte Produkte.
     let categoryId: string | undefined;
     if (opts?.category) {
       const backendCategories = await fetchBackendCategories(tenant, sdk);
@@ -311,8 +237,7 @@ async function fetchProductsForTenant(
       : await listAllProducts(tenant, sdk, query);
     if (!products.length) return mockAllowed() ? filterMock(MOCK_PRODUCTS) : [];
 
-    // Cards show the best quantity tier ("ab 24 Stk. 1.40/Stk."), so the
-    // listing needs the tiers too.
+    // Die Kacheln zeigen den besten Staffelpreis.
     const tiers = await fetchPriceTiers(
       tenant,
       sdk,
@@ -320,7 +245,7 @@ async function fetchProductsForTenant(
       regionId,
     );
     const views = products.map((p) => toProductView(p, tiers));
-    // Belt and braces: if the id lookup failed we still narrow client-side.
+    // Absicherung, falls die Kategorie-ID nicht zu finden war.
     return opts?.category && !categoryId
       ? views.filter((p) => p.categoryHandle === opts.category)
       : views;
@@ -331,16 +256,9 @@ async function fetchProductsForTenant(
 }
 
 /**
- * ALLE Produkte, seitenweise.
- *
- * Die Store-API liefert höchstens eine Seite je Anfrage. Wer ohne `limit`
- * fragt (Katalog, Sitemap, Merchant-Feed), will das ganze Sortiment — die
- * frühere feste Obergrenze von 100 hätte das 101. Produkt still aus Sitemap
- * und Feed fallen lassen, ohne Fehler und ohne Warnung.
- *
- * Abbruch über `count` der Antwort, ersatzweise über eine nicht volle Seite.
- * `PRODUCT_MAX_PAGES` ist nur die Notbremse gegen ein Backend, das endlos
- * volle Seiten liefert; wird sie erreicht, steht das im Log.
+ * Alle Produkte, seitenweise, damit Sitemap und Feed vollständig sind.
+ * `PRODUCT_MAX_PAGES` ist die Notbremse gegen ein Backend, das endlos volle Seiten
+ * liefert.
  */
 const PRODUCT_PAGE_SIZE = 100;
 const PRODUCT_MAX_PAGES = 100;
@@ -379,20 +297,9 @@ async function listAllProducts(
 }
 
 /**
- * Quantity breaks for the given variants.
- *
- * A separate request on purpose: `/store/products` always prices at quantity 1
- * (`api/store/products/helpers.js` hard-codes `quantity: 1`, and the query
- * validator has no quantity parameter at all), so the full staggering cannot
- * come from the product call. `/store/price-tiers` is a custom route in this
- * project's backend; see `backend/src/api/store/price-tiers/route.ts`.
- *
- * Failure is not fatal. An older backend without the route simply yields no
- * tiers, and the product page renders without a price table — same as any
- * product that has a single flat price.
- *
- * The route rejects more than 50 variants per request (`MAX_VARIANTS`), so a
- * full listing is fetched in parallel batches.
+ * Staffelpreise. Eigene Anfrage, weil `/store/products` immer für Menge 1 rechnet; die
+ * Route liegt im Backend unter `api/store/price-tiers` und nimmt höchstens 50 Varianten.
+ * Ohne die Route gibt es keine Preistabelle, aber keinen Fehler.
  */
 const PRICE_TIERS_MAX_VARIANTS = 50;
 
@@ -495,12 +402,7 @@ async function fetchProduct(
   return toProductView(found, tiers);
 }
 
-/**
- * Same-category suggestions for the PDP, excluding the product itself.
- *
- * Fetches `limit + 1` so that removing the current product still leaves enough
- * suggestions — without pulling the full catalogue on every product page.
- */
+/** Holt eines mehr, weil das Produkt selbst herausfällt. */
 export async function getRelatedProducts(
   product: ProductView,
   limit = 4,
@@ -512,25 +414,12 @@ export async function getRelatedProducts(
   return all.filter((p) => p.handle !== product.handle).slice(0, limit);
 }
 
-// ---------------------------------------------------------------------------
-// Aktionen
-// ---------------------------------------------------------------------------
-
-/** So lange darf eine Aktions-Antwort alt sein (Next-Datencache). */
 const AKTIONEN_REVALIDATE_SECONDS = 60;
 
 /**
- * Laufende automatische Aktionen für den Aktionsbanner.
- *
- * `GET /store/aktionen` ist eine eigene Route des Backends
- * (backend/src/api/store/aktionen/route.ts); wie jede Store-Route verlangt sie
- * den Publishable-Key, den der SDK-Client des Mandanten mitschickt. Die
- * Antwort wird 60 s im Next-Datencache gehalten.
- *
- * Fällt NIE aus: ein älteres Backend ohne die Route, ein Netzfehler oder eine
- * unbrauchbare Antwort ergeben eine leere Liste — also keinen Banner. Der
- * Mock-Katalog kennt keine Aktionen und springt hier bewusst nicht ein: eine
- * erfundene Aktion wäre schlimmer als keine.
+ * Laufende Aktionen für den Banner, aus der eigenen Backend-Route `/store/aktionen`.
+ * Fällt nie aus: jeder Fehler ergibt eine leere Liste, auch der Beispielkatalog erfindet
+ * keine Aktion.
  */
 export async function getAktionen(): Promise<Aktion[]> {
   try {

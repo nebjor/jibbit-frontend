@@ -1,13 +1,7 @@
-/**
- * Kundenservice-Inhalte: Footer-Navigation und Erreichbarkeit. Statisch im
- * Repo wie alle Service- und Rechtsseiten; admin-pflegbar wäre ein eigener
- * Folgeschritt.
- */
-
 export type FooterLink = { href: string; label: string };
 export type FooterGroup = { title: string; links: readonly FooterLink[] };
 
-/** Die Spalten des Footers, in Anzeigereihenfolge. */
+/** In Anzeigereihenfolge. */
 export const FOOTER_GROUPS: readonly FooterGroup[] = [
   {
     title: "Kundenservice",
@@ -39,7 +33,6 @@ export const FOOTER_GROUPS: readonly FooterGroup[] = [
   },
 ] as const;
 
-/** Erreichbarkeit, Wortlaut wie bei Schweizer Mitbewerbern üblich. */
 export const SUPPORT = {
   hours: "Mo–Fr, 9–17 Uhr",
   replyTime: "in der Regel innerhalb eines Werktags",

@@ -9,18 +9,9 @@ import { EMAIL_MAX, MELDUNG_ERFOLG, MELDUNG_ZU_OFT, WUNSCH_MAX, darfSenden } fro
 import styles from "./ProduktWunsch.module.css"
 
 /**
- * «Fehlt etwas, was du suchst?» — eine Zeile über den Produkten jeder Liste
- * (Startseite, Kategorie, Suche). Zugeklappt bewusst niedrig, damit die Ware
- * im ersten Bildschirm bleibt; «Schreib uns» klappt darunter das Formular auf.
- * Nach dem Versand bleibt nur der Dank stehen.
- *
- * Der Wunsch geht per Server Action ans Backend (lib/produktwunsch/actions.ts).
- * Kontext (Kategorie oder Suchbegriff, Seitenadresse) fährt unsichtbar mit.
- *
- * Schutz: ein Honigtopf-Feld (`website`, für Menschen unsichtbar), im Browser
- * ein Versand pro Minute, im Backend ein Limit pro Adresse. Der Browser-Zähler
- * liegt in localStorage und ist nur Komfort; fehlt der Speicher, gilt allein
- * das Backend.
+ * Schutz vor Missbrauch: ein für Menschen unsichtbares Feld (`website`) und ein Versand
+ * pro Minute im Browser. Der Zähler dort ist nur Komfort, verbindlich ist das Limit im
+ * Backend.
  */
 
 const TITEL = "Fehlt etwas, was du suchst?"
@@ -40,7 +31,6 @@ function versandMerken() {
   try {
     window.localStorage.setItem(SPEICHER_KEY, String(Date.now()))
   } catch {
-    // Kein Speicher: das Backend begrenzt trotzdem.
   }
 }
 
@@ -54,17 +44,16 @@ function Absenden() {
 }
 
 interface Props {
-  /** Name der angezeigten Kategorie, falls die Liste eine Kategorie ist. */
+  /** Falls die Liste eine Kategorie ist. */
   kategorie?: string
-  /** Suchbegriff, falls die Liste ein Suchergebnis ist. */
+  /** Falls die Liste ein Suchergebnis ist. */
   suche?: string
 }
 
 export function ProduktWunsch({ kategorie, suche }: Props) {
   const [wunsch, setWunsch] = useState("")
   const [email, setEmail] = useState("")
-  // Erfolg: den Zeitpunkt für die Minutenbremse merken. Bei einem Fehler —
-  // und beim Zuklappen — bleibt der Text stehen.
+  // Zeitpunkt für die Minutenbremse merken. Bei einem Fehler bleibt der Text stehen.
   const [state, formAction] = useActionState(async (prev: WunschState, formData: FormData) => {
     const ergebnis = await produktwunschSenden(prev, formData)
     if (ergebnis.ok === true) versandMerken()
@@ -80,8 +69,7 @@ export function ProduktWunsch({ kategorie, suche }: Props) {
   const fehler = state.fieldErrors ?? {}
   const meldung = zuOft ? MELDUNG_ZU_OFT : state.message
 
-  // Aufgeklappt: Fokus ins erste Feld, das ganze Formular ins Bild. Fertig: Formular und Knopf sind weg,
-  // der Fokus geht auf den Dank statt ins Leere.
+  // Fertig: Formular und Knopf sind weg, der Fokus geht auf den Dank statt ins Leere.
   useEffect(() => {
     if (!offen) return
     emailFeld.current?.focus()
@@ -176,7 +164,6 @@ export function ProduktWunsch({ kategorie, suche }: Props) {
                 ) : null}
               </div>
 
-              {/* Honigtopf: für Menschen unsichtbar und nicht erreichbar. */}
               <div className={styles.honig} aria-hidden="true">
                 <label htmlFor="produktwunsch-website">Website</label>
                 <input id="produktwunsch-website" name="website" type="text" tabIndex={-1} autoComplete="off" />

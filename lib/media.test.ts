@@ -8,13 +8,8 @@ import {
 } from "./media";
 
 /**
- * DATEINAMEN AUS DEM ADMIN, wie sie am 29.09.2026 auf test.jibbit.ch standen —
- * in genau der Form, in der Medusa sie speichert (Leerzeichen kodiert,
- * Klammern und Komma nicht). Bis dahin lehnte der Proxy sie ab, und die
- * Bilder wurden mit `https://api-test.jibbit.ch/static/…` ausgegeben.
- *
- * Links die gespeicherte URL, in der Mitte der Schlüssel im Klartext, rechts
- * das, was in den Pfad der Storefront gehört.
+ * Dateinamen, wie Medusa sie speichert: Leerzeichen kodiert, Klammern und Komma nicht.
+ * Spalten: gespeicherte Adresse, Schlüssel im Klartext, Pfad im Shop.
  */
 const AUS_DEM_ADMIN: Array<[stored: string, key: string, encoded: string]> = [
   [
@@ -32,8 +27,8 @@ const AUS_DEM_ADMIN: Array<[stored: string, key: string, encoded: string]> = [
     "1789907393708-[6] PURIZE White, 50er Pack.avif",
     "1789907393708-%5B6%5D%20PURIZE%20White%2C%2050er%20Pack.avif",
   ],
-  // Falsch dekodierter Umlaut («hellgrÃ¼n»): so heisst die Datei auf der
-  // Platte wirklich, also muss genau das wieder herauskommen.
+  // Falsch dekodierter Umlaut: so heisst die Datei wirklich, also muss genau das wieder
+  // herauskommen.
   [
     "1788862813721-silikondose-hellgr%C3%83%C2%BCn.jpg",
     "1788862813721-silikondose-hellgrÃ¼n.jpg",
@@ -62,10 +57,10 @@ describe("Dateinamen mit Leerzeichen, Klammern und Umlauten", () => {
     });
   });
 
-  /** Roh (wie im Dateisystem) und kodiert (wie in der Datenbank): ein Ergebnis. */
+  /** Roh wie auf der Platte und kodiert wie in der Datenbank. */
   it.each(AUS_DEM_ADMIN)("roh wie kodiert: %s", (stored, key, encoded) => {
-    // `?` und `#` trennen in einer rohen URL Query und Fragment ab — ein roher
-    // Name mit diesen Zeichen ist keine URL mehr und hier nicht gemeint.
+    // Trennen in einer rohen Adresse Query und Fragment ab, sind hier also nicht
+    // gemeint.
     if (/[?#]/.test(key)) return;
 
     expect(toMediaSrc(`http://medusa:9000/static/${key}`, "test.jibbit.ch").src).toBe(
@@ -73,22 +68,14 @@ describe("Dateinamen mit Leerzeichen, Klammern und Umlauten", () => {
     );
   });
 
-  /**
-   * GENAU EINMAL: was herauskommt, ist ein Fixpunkt. Läuft eine bereits
-   * umgeschriebene Adresse noch einmal durch dieselbe Kette, ändert sich
-   * nichts mehr — kein `%2520`.
-   */
+  /** Nochmals durch dieselbe Kette ändert sich nichts mehr, kein `%2520`. */
   it.each(AUS_DEM_ADMIN)("kodiert nicht doppelt: %s", (_stored, key, encoded) => {
     expect(toMediaKey(`/static/${encoded}`)).toBe(key);
     expect(encodeMediaKey(toMediaKey(`/static/${encoded}`)!)).toBe(encoded);
     expect(encoded).not.toMatch(/%25[0-9A-Fa-f]{2}/);
   });
 
-  /**
-   * Hin und zurück über die Route. Next dekodiert die Parameter selbst, genau
-   * einmal — `parseMediaPath` bekommt also den Klartext und dekodiert NICHT
-   * noch einmal.
-   */
+  /** Next dekodiert die Parameter schon, `parseMediaPath` darf es NICHT nochmals tun. */
   it.each(AUS_DEM_ADMIN)("parseMediaPath liest zurück: %s", (_stored, key, encoded) => {
     const fromNext = decodeURIComponent(encoded);
     expect(fromNext).toBe(key);
@@ -98,11 +85,7 @@ describe("Dateinamen mit Leerzeichen, Klammern und Umlauten", () => {
     });
   });
 
-  /**
-   * Steht nach dem Dekodieren durch Next noch eine Prozentfolge da, war die
-   * Adresse doppelt kodiert (`/media/h/Name%2520…`). Das ergibt keinen
-   * zweiten Weg zum selben Bild, sondern nichts.
-   */
+  /** Doppelt kodiert: kein zweiter Weg zum selben Bild. */
   it("parseMediaPath dekodiert kein zweites Mal", () => {
     expect(parseMediaPath(["test.jibbit.ch", "1755-Name%20(1).webp"])).toBeNull();
     expect(parseMediaPath(["test.jibbit.ch", "1755-Name%2Ewebp"])).toBeNull();
@@ -128,9 +111,8 @@ describe("Dateinamen mit Leerzeichen, Klammern und Umlauten", () => {
 });
 
 /**
- * DIE ANGRIFFE. Jede Zeile einmal als gespeicherte URL (Ausgabeseite) und
- * einmal als Routenparameter (Eingabeseite, kodiert wie dekodiert) — die
- * Eingabeseite ist die, die ein Fremder frei wählen kann.
+ * Jeder Angriff als gespeicherte Adresse und als Routenparameter. Letzteren kann ein
+ * Fremder frei wählen.
  */
 const ANGRIFFE: Array<[name: string, segments: string[]]> = [
   ["Pfadwechsel ..", ["..", "medusa-config.js"]],
@@ -179,7 +161,7 @@ describe("Angriffe bleiben draussen", () => {
     expect(parseMediaPath(["test.jibbit.ch", ...segments])).toBeNull();
   });
 
-  /** Der Regelfall: Next hat die Parameter einmal dekodiert. */
+  /** Der Regelfall: Next hat einmal dekodiert. */
   it.each(ANGRIFFE)("parseMediaPath, von Next dekodiert: %s", (_name, segments) => {
     const decoded = segments.map((s) => {
       try {
@@ -192,8 +174,7 @@ describe("Angriffe bleiben draussen", () => {
   });
 
   it("nimmt den Host nie aus dem Schlüssel", () => {
-    // Ein Schlüssel, der wie ein Host aussieht, bleibt ein Dateiname unter
-    // /static/ des Tenants — die Zieladresse steht nicht zur Wahl.
+    // Sieht aus wie ein Host, bleibt aber ein Dateiname unter /static/.
     expect(parseMediaPath(["test.jibbit.ch", "evil.example.ch", "foo.png"])).toEqual({
       host: "test.jibbit.ch",
       key: "evil.example.ch/foo.png",
@@ -222,12 +203,9 @@ describe("toMediaKey", () => {
   });
 
   /**
-   * DER FALL, DER IM BETRIEB EINTRITT und den ein Herkunftsvergleich falsch
-   * beantworten würde: Medusa bildet die gespeicherte URL aus
-   * MEDUSA_BACKEND_URL (auf der VPS `https://api-test.jibbit.ch`), die
-   * TenantConfig derselben Storefront nennt als Backend aber den internen
-   * Docker-Namen. Beide Angaben sind richtig und stimmen trotzdem nicht
-   * überein.
+   * Der Normalfall im Betrieb: Medusa speichert die öffentliche Adresse, die
+   * TenantConfig nennt den internen Docker-Namen. Ein Vergleich der Herkunft ginge
+   * schief.
    */
   it("greift auch, wenn die gespeicherte URL nicht der Tenant-Backend-URL entspricht", () => {
     expect(toMediaKey("https://api-test.jibbit.ch/static/1755-foo.webp")).toBe(
@@ -259,11 +237,7 @@ describe("toMediaKey", () => {
     expect(toMediaKey("https://x/static/")).toBeNull();
   });
 
-  /**
-   * Der local-Provider legt private Dateien im SELBEN Verzeichnis ab und
-   * kennzeichnet sie nur am Dateinamen. Ohne diese Regel wäre der Proxy ein
-   * Weg, sie ohne Anmeldung abzurufen.
-   */
+  /** Medusa legt private Dateien im SELBEN Verzeichnis ab, erkennbar nur am Namen. */
   it("lehnt private Uploads ab", () => {
     expect(toMediaKey("https://x/static/private-1755-export.csv")).toBeNull();
     expect(toMediaKey("https://x/static/a/private-1755-export.csv")).toBeNull();
@@ -298,9 +272,8 @@ describe("toMediaSrc", () => {
 
 describe("parseMediaPath", () => {
   /**
-   * Hin und zurück: was `toMediaSrc` erzeugt, muss `parseMediaPath` wieder
-   * auseinandernehmen können. Driften die beiden auseinander, liefert der
-   * Shop stillschweigend nur noch Platzhalter aus.
+   * Laufen `toMediaSrc` und `parseMediaPath` auseinander, zeigt der Shop still nur noch
+   * Platzhalter.
    */
   it("liest zurück, was toMediaSrc geschrieben hat", () => {
     const { src } = toMediaSrc(
@@ -338,14 +311,7 @@ describe("resolveImageContentType", () => {
     expect(resolveImageContentType("IMAGE/PNG", "1755-foo.png")).toBe("image/png");
   });
 
-  /**
-   * DER AUSFALL VOM 20.09.2026: Medusas express.static (send -> mime 1.6.0)
-   * kennt `.avif` nicht und meldet `application/octet-stream`. Der Proxy
-   * machte daraus 404, der Bildoptimizer 400, und alle im Admin hochgeladenen
-   * AVIF-Fotos standen im Shop als „Bild liess sich nicht laden".
-   * Gemessen: GET api-test.jibbit.ch/static/1789907161607-5053_ocb.avif
-   *   -> 200, Content-Type: application/octet-stream.
-   */
+  /** Medusas express.static kennt `.avif` nicht und meldet `application/octet-stream`. */
   it("erkennt AVIF an der Endung, wenn das Backend nur octet-stream meldet", () => {
     expect(
       resolveImageContentType("application/octet-stream", "1789907161607-5053_ocb.avif"),
@@ -365,11 +331,7 @@ describe("resolveImageContentType", () => {
     expect(resolveImageContentType("application/octet-stream", "ohne-endung")).toBeNull();
   });
 
-  /**
-   * Die Endung darf eine AUSDRÜCKLICHE Angabe nie überstimmen — sonst liesse
-   * sich eine HTML- oder SVG-Datei mit `.avif` im Namen durch den Proxy
-   * schieben.
-   */
+  /** Sonst käme eine HTML- oder SVG-Datei mit `.avif` im Namen durch. */
   it("überstimmt einen konkreten fremden Typ nicht", () => {
     expect(resolveImageContentType("text/html", "1755-foo.avif")).toBeNull();
     expect(resolveImageContentType("image/svg+xml", "1755-foo.png")).toBeNull();

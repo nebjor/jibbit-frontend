@@ -1,15 +1,8 @@
 "use server";
 
 /**
- * The four cart mutations, as Server Actions.
- *
- * This is the seam `components/CartProvider.tsx` always advertised: the same
- * four operations, now backed by a real Medusa cart. They are thin on purpose —
- * all the logic lives in `lib/cart/*`, which is unit-testable without Next.
- *
- * Every action answers with the FULL new cart, so the client never has to
- * reconstruct state from a partial response and can never disagree with the
- * server about what a basket costs.
+ * Die Logik steht in lib/cart/*. Jede Aktion liefert den GANZEN neuen Warenkorb, damit
+ * Browser und Server nie verschiedene Beträge zeigen.
  */
 
 import {

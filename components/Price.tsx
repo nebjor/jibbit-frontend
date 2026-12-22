@@ -1,11 +1,7 @@
 import { formatAmount, discountPercent } from "@/lib/format";
 import styles from "./Price.module.css";
 
-/**
- * Price is the hero element in the Kiosk design: ink, bold, tabular numerals
- * so digits line up down a product grid. It only turns accent-red when there
- * is a concrete saving — an Aktionspreis with the regular price struck through.
- */
+/** Rot nur bei einer echten Ersparnis. */
 export function Price({
   price,
   compareAt,
@@ -43,7 +39,6 @@ export function Price({
   );
 }
 
-/** "−28%" — the one red marker for a saving, shared by every price surface. */
 export function SaveBadge({ percent }: { percent: number }) {
   return <span className={styles.badge}>&minus;{percent}%</span>;
 }

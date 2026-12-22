@@ -8,7 +8,6 @@ import { displayPhone } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Kontakt",
-  // Eine Adresse je Seite, ohne Parameter (relativ zu `metadataBase`).
   alternates: { canonical: "/service/kontakt" },
   description:
     "So erreichst du jibbit — bei Fragen zur Bestellung, zum Sortiment oder zur Community.",
@@ -21,9 +20,7 @@ export default function KontaktPage() {
       title="Kontakt"
       intro={`Frage zur Bestellung, Produktwunsch, oder einfach eine Rückmeldung? Schreib uns — wir antworten ${SUPPORT.replyTime}.`}
     >
-      {/* Laden: Name, Adresse, Telefon und Zeiten EXAKT wie im Google-
-          Unternehmensprofil (NAP-Konsistenz) — die Werte kommen aus
-          BUSINESS/PICKUP, nicht aus freiem Text. */}
+      {/* Muss dem Google-Unternehmensprofil entsprechen, darum aus BUSINESS und PICKUP. */}
       {PICKUP.enabled && (
         <>
           <h2>Unser Laden in Winterthur</h2>

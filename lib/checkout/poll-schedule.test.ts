@@ -7,11 +7,7 @@ import {
   delayBeforeAttempt,
 } from "./poll-schedule";
 
-/**
- * Regression: Die Rückkehrseite hörte nach Phase 1 auf zu fragen. Traf die
- * Zahlungsbestätigung später ein, blieb der Kunde auf «wir warten» stehen,
- * obwohl die Bestellung existierte.
- */
+/** Kommt die Zahlungsbestätigung erst nach der ersten Phase, muss weiter gefragt werden. */
 describe("Abfragetakt der Rückkehrseite", () => {
   it("wartet vor dem ersten Versuch nicht", () => {
     expect(delayBeforeAttempt(1)).toBe(0);
@@ -28,7 +24,6 @@ describe("Abfragetakt der Rückkehrseite", () => {
   });
 
   it("hört nicht schon nach zwanzig Sekunden auf", () => {
-    // Das war der gemeldete Fehler: Phase 1 allein sind ~20 s.
     const fensterPhase1 = (FAST_ATTEMPTS - 1) * FAST_DELAY_MS;
     expect(fensterPhase1).toBeLessThan(30_000);
 

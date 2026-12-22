@@ -8,10 +8,6 @@ import { NETWORK_ERROR } from "@/lib/cart/recover";
 import type { CartActionResult } from "@/lib/cart/types";
 import styles from "./checkout.module.css";
 
-/**
- * Rabattcode in der Bestellübersicht: Feld zum Einlösen, danach der Code mit
- * «Entfernen». Den Rabatt rechnet Medusa; die Antwort ist der ganze Warenkorb.
- */
 export function RabattCode({ gesperrt = false }: { gesperrt?: boolean }) {
   const cart = useCart();
   const [eingabe, setEingabe] = useState("");
@@ -25,7 +21,8 @@ export function RabattCode({ gesperrt = false }: { gesperrt?: boolean }) {
     startTransition(async () => {
       try {
         const result = await aktion();
-        // Bei «Warenkorb nicht gefunden» kommt ein leerer zurück — den alten stehen lassen.
+        // Bei «Warenkorb nicht gefunden» kommt ein leerer zurück: den alten stehen
+        // lassen.
         if (result.cart.id) cart.applyCart(result.cart);
         if (result.ok) setEingabe("");
         else setFehler(result.message);

@@ -4,28 +4,11 @@ import { GOOGLE_PROFIL_ACTIVE, googleTrustItem, TRUST_FACTS, type TrustIcon } fr
 import styles from "./ShopTrust.module.css";
 
 /**
- * VERTRAUENSZEILE IM SHOP-KOPF — unter Titel und Beschreibung des Katalogs
- * (app/page.tsx: Startseite und Kategorien; app/suche/page.tsx). Eine
- * kompakte Zeile: links die Google-Bewertung des Ladenlokals («★★★★★ 5.0
- * bei Google · 26 Bewertungen», Link aufs Unternehmensprofil), daneben
- * klein und gedämpft die drei Fakten (Versand aus der Schweiz · Gratisversand
- * ab CHF 69 · Sichere Zahlung). Mobil bricht die Faktengruppe als Ganzes
- * unter die Google-Zeile; nichts wird ausgeblendet, nichts springt — alles
- * ist serverseitig gerendert, kein Client-JS.
- *
- * Texte und Wahrheitspflicht: lib/trust.ts. Die Zahl: lib/google-profil.ts
- * (Places API, 6 h gecacht). Ohne Schlüssel/Place-ID oder ohne je
- * erfolgreichen Abruf gibt es KEINE Zahl und KEINE Sterne — nur
- * «Bewertungen auf Google» als Link. Diese Komponente schreibt keine Zahl
- * selbst; ShopTrust.test.ts hält das fest.
- *
- * Sterne: fünf Umriss-Sterne, darüber eine auf `rating / 5` breite Schicht
- * mit fünf gefüllten Sternen (reines CSS, keine SVG-Ids, also auch mehrfach
- * je Seite einbindbar). 4.6 ergibt so vier volle Sterne und einen zu 60 %
- * gefüllten — die Grafik entspricht der Zahl, nicht einer Rundung.
+ * Texte: lib/trust.ts, Zahl: lib/google-profil.ts. Ohne erfolgreichen Abruf erscheinen
+ * KEINE Zahl und KEINE Sterne; diese Komponente schreibt nie selbst eine
+ * (ShopTrust.test.ts).
  */
 export async function ShopTrust() {
-  // Ohne Google-Integration (shop.config.ts) nur die Fakten, kein Abruf.
   const profil = GOOGLE_PROFIL_ACTIVE ? await getGoogleProfil() : null;
   const google = profil ? googleTrustItem(profil) : null;
 
@@ -63,7 +46,7 @@ export async function ShopTrust() {
   );
 }
 
-/** Fünf Sterne, gefüllt im Verhältnis `rating / 5`. Rein dekorativ. */
+/** Gefüllt im Verhältnis `rating / 5`, nicht gerundet. */
 function Stars({ rating }: { rating: number }) {
   const pct = Math.max(0, Math.min(100, (rating / 5) * 100));
   return (

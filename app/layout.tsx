@@ -23,21 +23,9 @@ import { graph, organizationJsonLd, webSiteJsonLd } from "@/lib/seo/jsonld";
 import { robotsMetadata } from "@/lib/seo/indexing";
 
 /**
- * MULTI-TENANT: metadataBase, title and OG siteName come from the resolved
- * tenant (its own domain, its own store name) — a static `metadata` export
- * would bake ONE tenant's domain into every response this deployment serves.
- * `generateMetadata` runs per request instead.
- *
- * The tagline/description below remain jibbit's own marketing copy — full
- * per-tenant content theming (beyond name/domain/colour) is out of scope
- * here; see README's "Stubbed / pending" section for the same pattern
- * applied to the logo and product imagery.
- *
- * KANONISCHE BASIS: `metadataBase` ist die Domain des AUFGELÖSTEN Mandanten,
- * nie eine feste. Relative Canonicals (app/products/[handle]/page.tsx)
- * zeigen auf Staging also auf test.jibbit.ch und nicht auf die Produktion —
- * ein domainfremdes Canonical neben `noindex` wären zwei widersprüchliche
- * Signale. Abgesichert in app/layout.test.ts.
+ * Name und Domain kommen je Anfrage vom Mandanten; ein statisches `metadata` fröre einen
+ * davon ein. Auf Staging zeigen Canonicals darum auf Staging (geprüft in
+ * app/layout.test.ts).
  */
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getTenantContext();
@@ -56,8 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: `${storeName} — ${STORE.titleSuffix}`,
       description: STORE.tagline,
     },
-    // Zur LAUFZEIT aus SITE_INDEXABLE: Staging bekommt `noindex, nofollow`,
-    // und zwar auch dann, wenn die Variable fehlt — lib/seo/indexing.ts.
+    // Ohne gesetztes SITE_INDEXABLE: noindex (lib/seo/indexing.ts).
     robots: robotsMetadata(),
   };
 }
@@ -72,21 +59,10 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 /**
- * The cart is read SERVER-SIDE here and handed to the provider as its initial
- * state, so the header badge is right in the first paint instead of counting up
- * from 0 after hydration. `readCartState` is deliberately read-only — it never
- * creates a cart and never writes a cookie, because `cookies().set()` throws
- * outside a Server Action. Creating a cart is the job of the first mutation.
- *
- * ALTERSABFRAGE & COOKIE-HINWEIS folgen demselben Prinzip: die beiden
- * Cookies werden HIER serverseitig gelesen und `ConsentGate` als
- * Anfangszustand mitgegeben. Beim ersten Besuch steckt die (deckende)
- * Altersabfrage damit schon im ausgelieferten HTML — der Shop blitzt nicht
- * erst auf, bevor ein Client-Effekt sie darüberlegt; wiederkehrende
- * Besucher bekommen gar kein Overlay ins HTML. Der Shop-Inhalt bleibt in
- * beiden Fällen vollständig im DOM (Overlay statt Redirect), Crawler ohne
- * Cookies indexieren also weiterhin die Produktseiten und nicht «nur die
- * Altersabfrage». Warum es die Abfrage überhaupt gibt: lib/consent/state.ts.
+ * Warenkorb und Cookie-Antworten werden hier gelesen, damit Zähler, Altersabfrage und
+ * Hinweis schon im ersten HTML stimmen und nichts aufblitzt.
+ * Die Altersabfrage liegt ÜBER dem Shop statt ihn zu ersetzen: Crawler sehen weiterhin
+ * die Produkte.
  */
 export default async function RootLayout({
   children,
@@ -97,32 +73,19 @@ export default async function RootLayout({
     getTenantContext(),
   ]);
 
-  /**
-   * Betrieb und Website als strukturierte Daten — EINMAL im Layout, also auf
-   * jeder Seite. Die Produktseite verweist mit `@id` darauf zurück, statt
-   * Verkäufer und Rückgaberegel je Angebot zu wiederholen.
-   *
-   * MULTI-TENANT: Name und Domain kommen aus dem aufgelösten Mandanten. Die
-   * Anbieterkennzeichnung (Adresse, Telefon) fügt `organizationJsonLd` nur
-   * auf jibbits eigener Domain an — Begründung dort.
-   */
+  /** Einmal im Layout; andere Seiten verweisen mit `@id` darauf. */
   const siteJsonLd = graph(
     organizationJsonLd(tenant.theme),
     webSiteJsonLd(tenant.theme),
   );
 
-  // Shop-spezifische Design-Tokens (shop.config.ts, `theme`); null = Standard.
+  // `null` = Standard.
   const tokenCss = themeCss(SHOP.theme);
 
-  // PostHog: Schlüssel/Host zur LAUFZEIT aus der Umgebung gelesen und als
-  // Props zum Client gereicht — bewusst kein NEXT_PUBLIC_ (Begründung:
-  // lib/analytics/server.ts). GELADEN wird trotzdem erst nach erteilter
-  // Einwilligung; das entscheidet lib/analytics/gate.ts, nicht dieses Layout.
+  // Geladen wird erst nach der Einwilligung (lib/analytics/gate.ts).
   const analytics = getAnalyticsRuntimeConfig();
 
-  // Google Store Widget («Badge»): Schalter und Merchant-ID ebenfalls zur
-  // Laufzeit aus der Umgebung; ob und wann geladen wird, entscheidet die
-  // Komponente (Domain, Einwilligung) — components/GoogleKundenrezensionenBadge.tsx.
+  // Ob geladen wird, entscheidet die Komponente (Domain, Einwilligung).
   const badgeEnabled = FEATURES.googleReviews && isKundenrezensionenBadgeEnabled();
   const merchantId = badgeEnabled ? getKundenrezensionenMerchantId() : null;
 

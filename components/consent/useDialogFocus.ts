@@ -6,16 +6,8 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Fokusfalle für die Einwilligungs-Dialoge.
- *
- * Solange `active`, bleibt der Tastaturfokus IM Dialog (Tab zykelt), beim
- * Aktivieren springt er hinein, beim Deaktivieren zurück auf das Element,
- * das ihn vorher hatte (z. B. den Footer-Link «Cookie-Einstellungen»).
- *
- * `onEscape` ist bewusst optional: Der Cookie-Hinweis lässt sich mit Escape
- * ohne Entscheidung schliessen (keine Entscheidung = keine Analyse) — die
- * ALTERSABFRAGE übergibt KEIN `onEscape`, denn sie ist eine Bedingung, kein
- * Hinweis: sie geht erst nach einer Antwort weg.
+ * Hält den Fokus im Dialog und gibt ihn danach zurück. Ohne `onEscape` (Altersabfrage)
+ * lässt sich der Dialog nicht wegdrücken.
  */
 export function useDialogFocus(
   active: boolean,
@@ -32,9 +24,7 @@ export function useDialogFocus(
         ? document.activeElement
         : null;
 
-    // Erst den Dialog selbst fokussieren (er trägt tabIndex={-1}), damit
-    // Screenreader Titel + Beschreibung vorlesen, bevor Tab die Knöpfe
-    // erreicht.
+    // Zuerst der Dialog selbst, damit Screenreader Titel und Beschreibung vorlesen.
     container.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -67,7 +57,6 @@ export function useDialogFocus(
         e.preventDefault();
         first.focus();
       } else if (current instanceof Node && !container.contains(current)) {
-        // Fokus ist (z. B. per Maus) entwischt — zurückholen.
         e.preventDefault();
         first.focus();
       }

@@ -1,17 +1,6 @@
 /**
- * ADAPTER BOUNDARY — Medusa cart -> CartState. Pure; safe to unit-test.
- *
- * The one rule this file enforces: MONEY COMES FROM MEDUSA. Nothing here
- * multiplies, sums or re-derives a price. `lib/pricing.ts` computes quantity
- * breaks for the product page, where no cart exists yet; the moment a cart
- * exists, Medusa is the only source of truth and the drawer shows its numbers.
- * The bug this prevents — a drawer that promises CHF 33.60 for a basket the
- * checkout charges CHF 60.00 for — has happened in this project before.
- *
- * The input type is declared structurally rather than as `HttpTypes.StoreCart`
- * so tests can build a fixture without conjuring a full Medusa entity.
- * `lib/cart/server.ts` passes a real `StoreCart` in, so TypeScript still checks
- * that the two shapes agree.
+ * Medusa-Warenkorb -> CartState. Alle Beträge kommen von Medusa, hier wird nichts
+ * gerechnet.
  */
 
 import type { CartLineView, CartState, CheckoutAddress } from "./types";
@@ -20,7 +9,6 @@ import { normalizeGtin } from "@/lib/gtin";
 import { isPickup } from "@/lib/checkout/pickup";
 import { eingeloesteCodes } from "./rabattcode";
 
-/** The subset of a Medusa store cart this adapter reads. */
 export interface MedusaCartLike {
   id: string;
   currency_code?: string | null;
@@ -52,21 +40,12 @@ export interface MedusaLineItemLike {
   quantity: number;
   unit_price: number;
   compare_at_unit_price?: number | null;
-  /**
-   * Gross line total. Only present when the request asked for `+items.total` —
-   * see `CART_FIELDS` in lib/cart/server.ts. The fallback below keeps a line
-   * renderable if it is ever missing; the cart-level `item_total` is used for
-   * the subtotal regardless, so a missing line total can never move the sum
-   * the customer is asked to pay.
-   */
+  /** Nur mit `+items.total` (`CART_FIELDS`). Das Total nutzt ohnehin `item_total`. */
   total?: number | null;
   original_total?: number | null;
   /**
-   * Medusas Momentaufnahme von `variant.barcode` auf der Position — bei
-   * Bestellungen immer da, bei Warenkörben nicht. Der Katalog-Import legt
-   * die GTIN aber in `ean` ab (lib/adapters.ts, `toGtin`), darum braucht es
-   * zusätzlich die Variante selbst — die holt lib/checkout/order.ts mit
-   * `*items.variant`.
+   * Medusas Kopie von `variant.barcode`, bei Bestellungen immer da. Der Katalog führt
+   * die GTIN in `ean`, darum lädt lib/checkout/order.ts zusätzlich die Variante.
    */
   variant_barcode?: string | null;
   variant?: {
@@ -93,10 +72,8 @@ function num(value: number | null | undefined): number {
 }
 
 /**
- * GTIN einer Position: der erste Kandidat, der die Prüfziffer besteht
- * (lib/gtin.ts) — gleiche Reihenfolge und gleiche Begründung wie `toGtin`
- * in lib/adapters.ts; `variant_barcode` ist Medusas Momentaufnahme für den
- * Fall, dass die Variante nicht mitgeladen wurde. Nichts Gültiges -> undefined.
+ * Der erste Kandidat mit gültiger Prüfziffer, gleiche Reihenfolge wie `toGtin` in
+ * lib/adapters.ts.
  */
 function lineGtin(item: MedusaLineItemLike): string | undefined {
   const candidates = [
@@ -120,8 +97,7 @@ export function toCartLineView(item: MedusaLineItemLike): CartLineView {
     productId: item.product_id ?? undefined,
     productHandle: item.product_handle ?? "",
     title: item.product_title ?? item.title ?? "",
-    // «Default variant» ist Medusas Platzhalter bei Produkten mit nur einer
-    // Variante (Admin: «Erstellen» ohne Varianten) — im Warenkorb Rauschen.
+    // «Default variant» ist Medusas Platzhalter bei Produkten mit einer Variante.
     variantTitle:
       item.variant_title && item.variant_title !== "Default variant"
         ? item.variant_title
@@ -168,10 +144,7 @@ export function toCartState(cart: MedusaCartLike | null | undefined): CartState 
     id: cart.id,
     lines,
     count: lines.reduce((n, l) => n + l.quantity, 0),
-    // `item_total` and NOT `item_subtotal`: prices are maintained tax-inclusive
-    // for CHF, so `item_total` is the gross figure (CHF 33.60) while
-    // `item_subtotal` is the net one (CHF 31.08). Showing the latter would
-    // quote a price 8.1% below what the customer is charged.
+    // Nicht `item_subtotal`, das ist der Nettobetrag.
     subtotal: num(cart.item_total),
     shipping: num(cart.shipping_total),
     total: num(cart.total),

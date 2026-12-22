@@ -1,6 +1,6 @@
 .wrap {
   padding-block: var(--s-4) var(--s-8);
-  /* Room for the mobile sticky add-to-cart bar. */
+  /* Platz für die klebende Kaufleiste auf dem Handy. */
   padding-bottom: calc(var(--s-9) + env(safe-area-inset-bottom));
 }
 
@@ -146,7 +146,6 @@
   color: var(--c-ink);
 }
 
-/* ---- related ----------------------------------------------------------- */
 .related {
   margin-top: var(--s-8);
   padding-top: var(--s-6);
@@ -182,7 +181,6 @@
   }
 }
 
-/* Hinweis unter dem Kaufblock, solange eine Aktion läuft. */
 .aktionsHinweis {
   margin: var(--s-2) 0 0;
   font-size: 14px;

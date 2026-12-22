@@ -12,7 +12,7 @@ function makeConfig(id: string, host: string): TenantConfig {
   };
 }
 
-/** A controllable clock, so TTL behaviour doesn't depend on real wall-clock time or fake-timer/async interplay. */
+/** Eigene Uhr, damit Ablaufzeiten nicht von der echten abhängen. */
 function makeClock(start = 0) {
   let t = start;
   return { now: () => t, advance: (ms: number) => (t += ms) };
@@ -49,8 +49,8 @@ describe("createTenantConfigCache", () => {
     const cache = createTenantConfigCache(fetcher);
 
     await expect(cache.resolve("brand-new-tenant.jibbit.app")).resolves.toBeNull();
-    // Documented tradeoff: this is the one path where a control-plane outage
-    // can produce a 404. It must not be sticky — the next attempt retries.
+    // Nur hier kann ein Ausfall der Control Plane ein 404 ergeben. Der nächste Versuch
+    // fragt wieder.
     expect(cache._peek("brand-new-tenant.jibbit.app")).toBeUndefined();
   });
 
@@ -64,22 +64,17 @@ describe("createTenantConfigCache", () => {
     });
     const cache = createTenantConfigCache(fetcher, clock.now);
 
-    // Warm the cache while the control plane is healthy.
     await expect(cache.resolve("jibbit.jibbit.app")).resolves.toEqual(config);
 
-    // Control plane goes down for good.
     broken = true;
 
-    // Simulate many requests over a long outage, well past both the fresh
-    // TTL and many refresh-throttle windows.
+    // Weit über beide Fristen hinaus.
     for (let i = 0; i < 20; i++) {
-      clock.advance(120_000); // 2 minutes per "request"
+      clock.advance(120_000); // 2 Minuten je Anfrage
       await expect(cache.resolve("jibbit.jibbit.app")).resolves.toEqual(config);
     }
 
-    // The background refresh really was attempted (this isn't passing
-    // because the cache just never tried) — it just never got to overwrite
-    // the last-known-good entry.
+    // Aufgefrischt wurde wirklich versucht, der alte Eintrag blieb trotzdem.
     expect(fetcher.mock.calls.length).toBeGreaterThan(1);
   });
 
@@ -92,14 +87,13 @@ describe("createTenantConfigCache", () => {
     await cache.resolve("jibbit.jibbit.app");
     expect(fetcher).toHaveBeenCalledTimes(1);
 
-    clock.advance(70_000); // past the fresh TTL, into stale-while-revalidate territory
-    // Many requests land back-to-back before the throttle window elapses.
+    clock.advance(70_000); // Frist abgelaufen: alter Stand, Auffrischen im Hintergrund
     await Promise.all([
       cache.resolve("jibbit.jibbit.app"),
       cache.resolve("jibbit.jibbit.app"),
       cache.resolve("jibbit.jibbit.app"),
     ]);
-    // One background refresh triggered, not three.
+    // Einmal aufgefrischt, nicht dreimal.
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 

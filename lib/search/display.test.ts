@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { displayTitle } from "./display";
 
-/**
- * The real jibbit.ch names this exists for: five OCB products whose titles
- * all start with the brand. With the brand on its own row line, the title
- * line must lead with the distinguishing part.
- */
 describe("displayTitle", () => {
   it("strips the brand prefix from the real OCB titles", () => {
     expect(displayTitle("OCB Premium kurz", "OCB")).toBe("Premium kurz");
@@ -40,11 +35,9 @@ describe("displayTitle", () => {
   });
 
   it("leaves titles alone when the brand is not a clean word prefix", () => {
-    // Brand appears mid-title.
     expect(displayTitle("Box: 50x Elements King Size Ultra Thin", "Elements")).toBe(
       "Box: 50x Elements King Size Ultra Thin",
     );
-    // Brand is a prefix of a longer word, not a word of its own.
     expect(displayTitle("RAWr Papers", "RAW")).toBe("RAWr Papers");
   });
 

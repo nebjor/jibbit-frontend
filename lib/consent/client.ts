@@ -1,27 +1,10 @@
 "use client";
 
 /**
- * EINWILLIGUNG — CLIENTSEITIGE SCHNITTSTELLE.
- *
- * ═══ HIER DOCKT POSTHOG AN ═════════════════════════════════════════════
- * Der (separat geplante) PostHog-Einbau braucht genau drei Dinge und
- * bekommt sie hier, ohne dass an den Dialog-Komponenten etwas umgebaut
- * werden muss:
- *
- *   isAnalyticsAllowed()          — darf Analyse (jetzt gerade) laufen?
- *   onConsentChange(cb)           — reagiert auf Erteilen UND Widerruf
- *   (und sonst nichts: laden erst NACH erteilter Einwilligung, stoppen
- *    beim Widerruf.)
- *
- * Beispiel für später:
- *   if (isAnalyticsAllowed()) initAnalytics();
- *   onConsentChange((c) => c?.analytics ? initAnalytics() : stopAnalytics());
- * ═══════════════════════════════════════════════════════════════════════
- *
- * Die Cookies sind absichtlich NICHT httpOnly: dieser Code (und später der
- * Analyse-Loader) muss sie im Browser lesen. Inhalt ist eine Ja/Nein-Antwort
- * bzw. die Einwilligungswahl — nichts, was vor Skripten geheim sein müsste.
- * Kein `Domain`-Attribut (Mandantenisolation, siehe lib/consent/state.ts).
+ * Einwilligung im Browser. Analysewerkzeuge brauchen genau `isAnalyticsAllowed()` und
+ * `onConsentChange()` (Erteilen UND Widerruf).
+ * Die Cookies sind absichtlich nicht httpOnly, weil dieser Code sie liest, und ohne
+ * `Domain` (Mandantentrennung).
  */
 
 import { SHOP } from "@/shop.config";
@@ -40,22 +23,12 @@ import {
   type ConsentDecision,
 } from "./state";
 
-/** Einwilligung erteilt/geändert/widerrufen — Detail: ConsentDecision|null. */
+/** Detail: ConsentDecision oder null. */
 export const CONSENT_CHANGED_EVENT = `${SHOP.id}:consent-changed`;
-/** Der Footer-Link «Cookie-Einstellungen» will den Dialog (wieder) öffnen. */
+/** Vom Link «Cookie-Einstellungen» im Footer. */
 export const CONSENT_OPEN_EVENT = `${SHOP.id}:consent-open`;
-/**
- * Altersantwort gegeben/zurückgesetzt — Detail: AgeAnswer. Reine
- * ZUSTANDSERWEITERUNG für Mithörer ausserhalb des ConsentGate (derzeit
- * einzig das Startseiten-Intro, lib/intro/starter.ts: es darf erst nach
- * bestätigtem «adult» starten). Am Verhalten der Einwilligung selbst
- * ändert dieser Kanal nichts — er meldet nur, was ohnehin geschieht.
- */
+/** Detail: AgeAnswer. Für das Startseiten-Intro, das erst nach «adult» starten darf. */
 export const AGE_CHANGED_EVENT = `${SHOP.id}:age-changed`;
-
-// ---------------------------------------------------------------------------
-// Cookies lesen/schreiben
-// ---------------------------------------------------------------------------
 
 function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
@@ -69,22 +42,17 @@ function readCookie(name: string): string | null {
 function writeCookie(name: string, value: string, maxAge?: number): void {
   const secure = window.location.protocol === "https:" ? "; secure" : "";
   const age = maxAge === undefined ? "" : `; max-age=${maxAge}`;
-  // Kein Domain-Attribut — siehe Kopfkommentar.
+  // Kein `Domain`, siehe oben.
   document.cookie = `${name}=${value}; path=/${age}; samesite=lax${secure}`;
 }
-
-// ---------------------------------------------------------------------------
-// Altersabfrage
-// ---------------------------------------------------------------------------
 
 export function readAgeAnswer(): AgeAnswer {
   return parseAgeAnswer(readCookie(AGE_COOKIE));
 }
 
 export function writeAgeAnswer(answer: "adult" | "minor"): void {
-  // «Nein» nur als Sitzungs-Cookie: wer sich vertippt hat oder später
-  // volljährig wiederkommt, ist nicht ein Jahr lang ausgesperrt. «Ja»
-  // bleibt ein Jahr, damit die Frage nicht bei jedem Besuch wiederkommt.
+  // «Nein» gilt nur für die Sitzung: wer sich vertippt oder volljährig wiederkommt, soll
+  // nicht ein Jahr ausgesperrt sein.
   writeCookie(
     AGE_COOKIE,
     serializeAgeAnswer(answer),
@@ -104,34 +72,22 @@ function dispatchAgeChanged(age: AgeAnswer): void {
   );
 }
 
-/**
- * Auf die Altersantwort reagieren (siehe AGE_CHANGED_EVENT). Gibt die
- * Abmeldefunktion zurück — gleiches Muster wie onConsentChange.
- */
+/** Gibt die Abmeldefunktion zurück. */
 export function onAgeAnswerChange(cb: (age: AgeAnswer) => void): () => void {
   const handler = (e: Event) => cb((e as CustomEvent<AgeAnswer>).detail);
   window.addEventListener(AGE_CHANGED_EVENT, handler);
   return () => window.removeEventListener(AGE_CHANGED_EVENT, handler);
 }
 
-// ---------------------------------------------------------------------------
-// Einwilligung — die abfragbare Wahrheit
-// ---------------------------------------------------------------------------
-
 export function getConsent(): ConsentDecision | null {
   return parseConsent(readCookie(CONSENT_COOKIE));
 }
 
-/** DIE Frage für Analysewerkzeuge. Ohne gültige Einwilligung: false. */
 export function isAnalyticsAllowed(): boolean {
   return decide(getConsent());
 }
 
-/**
- * Wahl speichern — sowohl Erteilen (`true`) als auch Ablehnen/Widerruf
- * (`false`) werden als Cookie festgehalten, damit der Hinweis nicht bei
- * jedem Besuch erneut aufgeht. Benachrichtigt alle Abonnenten.
- */
+/** Auch ein Nein wird gespeichert, sonst käme der Hinweis bei jedem Besuch. */
 export function writeConsent(analytics: boolean): ConsentDecision {
   const decision: ConsentDecision = {
     v: CONSENT_VERSION,
@@ -152,9 +108,8 @@ export function writeConsent(analytics: boolean): ConsentDecision {
 }
 
 /**
- * Auf Änderungen reagieren — insbesondere auf den WIDERRUF: ein laufendes
- * Analysewerkzeug muss dann sofort stoppen, nicht erst beim nächsten
- * Seitenaufruf. Gibt die Abmeldefunktion zurück.
+ * Beim Widerruf muss ein laufendes Werkzeug sofort stoppen. Gibt die Abmeldefunktion
+ * zurück.
  */
 export function onConsentChange(
   cb: (consent: ConsentDecision | null) => void,
@@ -165,16 +120,7 @@ export function onConsentChange(
   return () => window.removeEventListener(CONSENT_CHANGED_EVENT, handler);
 }
 
-// ---------------------------------------------------------------------------
-// Widerruf / erneutes Öffnen
-// ---------------------------------------------------------------------------
-
-/**
- * Öffnet den Einwilligungsdialog erneut (Footer-Link «Cookie-Einstellungen»).
- * Eine Einwilligung, die man nicht zurücknehmen kann, ist keine — der
- * Widerruf ist darum genau einen Klick vom Footer entfernt und damit so
- * leicht wie das Erteilen.
- */
+/** Der Widerruf muss so leicht sein wie das Erteilen. */
 export function openConsentSettings(): void {
   window.dispatchEvent(new CustomEvent(CONSENT_OPEN_EVENT));
 }

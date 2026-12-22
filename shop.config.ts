@@ -1,14 +1,8 @@
 import { defineShopConfig, type ShopTheme } from "./lib/shop-config";
 
 /**
- * SHOP-KONFIGURATION — alles, was an jibbit hängt und bei einem anderen Shop
- * anders ist. Eine Datei pro Deployment; Anleitung: docs/shop-config.md.
- *
- * Gelesen wird sie über `lib/config.ts` (STORE, SHIPPING, BUSINESS, PICKUP …),
- * nie direkt in Komponenten — so bleiben die Importe stabil.
- *
- * Kommentare zu einzelnen Werten (Rechtsgrundlage, Abgleich mit Impressum,
- * Google-Profil …) stehen in lib/config.ts bei der jeweiligen Konstante.
+ * Alles, was nur an diesem Shop hängt. Gelesen über `lib/config.ts`, dort stehen auch
+ * die Begründungen zu den Werten. Anleitung: docs/shop-config.md.
  */
 const business = {
   legalName: "Neber Import",
@@ -75,8 +69,7 @@ export const SHOP = defineShopConfig({
 
   minAge: 18,
 
-  // ⚠️ Diese Werte nie ändern, solange der Shop Besucher hat: bestehende
-  // Antworten (Alter, Einwilligung, Warenkorb) hängen an den Namen.
+  // ⚠️ Nie ändern: bestehende Antworten und Warenkörbe hängen an den Namen.
   cookies: {
     age: "jibbit_alterscheck",
     consent: "jibbit_cookie_consent",
@@ -97,7 +90,7 @@ export const SHOP = defineShopConfig({
     merchantFeed: true,
   },
 
-  // Leer = Standard-Tokens aus app/tokens.css (Colorway «Kiosk»). Beispiel:
-  // theme: { tokens: { "--c-accent": "#2f7d32", "--radius": "8px" } }
+  // Leer = Standard aus app/tokens.css. Beispiel: { tokens: { "--c-accent": "#2f7d32" }
+  // }
   theme: {} as ShopTheme,
 });

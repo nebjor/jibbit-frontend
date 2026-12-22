@@ -30,13 +30,8 @@ describe("getSdkForTenant", () => {
   });
 
   it("tenant A's hostname cannot obtain tenant B's publishable key, even under interleaved concurrent requests", async () => {
-    // This is the test that would have failed against the old code: the
-    // previous lib/medusa.ts exported one `sdk` singleton built once from
-    // process.env at module load, so there was no way for two tenants to
-    // even be represented simultaneously — every request got whichever
-    // backend/key happened to be baked in at boot. getSdkForTenant fixes
-    // that with a Map keyed by tenant id; this test drives the fix
-    // end-to-end through the real SDK's HTTP layer, not just the cache.
+    // Zwei Mandanten im selben Prozess, durch die echte HTTP-Schicht des SDK: kein
+    // Schlüssel darf zum anderen gelangen.
     const a = makeConfig("leak-tenant-a");
     const b = makeConfig("leak-tenant-b");
 
@@ -46,10 +41,7 @@ describe("getSdkForTenant", () => {
       vi.fn(async (input: URL | string, init?: RequestInit) => {
         const url = input.toString();
         const headers = new Headers(init?.headers);
-        // Tenant B's request is deliberately slower, so if any shared
-        // mutable "current tenant" slot existed, tenant A's fetch call
-        // (fired first, resolving later in real time here) would risk
-        // reading back tenant B's key once B's call ran.
+        // B antwortet absichtlich später: ein gemeinsam benutzter Zustand fiele so auf.
         await new Promise((r) => setTimeout(r, url.includes(b.id) ? 20 : 0));
         calls.push({ url, publishableKey: headers.get("x-publishable-api-key") });
         return new Response(JSON.stringify({ regions: [] }), {

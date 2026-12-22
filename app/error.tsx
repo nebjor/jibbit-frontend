@@ -6,19 +6,8 @@ import { PixelJoint } from "@/components/PixelJoint";
 import styles from "./error.module.css";
 
 /**
- * Fehlergrenze für alle Seiten unterhalb des Root-Layouts (Next-Konvention;
- * muss eine Client Component sein). Greift, wenn ein Datenabruf oder das
- * Rendern einer Seite wirft — in Produktion auch dann, wenn der Katalog
- * nicht erreichbar ist (lib/data.ts, `CatalogUnavailableError`).
- *
- * Der Joint ist hier der AUSGEDRÜCKTE, statisch: nichts arbeitet mehr, und
- * genau das soll das Bild sagen. Eine Animation an dieser Stelle würde das
- * Gegenteil behaupten.
- *
- * `unstable_retry` ist in dieser Next-Version der dokumentierte Weg, das
- * Segment neu zu laden (node_modules/next/dist/docs → file-conventions/
- * error.md); `reset` bleibt als Rückfall abgefragt, falls eine spätere
- * Version umbenennt.
+ * `unstable_retry` ist in dieser Next-Version der dokumentierte Weg, `reset` der
+ * Rückfall. Der Joint ist absichtlich statisch: hier arbeitet nichts mehr.
  */
 export default function Error({
   error,
@@ -30,8 +19,8 @@ export default function Error({
   reset?: () => void;
 }) {
   useEffect(() => {
-    // Serverseitig ist die Meldung in Produktion geschwärzt — der digest ist
-    // dann der Schlüssel, um sie im Server-Log wiederzufinden.
+    // In Produktion ist die Meldung geschwärzt; über den digest findet man sie im
+    // Serverlog.
     console.error(error);
   }, [error]);
 

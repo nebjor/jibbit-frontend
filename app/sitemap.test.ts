@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CategoryView, ProductView } from "@/lib/types";
 
-/**
- * Die Route selbst: Schalter, Datenabruf, Fehlerfälle. WAS in der Sitemap
- * steht, prüft lib/seo/sitemap.test.ts.
- */
+/** Was in der Sitemap steht, prüft lib/seo/sitemap.test.ts. */
 
 const PRODUCT = {
   id: "p1",
@@ -49,8 +46,7 @@ afterEach(() => {
 });
 
 describe("sitemap", () => {
-  // Der Normalfall dieser Tests ist die indexierbare Produktion. Ohne die
-  // Variable wäre die Sitemap leer — das prüft der Block weiter unten.
+  // Normalfall ist die indexierbare Produktion.
   beforeEach(() => {
     vi.stubEnv("SITE_INDEXABLE", "true");
   });
@@ -90,11 +86,7 @@ describe("sitemap", () => {
   });
 });
 
-/**
- * Indexierbar, aber das Backend macht nicht mit. Eine Sitemap ohne Produkte
- * mit Status 200 wäre die Aussage «diese Seiten gibt es nicht mehr» — das
- * darf nie still passieren.
- */
+/** Eine Sitemap ohne Produkte mit Status 200 hiesse «diese Seiten gibt es nicht mehr». */
 describe("sitemap (Backend gestört)", () => {
   beforeEach(() => {
     vi.stubEnv("SITE_INDEXABLE", "true");
@@ -124,10 +116,6 @@ describe("sitemap (Backend gestört)", () => {
   });
 });
 
-/**
- * Gesperrtes Deployment (Staging): eine Sitemap ist eine Einladung zum
- * Indexieren — sie bleibt leer. Schalter: lib/seo/indexing.ts.
- */
 describe("sitemap (SITE_INDEXABLE nicht gesetzt)", () => {
   it("ist leer, wenn der Schalter ausdrücklich aus ist", async () => {
     vi.stubEnv("SITE_INDEXABLE", "false");

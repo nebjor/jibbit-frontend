@@ -10,20 +10,10 @@ import {
 } from "react";
 
 /**
- * Gemeinsamer Zustand «welche Variante ist gewählt?» für die Produktseite.
- *
- * Die Auswahl lag bisher als lokaler State in AddToCart — dort kann die
- * Galerie sie nicht sehen. Statt die ganze Seite zur Client-Komponente zu
- * machen (und damit das serverseitig gerenderte Hauptbild zu verlieren),
- * hebt dieser Provider NUR die eine Zeile State an: die Seite bleibt eine
- * Server-Komponente, der Provider umschliesst Galerie und Kaufbox, und beide
- * lesen dieselbe Auswahl.
- *
- * ADRESSZEILE: mit `urlParam` schreibt jede Auswahl `?<urlParam>=<id>` in die
- * URL (`replaceState` — kein Neuladen, kein Verlaufseintrag, kein Server-
- * Roundtrip). Damit ist die Adresse, die jemand kopiert oder teilt, dieselbe
- * Varianten-URL, die im JSON-LD an `Offer.url` steht und die die Seite
- * serverseitig vorauswählt (app/products/[handle]/page.tsx).
+ * Geteilte Auswahl für Galerie und Kaufbox, damit die Seite eine Server-Komponente
+ * bleibt.
+ * Mit `urlParam` steht die Auswahl in der Adresse (`replaceState`), dieselbe wie in
+ * `Offer.url` im JSON-LD.
  */
 
 interface VariantSelection {
@@ -38,9 +28,8 @@ export function VariantSelectionProvider({
   urlParam,
   children,
 }: {
-  /** Vorauswahl — `?variant=` oder dieselbe wie in AddToCart (`defaultVariant`). */
+  /** Aus `?variant=` oder `defaultVariant`. */
   initialId: string | null;
-  /** Query-Parameter, der die Auswahl in der Adresszeile mitführt. */
   urlParam?: string;
   children: ReactNode;
 }) {
@@ -61,10 +50,7 @@ export function VariantSelectionProvider({
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-/**
- * `null` ausserhalb eines Providers — Aufrufer (AddToCart) fallen dann auf
- * ihren eigenen lokalen State zurück, statt zu werfen.
- */
+/** `null` ausserhalb eines Providers. */
 export function useVariantSelection(): VariantSelection | null {
   return useContext(Ctx);
 }

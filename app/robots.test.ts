@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * robots.txt in beiden Zuständen des Schalters SITE_INDEXABLE
- * (lib/seo/indexing.ts). Der gesperrte Zustand ist der heikle: er darf das
- * Crawlen NICHT verbieten — sonst sieht Google das Noindex nie.
+ * Der gesperrte Zustand darf das Abrufen NICHT verbieten, sonst sieht Google das Noindex
+ * nie.
  */
 
 vi.mock("@/lib/tenant/context", () => ({

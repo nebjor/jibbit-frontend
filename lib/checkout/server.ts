@@ -1,24 +1,8 @@
 /**
- * CHECKOUT STEPS AGAINST MEDUSA — server-only.
- *
- * The order Medusa requires, and the order the UI follows:
- *
- *   1. e-mail + delivery address   -> POST /store/carts/:id
- *      + delivery method            -> GET  /store/shipping-options
- *        (Lieferung oder Abholung      POST /store/carts/:id/shipping-methods
- *        im Laden — the customer
- *        picks the KIND, we pick the
- *        Medusa option, ./shipping-choice.ts; pickup: ./pickup.ts)
- *   2. payment                     -> lib/checkout/payment.ts   (SEAM)
- *   3. place order                 -> POST /store/carts/:id/complete
- *
- * KONTO: Ob die Kasse eine Anmeldung VERLANGT, entscheidet allein
- * `lib/checkout/account-requirement.ts` — geprüft wird das in
- * `app/checkout/page.tsx`, nicht hier. Die Schritte selbst funktionieren mit
- * und ohne Sitzung: Schritt 1 setzt `email` auf den Cart, und WENN eine
- * Sitzung da ist, ordnet er den Cart zusätzlich dem Konto zu und sichert die
- * Adresse im Adressbuch (lib/checkout/customer.ts). So bleibt eine
- * Gastbestellung technisch möglich, sobald der Schalter umgelegt wird.
+ * Die Schritte der Kasse in der Reihenfolge, die Medusa verlangt: Adresse und Lieferart,
+ * Zahlung (lib/checkout/payment.ts), Bestellung.
+ * Ob ein Konto Pflicht ist, entscheidet app/checkout/page.tsx. Die Schritte hier laufen
+ * mit und ohne Anmeldung.
  */
 
 import "server-only";
@@ -90,10 +74,8 @@ class NoShippingOptionError extends Error {
   }
 }
 
-/** What placing an order can end in. */
 export type PlaceOrderResult =
   | { kind: "order"; orderId: string }
-  /** The payment provider wants the customer on its own page first. */
   | { kind: "redirect"; url: string }
   /** `cart`: gesetzt, wenn sich der Warenkorb dabei geändert hat — diesen zeigen. */
   | { kind: "error"; message: string; cart?: CartState };
@@ -104,17 +86,13 @@ interface LiveCart {
   ctx: CartContext;
 }
 
-/**
- * Deutsche Meldung zu einem Bestandsfehler (Artikel + verfügbare Menge), sonst
- * null. `error` ist eine Exception oder der Text von `complete`s Cart-Antwort.
- */
+/** Meldung zu einem Bestandsfehler (Exception oder Text von `complete`), sonst `null`. */
 async function stockMessage(live: LiveCart, error: unknown): Promise<string | null> {
   if (!isInsufficientInventory(error)) return null;
   const state = await withStock(live.sdk, toCartState(live.cart));
   return describeInsufficientInventory(error, state.lines);
 }
 
-/** The live Medusa cart, or null when there is none to check out. */
 async function loadCart(): Promise<LiveCart | null> {
   const ctx = await cartContext();
   const cartId = await currentCartId();
@@ -125,8 +103,8 @@ async function loadCart(): Promise<LiveCart | null> {
       fields: CART_FIELDS,
     });
     if (geladen.completed_at) return null;
-    // Vor Zahlung und Abschluss: der bezahlte Betrag muss dem entsprechen, was
-    // angezeigt wurde — also die Aktion hier ebenfalls nachziehen.
+    // Der bezahlte Betrag muss dem angezeigten entsprechen, darum die Aktion auch hier
+    // nachziehen.
     const cart = await refreshAktionIfNeeded(ctx.sdk, geladen, CART_FIELDS);
     return { cart, sdk: ctx.sdk, ctx };
   } catch (error) {
@@ -135,13 +113,9 @@ async function loadCart(): Promise<LiveCart | null> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Step 1 — contact + delivery address
-// ---------------------------------------------------------------------------
-
 export type SaveAddressResult =
   | { ok: true; cart: CartState; notice?: string }
-  /** `cart`: set when the cart was rebuilt while failing — show that one. */
+  /** Gesetzt, wenn der Warenkorb dabei neu gebaut wurde. */
   | { ok: false; message?: string; errors: AddressErrors; cart?: CartState };
 
 export async function saveContactAndAddress(
@@ -159,17 +133,15 @@ export async function saveContactAndAddress(
   const live = await loadCart();
   if (!live) return { ok: false, message: NO_CART, errors: {} };
 
-  // Angemeldet? Dann gehört der Cart dem Konto — VOR dem Adress-Update, damit
-  // auch eine Bestellung, die gleich danach abbricht und später abgeschlossen
-  // wird, schon zugeordnet ist. Beides ist Komfort und hält die Kasse nie an
-  // (siehe lib/checkout/customer.ts).
+  // Vor dem Adress-Update, damit auch eine abgebrochene und später abgeschlossene
+  // Bestellung dem Konto gehört. Ein Fehler hier hält die Kasse nie auf.
   const sessionToken = await readSessionToken();
   if (sessionToken) {
     await attachCartToCustomer(live.sdk, live.cart, sessionToken);
   }
 
-  // Abholung: Medusa verlangt trotzdem eine Lieferadresse im Liefergebiet —
-  // sie wird mit dem Laden gefüllt (Begründung: ./pickup.ts).
+  // Medusa verlangt auch bei Abholung eine Lieferadresse im Liefergebiet: die des Ladens
+  // (./pickup.ts).
   const medusaAddress = pickup
     ? pickupMedusaAddress(normalized)
     : {
@@ -190,19 +162,14 @@ export async function saveContactAndAddress(
       {
         email: email.trim(),
         shipping_address: medusaAddress,
-        // Same address for billing. A separate billing address is a later
-        // refinement; asking for two addresses up front costs more orders than
-        // it saves support tickets.
         billing_address: medusaAddress,
-        // Die Wahl auf dem Cart festhalten: `ensureShippingMethod` liest sie,
-        // und Medusa kopiert sie auf die Bestellung (order.metadata.pickup).
+        // `ensureShippingMethod` liest die Wahl, und Medusa kopiert sie auf die
+        // Bestellung.
         metadata: { pickup },
       },
       { fields: "id" },
     );
-    // Die Adresse ins Adressbuch, damit die nächste Bestellung sie kennt —
-    // der eigentliche Zweck der Kontopflicht. Fehler dort bleiben dort.
-    // Bei Abholung nicht: die Ladenadresse gehört nicht ins Adressbuch der Kundin.
+    // Fürs nächste Mal ins Adressbuch. Bei Abholung nicht, das wäre die Ladenadresse.
     if (sessionToken && !pickup) {
       await saveAddressToAccount(live.sdk, sessionToken, normalized);
     }
@@ -239,10 +206,7 @@ export async function saveContactAndAddress(
   }
 }
 
-/**
- * Re-applies the automatic delivery method when it went missing after step 1
- * (a drawer change can drop it), so "Kaufen" never dead-ends.
- */
+/** Setzt die Lieferart neu, falls eine Änderung im Warenkorb sie entfernt hat. */
 export async function ensureShippingMethod(): Promise<CartActionResult> {
   const live = await loadCart();
   if (!live) return { ok: false, message: NO_CART, cart: EMPTY_CART };
@@ -250,8 +214,6 @@ export async function ensureShippingMethod(): Promise<CartActionResult> {
     return { ok: true, cart: toCartState(live.cart) };
   }
   try {
-    // Die Wahl steht auf dem Cart (metadata.pickup) — die Kundin soll sie
-    // nicht noch einmal treffen müssen.
     return {
       ok: true,
       cart: await applyShippingMethod(live.sdk, live.cart.id, deliveryChoiceOf(live.cart)),
@@ -269,7 +231,6 @@ function failureReason(error: unknown): string {
   return describeCartFailure(error);
 }
 
-/** Puts the delivery method on the cart — see ./shipping-choice.ts. */
 async function applyShippingMethod(
   sdk: Medusa,
   cartId: string,
@@ -284,8 +245,7 @@ async function applyShippingMethod(
       providerId: o.provider_id,
       amount: o.amount,
       insufficientInventory: o.insufficient_inventory,
-      // Die Store-API liefert `metadata` (query-config der Route), der
-      // SDK-Typ 2.18 kennt das Feld nur nicht.
+      // Die Store-API liefert `metadata`, der SDK-Typ 2.18 kennt es nicht.
       metadata: (o as { metadata?: Record<string, unknown> | null }).metadata,
       data: o.data,
       type: o.type,
@@ -304,8 +264,7 @@ async function applyShippingMethod(
     cartId,
     {
       option_id: optionId,
-      // Der Marker auf der Methode — der Provider setzt ihn ebenfalls
-      // (validateFulfillmentData); doppelt hält, falls das Backend älter ist.
+      // Der Provider setzt den Marker ebenfalls; hier für ältere Backends.
       ...(choice === "pickup" ? { data: { pickup: true } } : {}),
     },
     { fields: CART_FIELDS },
@@ -313,15 +272,10 @@ async function applyShippingMethod(
   return toCartState(cart);
 }
 
-// ---------------------------------------------------------------------------
-// Rabattcode
-// ---------------------------------------------------------------------------
-
 /**
- * Warenkorb von Medusa neu rechnen lassen (Update ohne fachliche Wirkung, wie
- * lib/cart/aktion-refresh.ts). Medusa rechnet dabei ZUERST den Versand und
- * DANACH die Rabatte. Nach einem neuen oder entfallenen Rabatt braucht es
- * deshalb diesen Aufruf, damit die Gratisversand-Grenze zum neuen Betrag passt.
+ * Update ohne fachliche Wirkung, damit Medusa neu rechnet. Medusa rechnet zuerst den
+ * Versand und dann die Rabatte; ohne diesen Aufruf passte die Gratisversand-Grenze nicht
+ * zum neuen Betrag.
  */
 async function neuRechnen(sdk: Medusa, cartId: string): Promise<HttpTypes.StoreCart> {
   const { cart } = await sdk.store.cart.update(
@@ -333,8 +287,8 @@ async function neuRechnen(sdk: Medusa, cartId: string): Promise<HttpTypes.StoreC
 }
 
 /**
- * Code einlösen. «Einmal pro Konto» setzt Medusa durch: das Budget der Kampagne
- * zählt pro `customer_id`. Der Warenkorb muss deshalb VORHER dem Konto gehören.
+ * «Einmal pro Konto» zählt Medusa je `customer_id`, der Warenkorb muss also VORHER dem
+ * Konto gehören (docs/rabattcodes.md).
  */
 export async function loeseCodeEin(eingabe: unknown): Promise<CartActionResult> {
   const live = await loadCart();
@@ -356,8 +310,8 @@ export async function loeseCodeEin(eingabe: unknown): Promise<CartActionResult> 
       `/store/carts/${live.cart.id}/promotions`,
       { method: "POST", body: { promo_codes: [code] }, query: { fields: CART_FIELDS } },
     );
-    // Schon benutzt oder abgelaufen: Medusa antwortet mit 200 und lässt den
-    // Code einfach weg. Massgebend ist, ob er auf dem Warenkorb liegt.
+    // Bei einem benutzten oder abgelaufenen Code antwortet Medusa mit 200 und lässt ihn
+    // weg.
     if (!eingeloesteCodes(cart).includes(code)) {
       return { ok: false, message: MELDUNG_CODE_NICHT_EINLOESBAR, cart: toCartState(cart) };
     }
@@ -393,10 +347,8 @@ export async function entferneCode(eingabe: unknown): Promise<CartActionResult> 
 }
 
 /**
- * Vor der Zahlung: gilt der Code noch? Er kann seit dem Einlösen mit einem
- * zweiten Warenkorb (anderes Gerät) benutzt worden oder abgelaufen sein. Medusa
- * lehnte die Bestellung dann erst NACH der Bezahlung ab — also vorher prüfen.
- * Null: alles wie angezeigt, weiter zur Zahlung.
+ * Gilt der Code noch? Medusa lehnte die Bestellung sonst erst NACH der Bezahlung ab.
+ * `null`: unverändert, weiter zur Zahlung.
  */
 async function codePruefen(live: LiveCart): Promise<PlaceOrderResult | null> {
   const vorher = eingeloesteCodes(live.cart);
@@ -418,10 +370,6 @@ async function codePruefen(live: LiveCart): Promise<PlaceOrderResult | null> {
     return { kind: "error", message: describeCartFailure(error) };
   }
 }
-
-// ---------------------------------------------------------------------------
-// Steps 2 + 3 — payment, then place the order
-// ---------------------------------------------------------------------------
 
 export async function placeOrder(): Promise<PlaceOrderResult> {
   const live = await loadCart();
@@ -461,9 +409,8 @@ export async function placeOrder(): Promise<PlaceOrderResult> {
     };
   }
 
-  // ⚠️ SEAM: a redirect provider takes over here. The order is NOT completed
-  // yet — the customer comes back from the PSP and the return route calls this
-  // function's tail (or `completeCart`) again. See lib/checkout/payment.ts.
+  // Die Bestellung ist hier noch nicht abgeschlossen; das macht die Rückkehrseite mit
+  // `completeCart`.
   if (handoff.kind === "redirect") {
     return { kind: "redirect", url: handoff.url };
   }
@@ -472,13 +419,8 @@ export async function placeOrder(): Promise<PlaceOrderResult> {
 }
 
 /**
- * Turn the cart into an order.
- *
- * Exported separately because the payment strand's return route needs exactly
- * this and nothing else, once the customer comes back from the PSP.
- *
- * `complete` answers with `{ type: "order" }` OR `{ type: "cart", error }` —
- * a failed completion is a 200 response, not an exception, so both are handled.
+ * Auch für die Rückkehr von der Bezahlseite. Ein Fehlschlag kommt als 200 mit `{ type:
+ * "cart", error }`, nicht als Exception.
  */
 export async function completeCart(): Promise<PlaceOrderResult> {
   const live = await loadCart();
@@ -488,8 +430,7 @@ export async function completeCart(): Promise<PlaceOrderResult> {
     const result = await live.sdk.store.cart.complete(live.cart.id);
 
     if (result.type === "order") {
-      // The cart is gone the moment it becomes an order. Keeping the cookie
-      // would leave the customer holding a cart that rejects every mutation.
+      // Ein bestellter Warenkorb lehnt jede Änderung ab.
       await clearCartId();
       return { kind: "order", orderId: result.order.id };
     }
@@ -499,7 +440,6 @@ export async function completeCart(): Promise<PlaceOrderResult> {
         ? result.error.message
         : "Die Bestellung konnte nicht abgeschlossen werden.";
     console.warn(`[checkout] complete returned a cart: ${message}`);
-    // Bestand reicht nicht mehr: Artikel und Menge nennen statt Medusas Text.
     const stock = await stockMessage(live, message);
     return { kind: "error", message: stock ?? message };
   } catch (error) {

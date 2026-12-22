@@ -1,13 +1,5 @@
-/* Kategorieleiste: ein Element für alle Breiten, IMMER die eigene zweite
-   Zeile des Headers (Grid-Area `nav` in Header.module.css). Sie teilt sich
-   ihre Zeile mit niemandem — insbesondere nicht mehr mit dem Suchfeld, das
-   sie vorher ab 900px rechts abgeschnitten hat.
-
-   Bricht nie um — bei mehr Einträgen als Platz scrollt sie waagrecht mit
-   Scroll-Snap (Scrollbalken versteckt) statt in die Höhe zu wachsen. Auf
-   Desktop-Breiten passen sechs Kategorien ohne Scrollen; auf dem Telefon
-   sind alle Einträge per Wisch erreichbar, keiner ist unerreichbar
-   abgeschnitten (der linke Rand bleibt bündig, kein `justify: center`). */
+/* Eine Zeile, die nie umbricht, sondern waagrecht scrollt. Linksbündig, denn mit
+   `justify: center` wäre der erste Eintrag unerreichbar abgeschnitten. */
 
 .nav {
   grid-area: nav;
@@ -19,8 +11,7 @@
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  /* Randlos scrollen: das Seitenpadding der Kopfleiste aufheben, damit
-     Einträge bis an die Bildschirmkante laufen können. */
+  /* Hebt das Seitenpadding auf, damit Einträge bis an den Bildschirmrand laufen. */
   margin-inline: calc(-1 * var(--page-pad));
   padding-inline: var(--page-pad);
   border-top: var(--border-w) solid var(--c-line);
@@ -60,8 +51,6 @@
 
   .nav a {
     font-size: 14px;
-    /* 44px wie mobil: die Nav-Zeile ist neue Höhe im Desktop-Header —
-       jedes Pixel hier schiebt die Produkte nach unten. */
     min-height: 44px;
   }
 }

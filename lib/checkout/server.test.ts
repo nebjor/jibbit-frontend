@@ -52,7 +52,7 @@ function item(id: string, variant: string, quantity: number, title: string, vari
 
 const DEAD = new Set(["variant_OCB1", "variant_ELE5"]);
 
-/** A tiny in-memory Medusa that behaves like v2.13 for dead line items. */
+/** Kleines Medusa im Speicher, das sich bei toten Zeilen wie v2.13 verhält. */
 const PICKUP_OPTION = {
   id: "so_pickup",
   provider_id: "swiss-shipping_swiss-shipping",
@@ -143,8 +143,8 @@ function fakeMedusa(options: unknown[] = SHIPPING_OPTIONS) {
             const pickup = body.option_id === PICKUP_OPTION.id;
             Object.assign(carts.get(id)!, {
               shipping_methods: [
-                // Wie der swiss-shipping-Provider: der Abhol-Stempel kommt
-                // auch dann, wenn der Client kein `data` schickt.
+                // Wie der Provider swiss-shipping: der Marker kommt auch ohne `data` vom
+                // Client.
                 { id: "sm_1", shipping_option_id: body.option_id, data: { ...(body.data ?? {}), ...(pickup ? { pickup: true } : {}) } },
               ],
               shipping_total: pickup ? 0 : 4.5,
@@ -267,7 +267,6 @@ describe("saveContactAndAddress puts the delivery method on the cart", () => {
     expect(result.cart.pickup).toBe(true);
     expect(result.cart.hasShippingMethod).toBe(true);
     expect(result.cart.shipping).toBe(0);
-    // Die Ladenadresse gehört nicht ins Adressbuch der Kundin.
     expect(sdk.store.customer.createAddress).not.toHaveBeenCalled();
   });
 
@@ -387,7 +386,6 @@ describe("saveContactAndAddress with a cart blocked by unavailable items", () =>
     expect(result.notice).toContain("«Elements Ultra Thin Rice King Size Slim (5er Pack)»");
     expect(result.notice).not.toContain("nicht erreichbar");
 
-    // The cookie now points at the working cart; the old one is left alone.
     expect(mocks.cookieCartId).toBe("cart_new1");
     expect(carts.get("cart_old")!.items).toHaveLength(3);
   });
@@ -407,7 +405,7 @@ describe("saveContactAndAddress with a cart blocked by unavailable items", () =>
 
   it("with nothing orderable left, hands back the empty cart and says so", async () => {
     const { sdk, carts } = fakeMedusa();
-    carts.get("cart_old")!.items.pop(); // only the two dead lines remain
+    carts.get("cart_old")!.items.pop(); // nur die zwei toten Zeilen bleiben
     mocks.sdk = sdk;
 
     const result = await saveContactAndAddress("joris@jibbit.ch", ADDRESS);

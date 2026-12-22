@@ -6,28 +6,10 @@ import { useDialogFocus } from "./useDialogFocus";
 import styles from "./AgeGate.module.css";
 
 /**
- * Altersabfrage — Vollbild, VOR dem Shop.
- *
- * WARUM ES SIE GIBT (Kurzfassung; ausführlich in lib/consent/state.ts):
- * keine gesetzliche Pflicht für dieses Sortiment, aber AGB Ziffer 3
- * verspricht «Verkauf nur ab 18». Diese Abfrage setzt das eigene
- * Versprechen durch — nicht entfernen, nur weil kein Gesetz sie verlangt.
- *
- * KEIN AUFBLITZEN DES SHOPS: Ob dieses Overlay gerendert wird, entscheidet
- * der SERVER anhand des Cookies (app/layout.tsx -> ConsentGate). Beim
- * ersten Besuch steht das Overlay damit schon im ausgelieferten HTML und
- * die Fläche ist VOLLSTÄNDIG DECKEND (CSS, wirkt vor jeder Hydration) —
- * der Shop dahinter ist zu keinem Zeitpunkt sichtbar, auch nicht auf einem
- * langsamen Mobilgerät, das noch auf JavaScript wartet.
- *
- * SUCHMASCHINEN: Der Shop-Inhalt bleibt dabei normal im DOM — das Overlay
- * liegt nur darüber. Ein Crawler ohne Cookie bekommt also weiterhin die
- * vollständige Produkt-/Kategorienseite ausgeliefert, nicht «nur die
- * Altersabfrage». Deshalb ist das hier ein Overlay und KEIN Redirect auf
- * eine eigene Abfrage-Seite.
- *
- * Escape schliesst hier NICHTS: die Abfrage ist eine Bedingung, kein
- * Hinweis (useDialogFocus ohne onEscape).
+ * ⚠️ Nicht entfernen: setzt AGB Ziffer 3 durch (lib/consent/state.ts).
+ * Steht schon im HTML vom Server und deckt alles ab. Absichtlich ein Overlay und keine
+ * Weiterleitung: Crawler ohne Cookie sehen weiterhin den Shop. Escape schliesst sie
+ * nicht.
  */
 export function AgeGate({
   declined,
@@ -35,7 +17,7 @@ export function AgeGate({
   onDecline,
   onReset,
 }: {
-  /** true = Besucher hat «nein» geantwortet -> ruhige Sperrseite. */
+  /** «nein» gewählt, es erscheint die Sperrseite. */
   declined: boolean;
   onConfirm: () => void;
   onDecline: () => void;
@@ -62,7 +44,6 @@ export function AgeGate({
             <h2 id="age-gate-title" className={styles.title}>
               Bis später
             </h2>
-            {/* Ruhig und sachlich — keine Moralpredigt. */}
             <p id="age-gate-text" className={styles.text}>
               Unser Sortiment richtet sich gemäss unseren AGB an Personen ab{" "}
               {MIN_AGE} Jahren. Danke für die ehrliche Antwort — der Shop

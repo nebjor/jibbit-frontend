@@ -5,12 +5,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PaymentIcons } from "./PaymentIcons";
 
-/**
- * Zahlungsarten-Leiste im Footer: sechs echte Markenlogos als Inline-SVG.
- * Geprüft wird der Vertrag, nicht die Geometrie — Screenreader-Namen,
- * Markenfarben, SSR ohne Client-JS und ein Grössenbudget fürs HTML.
- */
-
 const LABELS = [
   "TWINT",
   "Visa",
@@ -41,7 +35,7 @@ describe("PaymentIcons", () => {
 
   it("zeigt die Marken in ihren Originalfarben, nicht in currentColor", () => {
     expect(html).not.toContain("currentColor");
-    // Je ein unverwechselbarer Markenwert pro Logo.
+    // Je Logo ein unverwechselbarer Markenwert.
     expect(html).toContain("#1434CB"); // Visa-Blau
     expect(html).toContain("#EB001B"); // Mastercard-Rot
     expect(html).toContain("#FF5F00"); // Mastercard-Orange (offizieller Wert)

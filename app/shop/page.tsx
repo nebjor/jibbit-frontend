@@ -2,17 +2,8 @@ import { permanentRedirect } from "next/navigation";
 import { categoryPath } from "@/lib/seo/category-url";
 
 /**
- * /shop IST UMGEZOGEN: der Katalog liegt jetzt direkt auf der Startseite
- * («shop ist die neue startseite»). Diese Route bleibt als DAUERHAFTE
- * Umleitung (308) bestehen, weil die Adresse draussen verlinkt ist —
- * Suchmaschinen, gespeicherte Links, geteilte Kategorie-URLs. Interne
- * Links zeigen alle direkt auf «/»; hier landet nur, was von aussen kommt.
- *
- * Bewusst als Seiten-Umleitung statt in next.config oder proxy.ts gelöst:
- * Domain- und Mandantenauflösung bleiben unangetastet, und die Umleitung
- * wirkt auf jedem Host gleich. Der Query-String zieht vollständig mit
- * (/shop?kategorie=x wird zu /kategorie/x), damit alte Kategorielinks
- * weiter auf der Kategorieseite landen.
+ * Frühere Adresse des Katalogs, aussen noch verlinkt: dauerhafte Umleitung (308) auf die
+ * Startseite, mit Query.
  */
 export default async function ShopRedirect({
   searchParams,
@@ -32,7 +23,7 @@ export default async function ShopRedirect({
   }
 
   const query = qs.toString();
-  // Kategorieadresse (/shop?kategorie=x) gleich auf die Kategorieseite — ein Sprung.
+  // Gleich auf die Kategorieseite, das spart einen Sprung.
   const kategorie = qs.get("kategorie");
   if (kategorie) {
     qs.delete("kategorie");

@@ -1,42 +1,11 @@
 /**
- * PAYMENT SEAM — the ONLY place the checkout talks to a payment provider.
- *
- * ══ THE CONTRACT ══════════════════════════════════════════════════════════
- * `preparePayment(cart)` returns a `PaymentHandoff`:
- *
- *   { kind: "inline" }              the order can be completed right here
- *   { kind: "redirect", url }       the browser must go to the PSP first
- *
- * `app/actions/checkout.ts` branches on `kind`; the UI handles both.
- *
- * ══ ONE REDIRECT PROVIDER ═════════════════════════════════════════════════
- * The shop's only PSP is zahls.ch via the official plugin — hosted-redirect:
- * the backend creates a gateway and puts the hosted-payment-page URL into
- * the session's `data.link`; we send the browser there.
- *
- *   pp_zahls_zahls      the official plugin (@zahls/medusa-plugin).
- *                       Verified against the plugin source
- *                       (.medusa/server/src/providers/zahls/service.js):
- *                       `initiatePayment()` stores the gateway as
- *                       `data: { id, hash, link, referenceId, status, amount,
- *                       currency }` — the checkout URL is `data.link`.
- *                       Its return URLs are STATIC (no query), so the way
- *                       back cannot rely on a session id — see
- *                       lib/checkout/return.ts, `completePendingOrder()`.
- *
- * ══ WHY `pp_system_default` IS STILL AROUND ═══════════════════════════════
- * Medusa's built-in provider marks a payment as authorised WITHOUT MOVING
- * MONEY. It is the fallback for environments where no PSP is configured
- * (local dev, CI) — the region seed registers it. It must be removed from
- * the region before go-live (docs/zahls-plugin.md in the backend repo).
- * Belt and braces: a production build (`NODE_ENV=production`) refuses to
- * select or fall back to it unless `CHECKOUT_ALLOW_SYSTEM_PROVIDER=true` is
- * set explicitly — so even a forgotten region entry cannot silently produce
- * "paid" orders nobody paid for. See `systemDefaultAllowed()`.
- *
- * ══ WHAT MUST NOT MOVE ════════════════════════════════════════════════════
- * The storefront never sends an amount. Medusa derives it from the cart; a
- * client-supplied amount would be taken at face value.
+ * Einzige Stelle, die mit einem Zahlungsanbieter spricht.
+ * zahls.ch (`pp_zahls_zahls`): Bezahlseite steht in `session.data.link`. Die
+ * Rücksprungadressen sind fest und tragen keine Sitzungs-ID, siehe
+ * `completePendingOrder()` in lib/checkout/return.ts.
+ * `pp_system_default` gibt Bestellungen OHNE Zahlung frei und ist nur für Dev und CI.
+ * Ein Produktions-Build verweigert ihn, siehe `systemDefaultAllowed()`.
+ * Der Shop schickt nie einen Betrag; Medusa nimmt ihn aus dem Warenkorb.
  */
 
 import "server-only";
@@ -47,12 +16,12 @@ import { isInsufficientInventory } from "@/lib/cart/stock-error";
 
 export type PaymentHandoff =
   | {
-      /** Payment is settled (or deferred) — complete the cart now. */
+      /** Bezahlt oder nicht nötig: Bestellung jetzt abschliessen. */
       kind: "inline";
       providerId: string;
     }
   | {
-      /** Send the browser to `url`; the PSP returns the customer afterwards. */
+      /** Zuerst auf die Bezahlseite. */
       kind: "redirect";
       providerId: string;
       url: string;
@@ -60,40 +29,24 @@ export type PaymentHandoff =
 
 export class PaymentSetupError extends Error {}
 
-/** The official zahls.ch plugin (@zahls/medusa-plugin) — the shop's only PSP. */
 export const ZAHLS_PROVIDER_ID = "pp_zahls_zahls";
 
-/** Medusa's built-in provider — authorises WITHOUT moving money. Dev/CI only. */
+/** Gibt Bestellungen ohne Zahlung frei, nur Dev/CI. */
 export const SYSTEM_DEFAULT_PROVIDER_ID = "pp_system_default";
 
-/**
- * Providers that hand the customer to a hosted payment page. The page's URL
- * sits in `session.data.link` (verified in the plugin source).
- */
 const REDIRECT_PROVIDER_IDS: ReadonlySet<string> = new Set([
   ZAHLS_PROVIDER_ID,
 ]);
 
-/**
- * First match wins. The order is a deliberate decision:
- *
- *   1. zahls.ch plugin — the shop's real PSP; it always outranks the
- *      no-money system provider.
- *   2. `pp_system_default` — LAST resort for dev/CI, blocked in production
- *      builds (see `systemDefaultAllowed`).
- */
+/** Der erste Treffer gewinnt; der Anbieter ohne Zahlung steht absichtlich zuletzt. */
 const PROVIDER_PREFERENCE = [
   ZAHLS_PROVIDER_ID,
   SYSTEM_DEFAULT_PROVIDER_ID,
 ];
 
 /**
- * May `pp_system_default` be used at all?
- *
- * In production it authorises orders WITHOUT payment, so a production build
- * refuses it unless the operator opts in explicitly (e.g. a staging smoke
- * test) via `CHECKOUT_ALLOW_SYSTEM_PROVIDER=true`. Everywhere else (dev,
- * test, CI) it stays available so a checkout without PSP credentials works.
+ * In Produktion nur mit `CHECKOUT_ALLOW_SYSTEM_PROVIDER=true`, etwa für einen Test auf
+ * Staging.
  */
 export function systemDefaultAllowed(
   env: { NODE_ENV?: string; CHECKOUT_ALLOW_SYSTEM_PROVIDER?: string } = process.env,
@@ -119,12 +72,8 @@ export function choosePaymentProvider(
 }
 
 /**
- * Turns an initiated payment session into a handoff. Pure, so it is testable.
- *
- * For a redirect provider the gateway URL sits in `session.data.link`
- * (put there by the backend's `initiatePayment()`). A redirect provider
- * WITHOUT a usable link is a hard error: completing inline would create an
- * order nobody paid for.
+ * Ein Anbieter mit Bezahlseite, aber ohne Link, ist ein harter Fehler: sonst entstünde
+ * eine unbezahlte Bestellung.
  */
 export function handoffFromSession(
   providerId: string,
@@ -146,12 +95,8 @@ export function handoffFromSession(
 }
 
 /**
- * What the customer reads when the PSP session could not be created.
- *
- * NOT "Bitte nochmals versuchen": by far the most common cause is a backend
- * that offers a provider it cannot serve (see `describeInitiateFailure`), and
- * retrying that never helps. The message says what is true — it is not the
- * cart, it is our side — and offers the one action that does help.
+ * Absichtlich nicht «Bitte nochmals versuchen»: meist ist der Anbieter falsch
+ * eingerichtet, dann hilft das nie.
  */
 export const PAYMENT_UNAVAILABLE =
   "Die Bezahlung lässt sich gerade nicht starten — an deinem Warenkorb liegt " +
@@ -159,36 +104,11 @@ export const PAYMENT_UNAVAILABLE =
   "nochmals versuchen oder uns kurz schreiben, dann klären wir das.";
 
 /**
- * The one line that has to end up in the server log when payment setup fails.
- *
- * ─── WHY THIS IS WORTH ITS OWN FUNCTION ───────────────────────────────────
- * `POST /store/payment-collections/:id/payment-sessions` answers with a bare
- * 500 `unknown_error` for BOTH of the realistic causes, so the response body
- * alone never says which one it was:
- *
- *   1. The region offers a provider the running backend does not register
- *      (a `ZAHLS_*` value missing from its environment). Medusa's payment
- *      module throws "Unable to retrieve the payment provider with id: …"
- *      and turns it into `unknown_error`. Note that the store route
- *      `GET /store/payment-providers` still lists such a provider, and its
- *      `is_enabled` stays `true` forever — Medusa 2.13.6 never flips it
- *      (`@medusajs/payment/dist/loaders/providers.js` filters the existing
- *      rows by the very list it then compares against, so the disable branch
- *      is unreachable). The storefront therefore CANNOT detect this case.
- *   2. The PSP itself refused (bad key, gateway rejected, network).
- *
- * So the storefront logs everything it knows — which provider it picked, what
- * the region offered, and the backend's status/type/message — and names the
- * command that settles it on the backend side. Without that line, the next
- * person starts this investigation from zero.
- *
- * ─── THE HINT FOLLOWS THE FAILURE ─────────────────────────────────────────
- * Not every failure is a bare 500. When zahls.ch itself refuses, its answer
- * comes through as a 4xx WITH a message — on staging that was `status=400 |
- * message=An error occurred: API is not included in your license.` (trial
- * expired). Appending the "provider not registered" hint to such a line sends
- * the reader to the wrong place, so `initiateFailureHint` chooses the hint
- * from what the backend actually answered.
+ * Die Zeile fürs Serverlog, wenn die Zahlung nicht startet.
+ * Medusa antwortet mit demselben 500 `unknown_error`, egal ob der Anbieter im Backend
+ * nicht registriert ist (`ZAHLS_*` fehlt) oder zahls.ch ablehnt. Der Shop kann den
+ * ersten Fall nicht erkennen: `is_enabled` bleibt in Medusa immer `true`. Darum steht
+ * hier alles, was bekannt ist, samt passendem Hinweis.
  */
 export function describeInitiateFailure(
   providerId: string,
@@ -216,23 +136,15 @@ export function describeInitiateFailure(
   );
 }
 
-/**
- * The diagnosis script, as it has to be called INSIDE the container: the
- * runtime image only holds the output of `medusa build`, so the file is
- * `.js` there. The `.ts` path exists only in the source tree.
- */
+/** `.js`, weil im Container nur die Ausgabe von `medusa build` liegt. */
 const CHECK_PAYMENT_SETUP =
   "docker compose exec medusa npx medusa exec ./src/scripts/check-payment-setup.js " +
   "(.js inside the container, which only holds compiled code; " +
   "locally / with `medusa develop` it is ./src/scripts/check-payment-setup.ts)";
 
 /**
- * Pick the hint that matches the failure.
- *
- *   - "zahls.ch network error"      → the backend cannot reach zahls.ch
- *   - 4xx WITH a message            → zahls.ch refused; the message is its
- *                                     answer (license / credentials / other)
- *   - 500, `unknown_error`, nothing → provider offered but not registered
+ * «zahls.ch network error»: Backend erreicht zahls.ch nicht. 4xx mit Meldung: zahls.ch
+ * lehnt ab. 500 oder nichts: Anbieter nicht registriert.
  */
 export function initiateFailureHint(
   status: unknown,
@@ -292,12 +204,7 @@ export function initiateFailureHint(
   );
 }
 
-/**
- * Create the payment session Medusa needs before a cart can be completed.
- *
- * `initiatePaymentSession` creates the cart's payment collection on the fly
- * when there is none, so no separate collection call is needed here.
- */
+/** `initiatePaymentSession` legt die Payment Collection bei Bedarf selbst an. */
 export async function preparePayment(
   sdk: Medusa,
   cart: HttpTypes.StoreCart,
@@ -328,25 +235,16 @@ export async function preparePayment(
     const session = await initiateSession(sdk, cart, providerId);
     return handoffFromSession(providerId, session);
   } catch (error) {
-    // A session that EXISTS but is unusable (redirect provider without a
-    // link) is a contract violation, not a missing-credentials situation —
-    // faking the payment inline would create an unpaid "paid" order. Bubble
-    // it up instead; the customer sees the message, the cart stays intact.
+    // Kein Rückfall auf den System-Anbieter: das ergäbe eine unbezahlte «bezahlte»
+    // Bestellung.
     if (error instanceof PaymentSetupError) throw error;
 
-    // Zu wenig Bestand ist kein Zahlungsproblem und darf nicht in den
-    // System-Fallback laufen: den Fehler unverändert weiterreichen, damit die
-    // Kasse Artikel und verfügbare Menge nennen kann (lib/cart/stock-error.ts).
+    // Unverändert weiterreichen, damit die Kasse Artikel und verfügbare Menge nennen
+    // kann (lib/cart/stock-error.ts).
     if (isInsufficientInventory(error)) throw error;
 
-    // The PSP session could not be created (typically: credentials missing in
-    // this environment). Fall back to the built-in provider IF the region
-    // still offers it AND this environment permits it — loudly, because in
-    // production this line must never appear once `pp_system_default` is
-    // removed from the region.
-    // Log BEFORE deciding what to do with it: this is the only place that
-    // still holds the provider, the region and the region's offer list
-    // together with the backend's answer.
+    // Zuerst loggen: nur hier sind Anbieter, Region und Backend-Antwort zusammen
+    // bekannt.
     console.error(describeInitiateFailure(providerId, cart.region_id, available, error));
 
     const fallback = allowSystemDefault
@@ -355,9 +253,6 @@ export async function preparePayment(
         )
       : undefined;
     if (!fallback) {
-      // Turn it into a PaymentSetupError so the customer gets a message that
-      // says something true, instead of `placeOrder`'s catch-all "please try
-      // again" — which is wrong advice for a misconfigured backend.
       throw new PaymentSetupError(PAYMENT_UNAVAILABLE);
     }
 

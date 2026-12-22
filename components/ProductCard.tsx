@@ -7,11 +7,6 @@ import { ProductImage } from "./ProductImage";
 import { Price, SaveBadge } from "./Price";
 import styles from "./ProductCard.module.css";
 
-/**
- * Grid tile. Price-forward per the Kiosk direction: the price sits directly
- * under the title and is the loudest thing on the card. Below it, the best
- * quantity tier — the card's only red, because it is a concrete saving.
- */
 export function ProductCard({
   product,
   priority = false,

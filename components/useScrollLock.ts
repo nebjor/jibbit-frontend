@@ -4,10 +4,8 @@ import { useEffect } from "react";
 import { browserScrollLockTarget, scrollLock } from "@/lib/scroll-lock";
 
 /**
- * Sperrt das Scrollen der Seite, solange `active` — ohne dass der Inhalt
- * springt (Scrollleistenbreite wird ausgeglichen, siehe lib/scroll-lock.ts).
- * Alle Overlays nutzen DIESEN Hook, nicht eigene `overflow: hidden`-Effekte:
- * nur so zählt die gemeinsame Sperre richtig, wenn zwei gleichzeitig offen sind.
+ * Für alle Overlays, nie ein eigenes `overflow: hidden`: nur so stimmt die Sperre, wenn
+ * zwei gleichzeitig offen sind (lib/scroll-lock.ts).
  */
 export function useScrollLock(active: boolean): void {
   useEffect(() => {

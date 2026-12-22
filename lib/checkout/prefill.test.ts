@@ -2,13 +2,6 @@ import { describe, expect, it } from "vitest"
 import type { AddressView, CustomerView } from "@/lib/auth/types"
 import { findMatchingAddress, pickPrefillAddress, toCheckoutAddress } from "./prefill"
 
-/**
- * Das Vorausfüllen ist der Zweck der ganzen Kontopflicht: wer angemeldet ist
- * und eine Adresse hinterlegt hat, muss den Adressschritt ausgefüllt
- * vorfinden. Diese Tests prüfen die Auswahl-Logik — welche Adresse, welche
- * Lücken aus dem Profil, und wann eine Adresse als "schon vorhanden" gilt.
- */
-
 function adresse(overrides: Partial<AddressView> = {}): AddressView {
   return {
     id: "addr_1",
@@ -56,8 +49,7 @@ describe("pickPrefillAddress", () => {
   })
 
   it("überspringt Adressen ausserhalb des Liefergebiets", () => {
-    // z.B. eine "de"-Adresse aus dem Odoo-Import: sie vorzuschlagen hiesse,
-    // ein Formular vorzufüllen, das sich so nicht abschicken lässt.
+    // Etwa eine Adresse in Deutschland aus dem Odoo-Import.
     const picked = pickPrefillAddress(
       [
         adresse({ countryCode: "de", isDefaultShipping: true, address1: "Weit weg 1" }),
@@ -119,8 +111,7 @@ describe("findMatchingAddress", () => {
   })
 
   it("unterscheidet nicht nach Telefon oder Firma", () => {
-    // Wer nur die Telefonnummer ändert, soll kein Duplikat im Adressbuch
-    // erzeugen — verglichen wird, was einen Umschlag adressiert.
+    // Nur die Telefonnummer anders: kein zweiter Eintrag.
     const match = findMatchingAddress(bestand, {
       firstName: "Jana",
       lastName: "Muster",
