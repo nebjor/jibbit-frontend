@@ -11,6 +11,8 @@
 import type { CartActionResult, CheckoutAddress } from "@/lib/cart/types";
 import {
   ensureShippingMethod,
+  entferneCode,
+  loeseCodeEin,
   placeOrder,
   saveContactAndAddress,
   type PlaceOrderResult,
@@ -35,6 +37,15 @@ export async function saveAddressAction(
 
 export async function ensureShippingAction(): Promise<CartActionResult> {
   return ensureShippingMethod();
+}
+
+/** Rabattcode einlösen; die Eingabe prüft `loeseCodeEin`. */
+export async function codeEinloesenAction(code: string): Promise<CartActionResult> {
+  return loeseCodeEin(code);
+}
+
+export async function codeEntfernenAction(code: string): Promise<CartActionResult> {
+  return entferneCode(code);
 }
 
 export async function placeOrderAction(): Promise<PlaceOrderResult> {
