@@ -1,4 +1,4 @@
-import { test, expect, SHOP, chf, registerAccount, uniqueEmail } from "./fixtures";
+import { test, expect, SHOP, addToCart, chf, registerAccount, uniqueEmail } from "./fixtures";
 
 const { papers } = SHOP;
 
@@ -73,14 +73,11 @@ test("Kasse: ab CHF 69 steht «Gratis» in der Lieferart und in der Zusammenfass
   // 38.40 + 2 × 27.00 = 92.40, über der Schwelle.
   await page.goto(`/products/${papers.handle}`);
   await page.getByRole("button", { name: new RegExp(papers.tierLabel) }).click();
-  await page.getByRole("button", { name: /In den Warenkorb/ }).click();
+  await addToCart(page, chf(papers.lineTotal));
   await page.goto(`/products/${SHOP.ashtray.handle}`);
-  await page.getByRole("button", { name: /In den Warenkorb/ }).click();
-  const drawer = page.getByRole("dialog", { name: "Warenkorb" });
-  await expect(drawer).toContainText(SHOP.ashtray.title);
+  await addToCart(page, chf("65.40"));
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /In den Warenkorb/ }).click();
-  await expect(drawer).toContainText("92.40");
+  const drawer = await addToCart(page, chf("92.40"));
   await drawer.getByRole("link", { name: "Zur Kasse" }).click();
 
   await page.getByLabel(/^E-Mail/).fill(email);
@@ -173,8 +170,8 @@ test("Eine unvollständige Adresse kommt nicht durch", async ({ page }) => {
   await registerAccount(page, uniqueEmail());
 
   await page.goto(`/products/${SHOP.ashtray.handle}`);
-  await page.getByRole("button", { name: /In den Warenkorb/ }).click();
-  await page.getByRole("dialog", { name: "Warenkorb" }).getByRole("link", { name: "Zur Kasse" }).click();
+  const drawer = await addToCart(page, chf(SHOP.ashtray.price));
+  await drawer.getByRole("link", { name: "Zur Kasse" }).click();
 
   await page.getByLabel(/^E-Mail/).fill("keine-adresse");
   await page.getByRole("button", { name: "Weiter" }).click();
@@ -188,11 +185,8 @@ async function fillPaidCartUntilTiles(page: import("@playwright/test").Page, pho
   await registerAccount(page, email);
   await page.goto(`/products/${papers.handle}`);
   await page.getByRole("button", { name: new RegExp(papers.tierLabel) }).click();
-  await page.getByRole("button", { name: /In den Warenkorb/ }).click();
-  await page
-    .getByRole("dialog", { name: "Warenkorb" })
-    .getByRole("link", { name: "Zur Kasse" })
-    .click();
+  const drawer = await addToCart(page, chf(papers.lineTotal));
+  await drawer.getByRole("link", { name: "Zur Kasse" }).click();
 
   await page.getByLabel(/^E-Mail/).fill(email);
   await page.getByLabel(/^Vorname/).fill("Jana");

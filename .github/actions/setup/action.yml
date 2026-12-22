@@ -1,0 +1,22 @@
+name: Node und Abhängigkeiten
+description: Installiert die Abhängigkeiten; bei unveränderter Lockfile aus dem Cache.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: npm
+
+    # Schlüssel ist die exakte Lockfile, ohne Ausweichschlüssel: es wird nie ein
+    # node_modules eines anderen Standes benutzt.
+    - id: modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: modules-${{ runner.os }}-node20-${{ hashFiles('package-lock.json') }}
+
+    - if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci --no-audit --no-fund
