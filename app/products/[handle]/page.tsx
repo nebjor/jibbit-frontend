@@ -227,16 +227,19 @@ async function ProductDetails({
   /* Verfügbarkeit und Versand im ersten Bildschirm. Auf dem Handy füllt die
      Galerie fast die ganze Höhe und der Preis steht in der klebenden Leiste
      unten — die Zeile steht deshalb mobil ÜBER der Galerie (.deliveryTop),
-     ab 900px in der Infospalte (.delivery); CSS blendet je eine aus. */
+     ab 900px in der Infospalte (.delivery); CSS blendet je eine aus.
+     Ausverkauft: ohne Versandangaben, es gibt nichts zu verschicken. */
   const deliveryLine = (className: string, testId: string) => (
     <p className={className} data-testid={testId}>
       <span className={inStock ? styles.inStock : styles.outOfStock}>
         {inStock ? "Auf Lager" : "Derzeit ausverkauft"}
       </span>
-      <span>
-        Versand ab Lager in der Schweiz · gratis ab{" "}
-        {formatPrice(SHIPPING.freeThreshold)}
-      </span>
+      {inStock && (
+        <span>
+          Versand ab Lager in der Schweiz · gratis ab{" "}
+          {formatPrice(SHIPPING.freeThreshold)}
+        </span>
+      )}
     </p>
   );
 
