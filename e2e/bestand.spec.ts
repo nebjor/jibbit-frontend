@@ -54,6 +54,18 @@ test("Ausverkaufte Produkte lassen sich nicht bestellen", async ({ page }) => {
   // Statt der gesperrten Kaufbox steht die unverbindliche Anfrage.
   await expect(page.getByRole("button", { name: "Nachbestellung anfragen" })).toBeVisible();
   await expect(page.getByRole("button", { name: /in den warenkorb/i })).toHaveCount(0);
+  // Keine Versandangaben neben «Derzeit ausverkauft».
+  const zeile = page.locator("[data-testid^='delivery-line']:visible");
+  await expect(zeile).toHaveText("Derzeit ausverkauft");
+});
+
+test("Ausverkaufte Kachel: ausgegraut mit Schriftzug, lieferbare ohne", async ({ page }) => {
+  await page.goto("/");
+  const kachel = (handle: string) => page.locator(`article:has(a[href="/products/${handle}"])`).first();
+  await expect(kachel(leer.handle).getByText("Ausverkauft", { exact: true })).toBeVisible();
+  await expect(page.locator("article").first()).toBeVisible();
+  const alle = await page.locator("article").count();
+  expect(await page.locator("article").getByText("Ausverkauft", { exact: true }).count()).toBeLessThan(alle);
 });
 
 const BACKEND = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT ?? 9100}`;

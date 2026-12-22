@@ -8,6 +8,7 @@ import {
   lineStockHint,
   stockNote,
   tierDisabledLabel,
+  ausverkauftText,
 } from "./stock";
 
 describe("availableQuantityOf", () => {
@@ -114,5 +115,15 @@ describe("alleAusverkauft", () => {
 
   it("ist falsch ohne Varianten (nichts anzufragen)", () => {
     expect(alleAusverkauft([])).toBe(false);
+  });
+});
+
+describe("ausverkauftText", () => {
+  it("folgt der Sprache des Shops, unbekannte Sprachen fallen auf Deutsch zurück", () => {
+    expect(ausverkauftText("de-CH")).toBe("Ausverkauft");
+    expect(ausverkauftText("en")).toBe("Sold Out");
+    expect(ausverkauftText("fr-CH")).toBe("Épuisé");
+    expect(ausverkauftText("it-CH")).toBe("Esaurito");
+    expect(ausverkauftText("nl")).toBe("Ausverkauft");
   });
 });

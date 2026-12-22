@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ProductView } from "@/lib/types";
 import { formatAmount } from "@/lib/format";
 import { defaultVariant, tierChips } from "@/lib/pricing";
+import { alleAusverkauft } from "@/lib/stock";
 import { ProductImage } from "./ProductImage";
 import { Price, SaveBadge } from "./Price";
 import styles from "./ProductCard.module.css";
@@ -30,6 +31,7 @@ export function ProductCard({
           product={product}
           variant="card"
           priority={priority}
+          ausverkauft={alleAusverkauft(product.variants)}
         />
         <div className={styles.body}>
           <h3 className={styles.title}>{product.title}</h3>
