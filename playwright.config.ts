@@ -62,7 +62,11 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
+  // Der zweite Versuch dient nur der Diagnose (Trace). Grün wird die Suite damit
+  // nicht: ein Test, der erst im zweiten Anlauf klappt, macht den Lauf rot.
+  // Sonst bleibt ein wackliger Test wochenlang unbemerkt.
   retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: Boolean(process.env.CI),
   workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   timeout: 60_000,

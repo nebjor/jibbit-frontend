@@ -1,4 +1,4 @@
-import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
+import { test as base, expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 /**
  * Shared setup for the suite.
@@ -113,6 +113,21 @@ export const LEGAL_PATHS = [
 /** Amounts render as "CHF 38.40" with a locale-specific space — match loosely. */
 export function chf(amount: string): RegExp {
   return new RegExp(`CHF\\s*${amount.replace(".", "\\.")}`);
+}
+
+/**
+ * «In den Warenkorb» klicken und warten, bis der Artikel wirklich drin ist.
+ *
+ * Das erste Hinzufügen legt den Warenkorb an; sein Cookie kommt erst mit der
+ * Antwort der Server Action. Ein `page.goto` direkt nach dem Klick bricht diese
+ * Antwort ab — der Artikel fehlt dann. Darum in Tests immer über diesen Helfer
+ * gehen, mit einem Text, der erst NACH dem Hinzufügen in der Schublade steht.
+ */
+export async function addToCart(page: Page, expected: string | RegExp): Promise<Locator> {
+  await page.getByRole("button", { name: /In den Warenkorb/ }).click();
+  const drawer = page.getByRole("dialog", { name: "Warenkorb" });
+  await expect(drawer).toContainText(expected);
+  return drawer;
 }
 
 /** Every run registers fresh accounts, so no test depends on another's state. */

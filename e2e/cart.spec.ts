@@ -145,3 +145,28 @@ test("Erster Kauf in frischer Sitzung: Mengenknöpfe sind ohne Schliessen bedien
     await request.post(`${backend}/__slow-reads`, { data: { ms: 0 } });
   }
 });
+
+test("Wer nach dem Hinzufügen gleich weiterklickt, behält den Artikel — auch bei langsamem Backend", async ({
+  page,
+}) => {
+  await page.goto(`/products/${papers.handle}`);
+  let unterwegs = 0;
+  await page.route("**/products/**", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    unterwegs++;
+    await new Promise((r) => setTimeout(r, 1500));
+    unterwegs--;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: new RegExp(papers.tierLabel) }).click();
+  await page.getByRole("button", { name: /In den Warenkorb/ }).click();
+  await page.keyboard.press("Escape");
+  await page.locator('header a[href="/"]').first().click();
+  await expect(page).toHaveURL(/\/$/);
+  // Die Seite ist gewechselt, während das Hinzufügen noch läuft.
+  expect(unterwegs).toBe(1);
+
+  await expect(page.getByRole("button", { name: "Warenkorb öffnen" })).toContainText(
+    String(papers.tierQuantity),
+  );
+});
