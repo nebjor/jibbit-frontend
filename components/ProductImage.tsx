@@ -3,6 +3,8 @@ import { MediaImage } from "./MediaImage";
 import { toMediaSrc } from "@/lib/media";
 import { brandLabel, kindLabel } from "@/lib/placeholder";
 import { getTenantContext } from "@/lib/tenant/context";
+import { STORE } from "@/lib/config";
+import { ausverkauftText } from "@/lib/stock";
 import styles from "./ProductImage.module.css";
 
 /**
@@ -56,6 +58,7 @@ export async function ProductImage({
   product,
   variant = "card",
   priority = false,
+  ausverkauft = false,
   className,
 }: {
   src?: string;
@@ -65,14 +68,21 @@ export async function ProductImage({
   variant?: ProductImageVariant;
   /** Markiert das LCP-Bild (erstes Bild der Produktseite, erste Rasterzeile). */
   priority?: boolean;
+  /** Graut das Bild aus und legt «Ausverkauft» schräg darüber. */
+  ausverkauft?: boolean;
   className?: string;
 }) {
-  const cls = [styles.frame, className].filter(Boolean).join(" ");
+  const cls = [styles.frame, ausverkauft && styles.ausverkauft, className].filter(Boolean).join(" ");
+  const banner = ausverkauft ? (
+    <span className={styles.banner}>
+      <span>{ausverkauftText(STORE.locale)}</span>
+    </span>
+  ) : null;
 
   if (!src) {
     return (
-      <div className={cls} role="img" aria-label={alt}>
-        <div className={styles.placeholder} aria-hidden="true">
+      <div className={cls}>
+        <div className={styles.placeholder} role="img" aria-label={alt}>
           <span className={styles.brand}>
             {brandLabel(product.title, product.brand)}
           </span>
@@ -81,6 +91,7 @@ export async function ProductImage({
             {kindLabel(product.title, product.categoryHandle)}
           </span>
         </div>
+        {banner}
       </div>
     );
   }
@@ -107,6 +118,7 @@ export async function ProductImage({
         unoptimized={unoptimized}
         showLoader={variant === "hero"}
       />
+      {banner}
     </div>
   );
 }

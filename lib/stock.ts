@@ -87,3 +87,15 @@ export function lineStockHint(available: number): string {
 export function alleAusverkauft(variants: ReadonlyArray<{ inStock: boolean }>): boolean {
   return variants.length > 0 && variants.every((v) => !v.inStock);
 }
+
+const AUSVERKAUFT_TEXT: Record<string, string> = {
+  de: "Ausverkauft",
+  en: "Sold Out",
+  fr: "Épuisé",
+  it: "Esaurito",
+};
+
+/** Schriftzug auf ausverkauften Kacheln, nach der Sprache des Shops («de-CH»). */
+export function ausverkauftText(locale: string): string {
+  return AUSVERKAUFT_TEXT[locale.slice(0, 2).toLowerCase()] ?? AUSVERKAUFT_TEXT.de;
+}

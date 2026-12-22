@@ -88,7 +88,7 @@ describe("Öffnungszeiten", () => {
 describe("Adresse", () => {
   it("der Laden ist die Adresse der Anbieterkennzeichnung", () => {
     expect(pickupAddressLines()).toEqual([
-      "jibbit",
+      "jibbit.ch (Neber Import)",
       BUSINESS.street,
       `${BUSINESS.postalCode} ${BUSINESS.city}`,
     ]);

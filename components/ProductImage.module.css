@@ -87,3 +87,35 @@
   background: var(--c-surface);
   padding-inline: 2cqw;
 }
+
+/* ─── Ausverkauft ──────────────────────────────────────────────────────
+   Foto grau, darüber ein Schleier und der Schriftzug von oben links nach
+   unten rechts. Der Schleier trägt den Kontrast: Die meisten Fotos haben
+   einen weissen Hintergrund, weisse Schrift wäre dort sonst unsichtbar. */
+.ausverkauft .img,
+.ausverkauft .placeholder {
+  filter: grayscale(1);
+}
+
+.banner {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--c-ink) 55%, transparent);
+  pointer-events: none;
+}
+
+.banner > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  font-family: var(--font-display);
+  font-size: 15cqw;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: #fff;
+}

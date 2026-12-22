@@ -54,7 +54,7 @@ export const SHOP = defineShopConfig({
     enabled: true,
     label: "Abholung im Laden",
     address: {
-      name: "jibbit",
+      name: "jibbit.ch (Neber Import)",
       street: business.street,
       postalCode: business.postalCode,
       city: business.city,
