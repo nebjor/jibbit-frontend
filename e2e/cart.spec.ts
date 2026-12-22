@@ -160,7 +160,9 @@ test("Wer nach dem Hinzufügen gleich weiterklickt, behält den Artikel — auch
   });
   await page.getByRole("button", { name: new RegExp(papers.tierLabel) }).click();
   await page.getByRole("button", { name: /In den Warenkorb/ }).click();
-  await page.keyboard.press("Escape");
+  const drawer = page.getByRole("dialog", { name: "Warenkorb" });
+  await drawer.getByRole("button", { name: "Schliessen", exact: true }).click();
+  await expect(drawer).toBeHidden();
   await page.locator('header a[href="/"]').first().click();
   await expect(page).toHaveURL(/\/$/);
   // Die Seite ist gewechselt, während das Hinzufügen noch läuft.

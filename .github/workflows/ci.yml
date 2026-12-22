@@ -72,7 +72,8 @@ jobs:
 
   # Baut das Docker-Image, das auf dem Server läuft. Bei Pull Requests nur zur
   # Kontrolle; auf main landet es in der GitHub-Registry, und der Server lädt es
-  # von dort (scripts/deploy.sh im Backend-Repo), statt selbst zu bauen.
+  # von dort (scripts/deploy.sh im Backend-Repo), statt selbst zu bauen. Ohne
+  # Zwischenspeicher: ihn hochzuladen dauerte dreimal so lang wie der Build.
   image:
     name: Docker-Image
     runs-on: ubuntu-24.04
@@ -98,8 +99,6 @@ jobs:
           tags: |
             ghcr.io/nebjor/jibbit-frontend:${{ github.sha }}
             ghcr.io/nebjor/jibbit-frontend:main
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
   storefront:
     name: Storefront
