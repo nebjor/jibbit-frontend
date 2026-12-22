@@ -60,6 +60,7 @@ const appEnv = {
 
 export default defineConfig({
   testDir: "./e2e",
+  snapshotPathTemplate: "{testDir}/referenzbilder/{arg}-{projectName}{ext}",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   // Der zweite Versuch dient nur der Diagnose (Trace). Grün wird die Suite damit

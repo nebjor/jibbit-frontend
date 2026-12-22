@@ -1,0 +1,50 @@
+name: Referenzbilder erneuern
+
+# Von Hand starten: Actions → «Referenzbilder erneuern» → Run workflow → den
+# Branch des Pull Requests wählen. Siehe docs/bildvergleich.md
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  erneuern:
+    name: Referenzbilder erneuern
+    runs-on: ubuntu-24.04 # dieselbe Umgebung wie «End-to-End» in ci.yml
+    timeout-minutes: 10
+    steps:
+      # Auf main endet der Lauf ohne Arbeit, aber grün: ein roter oder übersprungener
+      # Lauf auf main würde den nächsten Deploy sperren (deploy.sh im Backend-Repo).
+      - name: Nicht direkt auf main
+        if: github.ref == 'refs/heads/main'
+        run: echo "::warning::Nichts gemacht. Bitte den Branch des Pull Requests wählen, nicht main."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: github.ref != 'refs/heads/main'
+      - uses: ./.github/actions/setup
+        if: github.ref != 'refs/heads/main'
+      - run: npm run build
+        if: github.ref != 'refs/heads/main'
+      - run: npx playwright install chromium
+        if: github.ref != 'refs/heads/main'
+      - name: Bilder neu aufnehmen
+        if: github.ref != 'refs/heads/main'
+        run: npm run test:e2e -- bildvergleich --update-snapshots
+      - name: Geänderte Bilder einchecken
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add e2e/referenzbilder
+          if git diff --cached --quiet; then
+            echo "Alle Referenzbilder sind noch aktuell." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --name-only >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Referenzbilder erneuert"
+          git push
+          # Ein Push mit diesem Token startet die CI nicht von selbst.
+          gh workflow run ci.yml --ref "$GITHUB_REF_NAME"
