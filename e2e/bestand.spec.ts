@@ -1,4 +1,4 @@
-import { test, expect, registerAccount, uniqueEmail } from "./fixtures";
+import { test, expect } from "./fixtures";
 
 /**
  * Bestand im Shop. Die Fixtures stehen in e2e/mock-backend/catalog.mjs:
@@ -51,8 +51,7 @@ test("Im Warenkorb endet das «+» beim Bestand", async ({ page }) => {
 
 test("Ausverkaufte Produkte lassen sich nicht bestellen", async ({ page }) => {
   await page.goto(`/products/${leer.handle}`);
-  // Statt der gesperrten Kaufbox steht die unverbindliche Anfrage.
-  await expect(page.getByRole("button", { name: "Nachbestellung anfragen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ich will das wieder" })).toBeVisible();
   await expect(page.getByRole("button", { name: /in den warenkorb/i })).toHaveCount(0);
   // Keine Versandangaben neben «Derzeit ausverkauft».
   const zeile = page.locator("[data-testid^='delivery-line']:visible");
@@ -69,55 +68,20 @@ test("Ausverkaufte Kachel: ausgegraut mit Schriftzug, lieferbare ohne", async ({
 });
 
 const BACKEND = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT ?? 9100}`;
-const DANKE = "Danke für deine Nachricht – wir melden uns bei dir!";
+const DANKE = "Danke, wir sind informiert und kümmern uns um Nachschub";
 
-type Anfrage = { product_id: string; variant_id?: string; menge: number; email?: string; angemeldet: boolean };
+test("Interesse an Ausverkauftem: ein Klick, danach steht der Dank im gesperrten Knopf", async ({ page, request }) => {
+  const gemeldet = async () =>
+    ((await (await request.get(`${BACKEND}/e2e/ausverkauft-anfrage`)).json()) as { anfragen: unknown[] }).anfragen;
+  const vorher = (await gemeldet()).length;
 
-async function anfragen(request: import("@playwright/test").APIRequestContext) {
-  const res = await request.get(`${BACKEND}/e2e/ausverkauft-anfrage`);
-  return ((await res.json()) as { anfragen: Anfrage[] }).anfragen;
-}
-
-test("Nachbestell-Anfrage als Gast: erst mit gültiger E-Mail, danach nur noch der Dank", async ({ page, request }) => {
-  const email = uniqueEmail();
   await page.goto(`/products/${leer.handle}`);
-  const box = page.getByRole("region", { name: "Nachbestellung anfragen" });
-  await box.getByRole("button", { name: "Nachbestellung anfragen" }).click();
+  await page.getByRole("button", { name: "Ich will das wieder" }).click();
+  await expect(page.getByRole("button", { name: DANKE })).toBeDisabled();
+  await expect(page.getByRole("status").filter({ hasText: DANKE })).toHaveCount(1);
 
-  await expect(box.getByText(/du bezahlst jetzt nichts/i)).toBeVisible();
-  const senden = box.getByRole("button", { name: "Unverbindlich bestellen" });
-  await box.getByLabel(/Menge/).fill("12");
-  await expect(senden).toBeDisabled();
-  await box.getByLabel(/E-Mail/).fill("kunde@");
-  await expect(senden).toBeDisabled();
-  await box.getByLabel(/E-Mail/).fill(email);
-  await expect(senden).toBeEnabled();
-  await senden.click();
-
-  await expect(box.getByText(DANKE)).toBeVisible();
-  await expect(box.getByRole("button")).toHaveCount(0);
-  await expect(box.getByLabel(/Menge/)).toHaveCount(0);
-
-  const meine = (await anfragen(request)).filter((a) => a.email === email);
-  expect(meine).toHaveLength(1);
-  expect(meine[0]).toMatchObject({ product_id: "prod_purizextra", menge: 12, angemeldet: false });
-});
-
-test("Nachbestell-Anfrage angemeldet: kein E-Mail-Feld, die Adresse kommt aus dem Konto", async ({ page, request }, info) => {
-  await registerAccount(page, uniqueEmail());
-  await page.goto(`/products/${leer.handle}`);
-  const box = page.getByRole("region", { name: "Nachbestellung anfragen" });
-  await box.getByRole("button", { name: "Nachbestellung anfragen" }).click();
-  await expect(box.getByLabel(/E-Mail/)).toHaveCount(0);
-
-  // Eigene Menge je Projekt: beide laufen gegen dasselbe Mock-Backend.
-  const menge = info.project.name === "mobile" ? 41 : 42;
-  await box.getByLabel(/Menge/).fill(String(menge));
-  await box.getByRole("button", { name: "Unverbindlich bestellen" }).click();
-  await expect(box.getByText(DANKE)).toBeVisible();
-
-  const meine = (await anfragen(request)).filter((a) => a.menge === menge);
-  expect(meine.length).toBeGreaterThan(0);
-  expect(meine[0].angemeldet).toBe(true);
-  expect(meine[0].email).toBeUndefined();
+  const neu = (await gemeldet()).slice(vorher);
+  expect(neu.length).toBeGreaterThan(0);
+  // Nur der Artikel, nichts zur Person.
+  for (const a of neu) expect(a).toEqual({ product_id: "prod_purizextra" });
 });

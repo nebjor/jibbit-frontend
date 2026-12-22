@@ -80,7 +80,7 @@ export function lineStockHint(available: number): string {
 
 /**
  * Sind ALLE Varianten ausverkauft? Dann zeigt die Produktseite statt der
- * ausgegrauten Auswahl «Nachbestellung anfragen» (components/AusverkauftAnfrage.tsx).
+ * ausgegrauten Auswahl den Interesse-Knopf (components/AusverkauftAnfrage.tsx).
  * Ist nur ein Teil ausverkauft, bleibt die normale Kaufbox. Ohne Varianten
  * gibt es nichts anzufragen.
  */
